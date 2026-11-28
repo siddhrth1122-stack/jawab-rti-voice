@@ -46,3 +46,93 @@ export function deleteDetails(store) {
     return false;
   }
 }
+
+// ---- D-39 My RTIs (priority 3): key jawab.rtis, value { v: 1, entries }, newest first (§17.1) ----
+
+const RTIS_KEY = 'jawab.rtis';
+const ENTRY_FIELDS = ['id', 'created', 'label_hi', 'label_en', 'public_authority', 'ministry_department', 'hi', 'en'];
+
+const isEntry = (e) => Boolean(e) && typeof e === 'object' && ENTRY_FIELDS.every((k) => typeof e[k] === 'string');
+
+// Only the D-39 fields; nothing else (no transcript) is ever stored (AC-72).
+const pick = (e) => Object.fromEntries(ENTRY_FIELDS.map((k) => [k, e[k]]));
+
+function parseEntries(raw) {
+  if (raw === null || raw === undefined) return [];
+  try {
+    const v = JSON.parse(raw);
+    if (v && v.v === 1 && Array.isArray(v.entries) && v.entries.every(isEntry)) return v.entries.map(pick);
+  } catch { /* not JSON: counts as absent */ }
+  return [];
+}
+
+// Newest first. A read failure or a bad value counts as no entries.
+export function listEntries(store) {
+  try {
+    return parseEntries(resolve(store).getItem(RTIS_KEY));
+  } catch {
+    return [];
+  }
+}
+
+// Adds a new entry at index 0, or replaces only hi and en of the entry with the same id (§17.5).
+// Re-reads the key in the same call, so another tab's entries are kept (§17.3). true when written.
+export function upsertEntry(entry, store) {
+  try {
+    const st = resolve(store);
+    const entries = parseEntries(st.getItem(RTIS_KEY));
+    const e = pick(entry);
+    if (!isEntry(e)) return false;
+    const i = entries.findIndex((x) => x.id === e.id);
+    if (i >= 0) entries[i] = { ...entries[i], hi: e.hi, en: e.en };
+    else entries.unshift(e);
+    st.setItem(RTIS_KEY, JSON.stringify({ v: 1, entries }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteEntry(id, store) {
+  try {
+    const st = resolve(store);
+    const entries = parseEntries(st.getItem(RTIS_KEY)).filter((x) => x.id !== id);
+    st.setItem(RTIS_KEY, JSON.stringify({ v: 1, entries }));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function deleteAllEntries(store) {
+  try {
+    resolve(store).removeItem(RTIS_KEY);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// ---- dates (D-39): created is today in Asia/Kolkata, the appeal date is created + 30 days ----
+
+const pad2 = (n) => String(n).padStart(2, '0');
+
+// YYYY-MM-DD for the given instant in Asia/Kolkata, independent of the device time zone.
+export function todayKolkata(now) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now);
+  const get = (t) => parts.find((p) => p.type === t).value;
+  return `${get('year')}-${get('month')}-${get('day')}`;
+}
+
+export function addDays(ymd, n) {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const t = new Date(Date.UTC(y, m - 1, d + n));
+  return `${t.getUTCFullYear()}-${pad2(t.getUTCMonth() + 1)}-${pad2(t.getUTCDate())}`;
+}
+
+export function toDmy(ymd) {
+  const [y, m, d] = ymd.split('-');
+  return `${d}-${m}-${y}`;
+}

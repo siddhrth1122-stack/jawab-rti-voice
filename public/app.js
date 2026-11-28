@@ -1,5 +1,6 @@
 // Jawab browser UI: screens and states (design.md), hold button, speech to text, speech output.
-// Nothing is stored and no user text is logged (D-10, architecture §14).
+// Only saved details (D-38) and My RTIs entries (D-39) are stored, only in this browser's localStorage,
+// never on a server (D-40). No user text is logged (D-10, architecture §14).
 
 import { S, FRAMES, trackerText } from './engine/strings.js';
 import {
@@ -9,7 +10,10 @@ import { buildOutput } from './engine/template.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isDontKnow, cleanName, cleanAddress, cleanMobile,
 } from './engine/extract.js';
-import { loadDetails, saveDetails, deleteDetails } from './engine/storage.js';
+import {
+  loadDetails, saveDetails, deleteDetails, listEntries, upsertEntry, deleteEntry, deleteAllEntries, todayKolkata, addDays, toDmy,
+} from './engine/storage.js';
+import { rowById } from './engine/authorities.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_RECORD_MS = 120000; // D-7m
@@ -62,7 +66,7 @@ function fillPair(el, pair) {
 }
 
 function showScreen(id) {
-  for (const s of ['s1', 's2', 's3', 's4']) $(s).hidden = s !== id;
+  for (const s of ['s1', 's2', 's3', 's4', 's5', 's6']) $(s).hidden = s !== id;
   if (id === 's1' || id === 's4') { // one hold button, shared by S1 and the S4 capture (design §3.2)
     if ($('hold-bar').parentElement !== $(id)) $(id).append($('hold-bar'));
     $('hold-bar').hidden = false;
@@ -145,6 +149,8 @@ function renderMain(view) {
   $('draft').textContent = view.draftHi || '';
   $('edit-note').hidden = !view.editNote;
   $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
+  const n = String(listEntries().length); // D-39: n is read from storage each time it is shown
+  fillPair($('my-rtis'), { hi: S.myRtisButton.hi.replace('{n}', n), en: S.myRtisButton.en.replace('{n}', n) });
   renderFrame('s1', trackerStep(session.phase), S1_KIND[session.phase]);
 }
 
@@ -520,6 +526,25 @@ function renderOutput(o) {
   $('ics').href = `/api/reminder.ics?case=${encodeURIComponent(o.caseId)}`;
   $('add-details').hidden = Boolean(page.details); // 2B: only when no details are saved
   $('saved-banner-s3').hidden = !savedOnS3; // N-6
+  saveCurrentEntry(o);
+}
+
+// D-39: the first time an accepted draft reaches S3 one entry is added; each later render (AC-67)
+// updates that same entry by session.rti_entry_id (architecture §17.5).
+function saveCurrentEntry(o) {
+  if (!session.rti_entry_id) session = { ...session, rti_entry_id: crypto.randomUUID() };
+  const row = rowById(session.case_id);
+  const ok = upsertEntry({
+    id: session.rti_entry_id,
+    created: todayKolkata(new Date()),
+    label_hi: row.label_hi,
+    label_en: row.label_en,
+    public_authority: o.public_authority,
+    ministry_department: o.ministry_department,
+    hi: o.hi,
+    en: o.en,
+  });
+  $('rti-save-failed').hidden = ok; // 6.2 item 2C; copy and .ics still work (AC-77)
 }
 
 const copyTimers = {};
@@ -691,6 +716,7 @@ function renderDetailsReview() {
   del.hidden = !page.details;
   del.classList.toggle('confirm', dc.confirm); // N-14
   fillPair(del, dc.confirm ? S.confirmDelete : S.deleteDetails);
+  $('d-past-note').hidden = !page.details; // D-38 past-RTIs note (AC-70)
 }
 
 function speakAgainClick(field) {
@@ -733,6 +759,108 @@ function leaveDetails() {
     if (step === 6) renderFrame('s3', 6, 'output');
     return;
   }
+  renderMain(lastView);
+  if (blocked) showBlocked(blocked);
+  else setButton('ready');
+}
+
+// ---- S5 and S6, My RTIs (D-39, design §6B) ----
+
+const rc = { listConfirm: false, entryConfirm: false, entryId: null };
+
+// The row's three lines (D-39). Stored values are set as text only.
+function rtiLines(e, el) {
+  const line = (cls) => {
+    const span = document.createElement('span');
+    span.className = cls;
+    return span;
+  };
+  const l1 = line('line1');
+  l1.textContent = `${toDmy(e.created)} · ${e.label_hi} / ${e.label_en}`;
+  const l2 = line('line2');
+  l2.textContent = e.public_authority;
+  const l3 = line('line3');
+  const date = document.createElement('strong');
+  date.textContent = toDmy(addDays(e.created, 30));
+  l3.append(`${S.appealReminder.hi} / ${S.appealReminder.en}: `, date);
+  el.replaceChildren(l1, l2, l3);
+}
+
+function openList() {
+  cancelSpeech();
+  rc.listConfirm = false;
+  showScreen('s5');
+  renderList();
+}
+
+// Read from storage each time it is shown; a read failure shows the empty list (N-8).
+function renderList() {
+  const entries = listEntries();
+  $('rti-list').replaceChildren(...entries.map((e) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'card rti-row';
+    rtiLines(e, b);
+    b.addEventListener('click', () => openEntry(e.id));
+    return b;
+  }));
+  $('rti-empty').hidden = entries.length > 0;
+  const del = $('rti-delete-all');
+  del.hidden = entries.length === 0;
+  del.classList.toggle('confirm', rc.listConfirm); // N-14
+  fillPair(del, rc.listConfirm ? S.confirmDelete : S.deleteAll);
+}
+
+function deleteAllClick() {
+  if (!rc.listConfirm) {
+    rc.listConfirm = true;
+    renderList();
+    return;
+  }
+  rc.listConfirm = false;
+  deleteAllEntries();
+  renderList();
+}
+
+function openEntry(id) {
+  rc.listConfirm = false;
+  const e = listEntries().find((x) => x.id === id);
+  if (!e) { renderList(); return; }
+  rc.entryConfirm = false;
+  rc.entryId = id;
+  showScreen('s6');
+  rtiLines(e, $('e-lines'));
+  $('e-text-hi').textContent = e.hi;
+  $('e-text-en').textContent = e.en;
+  for (const msgId of ['e-copy-hi-msg', 'e-copy-en-msg']) { $(msgId).textContent = ''; $(msgId).className = 'copy-msg'; }
+  const copy = (text, msgId) => { // exactly the saved text (AC-74)
+    rc.entryConfirm = false;
+    renderEntryDelete();
+    copyText(text, msgId);
+  };
+  $('e-copy-hi').onclick = () => copy(e.hi, 'e-copy-hi-msg');
+  $('e-copy-en').onclick = () => copy(e.en, 'e-copy-en-msg');
+  renderEntryDelete();
+}
+
+function renderEntryDelete() {
+  const del = $('e-delete');
+  del.classList.toggle('confirm', rc.entryConfirm); // N-14
+  fillPair(del, rc.entryConfirm ? S.confirmDelete : S.deleteRti);
+}
+
+function deleteEntryClick() {
+  if (!rc.entryConfirm) {
+    rc.entryConfirm = true;
+    renderEntryDelete();
+    return;
+  }
+  deleteEntry(rc.entryId);
+  openList();
+}
+
+function leaveList() {
+  rc.listConfirm = false;
   renderMain(lastView);
   if (blocked) showBlocked(blocked);
   else setButton('ready');
@@ -783,6 +911,11 @@ async function init() {
   $('start-again-s3').addEventListener('click', startAgain);
   $('my-details').addEventListener('click', () => { if (!holding) openDetails('s1'); });
   $('add-details').addEventListener('click', () => openDetails('s3'));
+  $('my-rtis').addEventListener('click', () => { if (!holding) openList(); });
+  $('rti-delete-all').addEventListener('click', deleteAllClick);
+  $('rti-list-back').addEventListener('click', leaveList);
+  $('e-delete').addEventListener('click', deleteEntryClick);
+  $('e-back').addEventListener('click', openList);
   $('d-skip').addEventListener('click', () => {
     if (holding || buttonState === 'working') return;
     dc.transcript = '';

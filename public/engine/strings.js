@@ -6,9 +6,9 @@ export const S = {
     hi: 'Jawab आपका RTI आवेदन ड्राफ़्ट करता है। यह कानूनी सलाह नहीं देता।',
     en: 'Jawab drafts your RTI application. It does not give legal advice.',
   },
-  privacy: {
-    hi: 'Jawab कुछ भी सेव नहीं करता। आपकी आवाज़ Google (Chrome) या Wispr Flow को जाती है, ऐप जो बोलकर सुनाता है उसका टेक्स्ट Google की आवाज़ सेवा को जा सकता है, और AI मोड में टेक्स्ट Anthropic को जाता है।',
-    en: "Jawab saves nothing. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic.",
+  privacy: { // D-40, with {X} for D-38 and D-39
+    hi: 'Jawab आपकी जानकारी (नाम, पता, फ़ोन) और आपके पिछले RTI सिर्फ़ इसी ब्राउज़र में सेव करता है, किसी सर्वर पर नहीं। आपकी आवाज़ Google (Chrome) या Wispr Flow को जाती है, ऐप जो बोलकर सुनाता है उसका टेक्स्ट Google की आवाज़ सेवा को जा सकता है, और AI मोड में टेक्स्ट Anthropic को जाता है।',
+    en: "Jawab saves your details (name, address, phone) and your past RTIs only in this browser, not on any server. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic.",
   },
   opening: {
     hi: 'अपनी अटकी हुई अर्ज़ी के बारे में बताइए: किस चीज़ के लिए आवेदन किया था, जैसे PF, पासपोर्ट, टैक्स रिफंड या पेंशन, और अब तक क्या हुआ। आवेदन नंबर और तारीख़ याद हो तो वह भी बताइए।',
@@ -151,6 +151,22 @@ export const S = {
   storageFailed: {
     hi: 'इस ब्राउज़र में सेव नहीं हो सका। यह सिर्फ़ अभी के लिए इस्तेमाल होगा।',
     en: 'Could not save in this browser. It will be used for this visit only.',
+  },
+  // D-39 My RTIs (priority 3).
+  myRtisButton: { hi: 'मेरे RTI ({n})', en: 'My RTIs ({n})' },
+  myRtis: { hi: 'मेरे RTI', en: 'My RTIs' },
+  rtisExplain: {
+    hi: 'ये RTI सिर्फ़ इसी ब्राउज़र में सेव हैं। ब्राउज़र का डेटा साफ़ करने पर ये मिट जाएँगे।',
+    en: "These RTIs are saved only in this browser. Clearing this browser's data deletes them.",
+  },
+  rtisEmpty: { hi: 'अभी कोई RTI सेव नहीं है।', en: 'No saved RTIs yet.' },
+  appealReminder: { hi: 'अपील रिमाइंडर', en: 'Appeal reminder' },
+  deleteRti: { hi: 'यह RTI मिटाएँ', en: 'Delete this RTI' },
+  deleteAll: { hi: 'सब मिटाएँ', en: 'Delete all' },
+  rtiSaveFailed: { hi: "इस RTI को 'मेरे RTI' में सेव नहीं किया जा सका।", en: 'This RTI could not be saved to My RTIs.' },
+  pastRtisNote: {
+    hi: "पिछले RTI में लिखी जानकारी इससे नहीं मिटेगी; उन्हें 'मेरे RTI' में मिटाएँ।",
+    en: 'Details already in past RTIs are not removed; delete those in My RTIs.',
   },
 };
 

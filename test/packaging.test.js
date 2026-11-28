@@ -29,7 +29,7 @@ test('AC-4: .gitignore excludes .env', async () => {
   assert.ok((await read('.gitignore')).split('\n').includes('.env'));
 });
 
-test('AC-6, AC-7: the legal notice is on the main, no-draft and output screens; the D-33 line is on the main screen', async () => {
+test('AC-6, AC-7 (changed 28 Nov): the legal notice is on the main, no-draft and output screens; the D-40 line is on the main screen', async () => {
   const html = await read('public/index.html');
   const section = (id) => html.split(`<section id="${id}"`)[1].split('</section>')[0];
   for (const id of ['s1', 's2', 's3']) assert.match(section(id), /data-pair="legal"/, id);
@@ -37,7 +37,7 @@ test('AC-6, AC-7: the legal notice is on the main, no-draft and output screens; 
   const strings = await read('public/engine/strings.js');
   assert.ok(strings.includes('Jawab drafts your RTI application. It does not give legal advice.'));
   assert.ok(strings.includes('Jawab आपका RTI आवेदन ड्राफ़्ट करता है। यह कानूनी सलाह नहीं देता।'));
-  assert.ok(strings.includes("Jawab saves nothing. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic."));
+  assert.ok(strings.includes("Jawab saves your details (name, address, phone) and your past RTIs only in this browser, not on any server. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic."));
 });
 
 test('AC-8: "key not set" exists only as the D-7i string, shown only in the no-speech-input state', async () => {

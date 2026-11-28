@@ -31,6 +31,7 @@ export function newSession() {
     latest_transcript: '',
     no_draft_reason: null,
     show_edit_note: false,
+    rti_entry_id: null, // D-39: the My RTIs entry for this draft (architecture §17.5)
   };
 }
 

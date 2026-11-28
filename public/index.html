@@ -25,6 +25,7 @@
     <div id="prompt-area" class="block prompt" aria-live="polite"></div>
     <div id="m0-buttons" class="btn-row">
       <button id="my-details" type="button" class="btn secondary" data-pair="myDetails"></button>
+      <button id="my-rtis" type="button" class="btn secondary"></button>
     </div>
     <ol id="strip" class="card strip" hidden>
       <li>
@@ -105,6 +106,7 @@
     <div class="heading"></div>
     <div class="explain" hidden></div>
     <div class="card next-step"></div>
+    <div id="rti-save-failed" class="card message" role="alert" data-pair="rtiSaveFailed" hidden></div>
     <div id="status-box">
       <div id="status" class="status"></div>
       <div id="failed-checks" class="error-list" hidden></div>
@@ -168,8 +170,42 @@
       <button id="d-save" type="button" class="btn primary" data-pair="save"></button>
       <div id="d-save-failed" class="card message" role="alert" data-pair="storageFailed" hidden></div>
       <button id="d-delete" type="button" class="btn secondary" hidden></button>
+      <div id="d-past-note" class="block" data-pair="pastRtisNote" hidden></div>
     </div>
     <button id="d-back" type="button" class="btn secondary" data-pair="back"></button>
+  </div>
+</section>
+
+<!-- S5: My RTIs list (D-39, priority 3). No step tracker. -->
+<section id="s5" class="screen" hidden>
+  <header class="topbar"><h1>Jawab</h1></header>
+  <div class="content">
+    <div class="heading" data-pair="myRtis"></div>
+    <div class="card explain-card" data-pair="rtisExplain"></div>
+    <div id="rti-list" class="rti-list"></div>
+    <div id="rti-empty" class="card" data-pair="rtisEmpty" hidden></div>
+    <button id="rti-delete-all" type="button" class="btn secondary" hidden></button>
+    <button id="rti-list-back" type="button" class="btn secondary" data-pair="back"></button>
+  </div>
+</section>
+
+<!-- S6: one My RTI entry (D-39, priority 3). No step tracker, no heading (N-9). -->
+<section id="s6" class="screen" hidden>
+  <header class="topbar"><h1>Jawab</h1></header>
+  <div class="content output">
+    <div id="e-lines" class="card rti-lines"></div>
+    <div class="group">
+      <div id="e-text-hi" class="card text" lang="hi"></div>
+      <button id="e-copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
+      <div id="e-copy-hi-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <div class="group">
+      <div id="e-text-en" class="card text" lang="en"></div>
+      <button id="e-copy-en" type="button" class="btn primary" data-pair="copyEn"></button>
+      <div id="e-copy-en-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <button id="e-delete" type="button" class="btn secondary"></button>
+    <button id="e-back" type="button" class="btn secondary" data-pair="back"></button>
   </div>
 </section>
 

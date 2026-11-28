@@ -41,7 +41,20 @@ With no keys set, the whole flow still works:
 
 If a key is set but the service fails or is slow (Claude: no answer in 15 seconds), Jawab falls back to the same no-key behaviour for that step and the flow continues.
 
-Jawab saves nothing: there is no database, no login and no cookies, and the server does not log what you say. Your voice goes to Google (Chrome) or Wispr Flow, the text read aloud may go to Google's voice service, and in AI mode the text goes to Anthropic.
+## What is stored
+
+This build includes priority 2 (My details, D-38) and priority 3 (My RTIs, D-39).
+
+Jawab stores only two things, and only in your browser's `localStorage`, never on a server:
+
+- **My details:** your name, address and mobile number, if you save them on the My details screen. They are added at the end of both RTI texts.
+- **My RTIs:** for each draft you accept, the date it was made, the case, the public authority and ministry, and the Hindi and English texts as shown.
+
+No audio and no transcript is stored. There is no database, no login and no cookies, and the server does not log what you say.
+
+To delete them, use "Delete my details" on the My details screen, or "Delete this RTI" and "Delete all" on the My RTIs screen, or clear this site's data in your browser. "Start again" deletes neither.
+
+Your voice goes to Google (Chrome) or Wispr Flow, the text read aloud may go to Google's voice service, and in AI mode the text of your story and answers goes to Anthropic. Details you speak on the My details screen still go through speech-to-text in the same way (with Wispr Flow, the audio passes through this app's server), but they are never sent to Anthropic.
 
 ## Live link
 

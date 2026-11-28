@@ -232,6 +232,14 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 .btn.confirm { background: var(--warning-fill); border-color: var(--warning); }
 .btn.confirm .hi, .btn.confirm .en { color: var(--warning); }
 
+/* My RTIs (D-39, design §6B). */
+.rti-list { display: flex; flex-direction: column; gap: 16px; }
+.rti-row { display: flex; flex-direction: column; gap: 4px; width: 100%; min-height: 72px; font: inherit; color: var(--text); text-align: left; cursor: pointer; border-left: 4px solid var(--primary); }
+.rti-lines { display: flex; flex-direction: column; gap: 4px; }
+.rti-row .line1, .rti-lines .line1 { font-size: var(--fs-body); font-weight: 700; color: var(--text); }
+.rti-row .line2, .rti-row .line3, .rti-lines .line2, .rti-lines .line3 { font-size: var(--fs-small); color: var(--text); }
+.line3 strong { font-weight: 700; }
+
 @media (max-width: 400px) {
   .content { padding-left: 16px; padding-right: 16px; }
 }
