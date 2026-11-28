@@ -1,0 +1,13 @@
+# Starts with no .env file and no keys (AC-1, AC-2). Values come from .env by interpolation when it
+# exists, and are empty otherwise. PORT is not passed, so the container always listens on 3000.
+services:
+  jawab:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+      ANTHROPIC_BASE_URL: ${ANTHROPIC_BASE_URL:-}
+      WISPR_FLOW_API_KEY: ${WISPR_FLOW_API_KEY:-}
+      WISPR_FLOW_API_URL: ${WISPR_FLOW_API_URL:-}
