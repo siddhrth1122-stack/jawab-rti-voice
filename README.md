@@ -14,7 +14,7 @@ Then open http://localhost:3000 in Google Chrome. No `.env` file and no keys are
 
 To use your own keys, copy `.env.example` to `.env`, put in the keys you have, blank out the placeholder of any key you do not have, and run `docker compose up` again; Compose reads `.env` from this folder. Never commit `.env`; it is in `.gitignore`.
 
-Without Docker (Node.js 24 or later, no other dependencies): `npm start`. Tests: `npm test`.
+Without Docker (Node.js 24 or later, no other dependencies): `npm start`. This does not read `.env`, so export the variables in your shell first. Tests: `npm test`.
 
 ## Environment variables
 
@@ -45,7 +45,7 @@ Jawab saves nothing: there is no database, no login and no cookies, and the serv
 
 ## Live link
 
-Not deployed.
+The app is not deployed yet.
 
 ## How this was built
 
