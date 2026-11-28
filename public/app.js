@@ -590,6 +590,7 @@ function renderDetailsCapture(field, message = null) {
   $('d-next').hidden = false;
   fillPair($('d-next'), blocked === 'mic' ? S.nextMic : S.detailsNext);
   $('d-prompt').replaceChildren(pairEl(FIELD_PROMPT[field]));
+  $('d-prompt').after($('d-transcript'));
   showDetailsTranscript();
   const shown = blocked ? (blocked === 'mic' ? S.micDenied : S.sttNoFallback) : message;
   $('d-message').hidden = !shown;
@@ -610,8 +611,7 @@ function detailsBlocked(kind) { // D-7a, D-7k on S4: the same cards as S1
 }
 
 function nextField(value) {
-  dc.values[dc.field] = value;
-  dc.transcript = '';
+  dc.values[dc.field] = value; // the accepted transcript stays shown (AC-62)
   const i = FIELDS.indexOf(dc.field);
   if (dc.single || i === FIELDS.length - 1) renderDetailsReview();
   else renderDetailsCapture(FIELDS[i + 1]);
@@ -663,6 +663,8 @@ function renderDetailsReview() {
   $('d-next').hidden = true; // N-4
   $('d-review').hidden = false;
   $('d-saved').hidden = !dc.saved;
+  $('d-review').prepend($('d-transcript')); // the last accepted transcript is shown here too (AC-62)
+  showDetailsTranscript();
   $('d-fields').replaceChildren(...FIELDS.map((f) => {
     const row = document.createElement('div');
     row.className = 'field-row';
@@ -717,7 +719,7 @@ function deleteDetailsClick() {
   }
   deleteDetails();
   page.details = null;
-  Object.assign(dc, { values: noValues(), confirm: false, saved: false, failed: false });
+  Object.assign(dc, { values: noValues(), transcript: '', confirm: false, saved: false, failed: false });
   renderDetailsReview();
 }
 
@@ -783,6 +785,7 @@ async function init() {
   $('add-details').addEventListener('click', () => openDetails('s3'));
   $('d-skip').addEventListener('click', () => {
     if (holding || buttonState === 'working') return;
+    dc.transcript = '';
     nextField(null);
   });
   $('d-save').addEventListener('click', saveDetailsClick);

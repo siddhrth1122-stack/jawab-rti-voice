@@ -204,3 +204,10 @@ test('AC-71: a throwing localStorage never throws, and the details are still use
     en: 'Could not save in this browser. It will be used for this visit only.',
   });
 });
+
+test('AC-62: each accepted transcript stays shown until the next answer, or on the review screen', async () => {
+  const app = await read('public/app.js');
+  const fn = (name) => app.split(`function ${name}(`)[1].split('\n}\n')[0];
+  assert.ok(!fn('nextField').includes("dc.transcript = ''"), 'nextField clears the accepted transcript');
+  assert.ok(fn('renderDetailsReview').includes('showDetailsTranscript()'), 'the review does not show the last transcript');
+});
