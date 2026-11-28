@@ -1,5 +1,16 @@
 # Code review
 
+## Round 2 (29 Nov, B1/B2 re-check)
+
+Scope: `git diff 24be9d7..HEAD` (commits 6a92de6, 03806d1). Changed files: design.md, docs/decisions.md, qa-report.md (new), review.md (new). No code or test file changed (`git diff --stat`).
+
+- **B1 resolved.** The D-2 amendment now lists नहीं, nahi, nahin, मत, mat, no, not and says "न" is not a negation. This equals `NEGATIONS` in `public/engine/extract.js:113`. Checked: `isAccept('ठीक है न')` is true, `isAccept('बिल्कुल नहीं')` and `isAccept('theek hai nahi')` are false. This also settles the related NON-BLOCKING note on nahi/nahin/mat.
+- **B2 resolved.** design.md §6A.1 ("kept visible until the next press starts") and §6A.2 ("Last transcript ... cleared on Skip, Delete or the next press") match `public/app.js:639` and `:691`, and the clearing at `:411` (press), `:921` (Skip) and `:748` (Delete). Consistent with spec AC-62 ("Each transcript is shown").
+- **NON-BLOCKING.** 03806d1 also changes design.md §4.3A for M-MIC and M-I (explanation "none"). This was outside B1/B2. It is doc-only, matches the current build and settles QA Observation 1. The designer or PM should confirm it.
+- Round 1 N1 to N5 are unchanged and stay NON-BLOCKING.
+
+VERDICT: APPROVED
+
 ## Round 1 (28 Nov change)
 
 Scope: `git diff 7de4b00..HEAD -- . ':!*.md'` (HEAD 24be9d7), reviewed against spec.md §3.7 and AC-51 to AC-81, docs/decisions.md D-34 to D-40 and the D-2 amendment, design.md (changed sections), and architecture.md §17 and §18. `npm test`: 72 pass, 0 fail. No browser tests were run (QA is running in parallel).
