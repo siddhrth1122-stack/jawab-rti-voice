@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jawab</title>
+<link rel="stylesheet" href="/styles.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+
+<!-- S1: main (voice) screen -->
+<section id="s1" class="screen">
+  <div class="content">
+    <header><h1>Jawab</h1></header>
+    <div class="block voice-notice" data-pair="noHindiVoice" hidden></div>
+    <div id="message-card" class="card message" role="alert" hidden>
+      <div id="message-text"></div>
+      <button id="try-again" type="button" class="btn primary" data-pair="tryAgain" hidden></button>
+    </div>
+    <div id="prompt-area" class="block prompt" aria-live="polite"></div>
+    <div id="transcript" class="card transcript" hidden></div>
+    <div id="questions-header" class="block" data-pair="questionsHeader" hidden></div>
+    <div id="draft" class="card text" lang="hi" hidden></div>
+    <div id="edit-note" class="block" data-pair="editNote" hidden></div>
+    <div class="block notices">
+      <div data-pair="legal"></div>
+      <div data-pair="privacy"></div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button id="hold" type="button" class="hold" data-state="ready" aria-label="दबाकर रखें और बोलें / Hold and speak">
+      <svg width="48" height="48" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
+        <path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        <path d="M12 18v4M8 22h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+    </button>
+    <div id="hold-label" class="hold-label" aria-hidden="true"></div>
+  </div>
+</section>
+
+<!-- S2: no-draft screen (D-7d, D-7e) -->
+<section id="s2" class="screen" hidden>
+  <div class="content">
+    <header><h1>Jawab</h1></header>
+    <div class="block voice-notice" data-pair="noHindiVoice" hidden></div>
+    <div id="nodraft-message" class="block prompt" aria-live="polite"></div>
+    <ul id="case-list" class="block case-list" hidden></ul>
+    <div class="block notices">
+      <div data-pair="legal"></div>
+      <div data-pair="privacy"></div>
+    </div>
+  </div>
+  <div class="bottom-bar">
+    <button id="start-again-s2" type="button" class="btn primary" data-pair="startAgain"></button>
+  </div>
+</section>
+
+<!-- S3: output screen -->
+<section id="s3" class="screen" hidden>
+  <div class="content output">
+    <header><h1>Jawab</h1></header>
+    <div id="status" class="status"></div>
+    <div id="failed-checks" class="error-list" hidden></div>
+    <div id="not-given" hidden></div>
+    <div class="group">
+      <div id="text-hi" class="card text" lang="hi"></div>
+      <button id="copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
+      <div id="copy-hi-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <div class="group">
+      <div id="text-en" class="card text" lang="en"></div>
+      <button id="copy-en" type="button" class="btn primary" data-pair="copyEn"></button>
+      <div id="copy-en-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <div class="where">
+      <div data-pair="ministryLabel"></div>
+      <p id="ministry" class="value"></p>
+      <div data-pair="authorityLabel"></div>
+      <p id="authority" class="value"></p>
+    </div>
+    <div>
+      <div data-pair="fee"></div>
+      <div data-pair="bpl"></div>
+    </div>
+    <ol id="steps" class="steps"></ol>
+    <div class="group">
+      <div data-pair="fileToday"></div>
+      <a id="ics" class="btn primary" href="/api/reminder.ics" download data-pair="icsButton"></a>
+    </div>
+    <div data-pair="legal"></div>
+    <button id="start-again-s3" type="button" class="btn secondary" data-pair="startAgain"></button>
+  </div>
+</section>
+
+</body>
+</html>

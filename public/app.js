@@ -1,0 +1,493 @@
+// Jawab browser UI: screens and states (design.md), hold button, speech to text, speech output.
+// Nothing is stored and no user text is logged (D-10, architecture §14).
+
+import { S } from './engine/strings.js';
+import { newSession, handleTranscript, startView, sttFailedView } from './engine/dialogue.js';
+
+const $ = (id) => document.getElementById(id);
+const MAX_RECORD_MS = 120000; // D-7m
+const LLM_CLIENT_TIMEOUT_MS = 15000; // AC-40
+const STT_CLIENT_TIMEOUT_MS = 25000; // architecture §9.3
+const VOICE_WAIT_MS = 3000; // assumptions.md Q11
+const MIC_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture'];
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+
+const page = { config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceDecided: false };
+let session = newSession();
+let lastView = startView();
+let buttonState = 'ready';
+let holding = false;
+let recorder = null;
+let recordTimer = null;
+let micGranted = false;
+let blocked = null; // 'mic' | 'nostt' | 'wispr'
+let speakToken = 0;
+
+// ---- rendering helpers ----
+
+function pairNodes(pair) {
+  const hi = document.createElement('p');
+  hi.className = 'hi';
+  hi.lang = 'hi';
+  hi.textContent = pair.hi;
+  const en = document.createElement('p');
+  en.className = 'en';
+  en.lang = 'en';
+  en.textContent = pair.en;
+  return [hi, en];
+}
+
+function pairEl(pair, tag = 'div') {
+  const el = document.createElement(tag);
+  el.className = 'pair';
+  el.append(...pairNodes(pair));
+  return el;
+}
+
+function fillPair(el, pair) {
+  el.classList.add('pair');
+  el.replaceChildren(...pairNodes(pair));
+}
+
+function showScreen(id) {
+  for (const s of ['s1', 's2', 's3']) $(s).hidden = s !== id;
+  window.scrollTo(0, 0);
+}
+
+const LABELS = {
+  ready: S.holdReady, listening: S.holdListening, working: S.holdWorking, speaking: S.holdSpeaking, disabled: S.holdReady,
+};
+
+function setButton(state) {
+  buttonState = state;
+  const b = $('hold');
+  b.dataset.state = state;
+  b.disabled = state === 'working' || state === 'disabled';
+  const label = LABELS[state];
+  fillPair($('hold-label'), label);
+  $('hold-label').classList.toggle('muted', state === 'disabled');
+  b.setAttribute('aria-label', `${label.hi} / ${label.en}`);
+}
+
+function showTranscript() {
+  const t = session.latest_transcript;
+  $('transcript').hidden = !t;
+  $('transcript').textContent = t ? `“${t}”` : '';
+}
+
+function renderMain(view) {
+  lastView = view;
+  showScreen('s1');
+  $('message-card').hidden = true;
+  $('prompt-area').hidden = false;
+  $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p)));
+  showTranscript();
+  $('questions-header').hidden = !view.draftHi;
+  $('draft').hidden = !view.draftHi;
+  $('draft').textContent = view.draftHi || '';
+  $('edit-note').hidden = !view.editNote;
+}
+
+// Blocking states M-MIC, M-I and M-WE (design §4.5).
+function showBlocked(kind) {
+  blocked = kind;
+  showScreen('s1');
+  const text = $('message-text');
+  text.replaceChildren();
+  if (kind === 'nostt') {
+    const line = document.createElement('p');
+    line.className = 'plain';
+    line.textContent = S.noSttKeyLine;
+    text.append(line, pairEl(S.noStt));
+  } else {
+    text.append(pairEl(kind === 'mic' ? S.micDenied : S.sttNoFallback));
+  }
+  $('try-again').hidden = kind === 'nostt';
+  $('message-card').hidden = false;
+  for (const id of ['prompt-area', 'transcript', 'questions-header', 'draft', 'edit-note']) $(id).hidden = true;
+  setButton('disabled');
+}
+
+function unblock() {
+  blocked = null;
+  renderMain(lastView);
+  setButton('ready');
+}
+
+// ---- speech output (D-7c, D-33, AC-13, AC-33) ----
+
+function pickVoice() {
+  const hi = speechSynthesis.getVoices().filter((v) => (v.lang || '').toLowerCase().startsWith('hi'));
+  return hi.find((v) => v.localService) || hi[0] || null;
+}
+
+function decideVoice(force) {
+  if (page.voiceDecided) return;
+  const hasSynth = 'speechSynthesis' in window;
+  if (hasSynth && !force && speechSynthesis.getVoices().length === 0) return;
+  page.voice = hasSynth ? pickVoice() : null;
+  page.voiceDecided = true;
+  document.querySelectorAll('.voice-notice').forEach((el) => { el.hidden = Boolean(page.voice); });
+}
+
+function cancelSpeech() {
+  speakToken += 1;
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+function speakOne(line) {
+  return new Promise((resolve) => {
+    const u = new SpeechSynthesisUtterance(line);
+    u.voice = page.voice;
+    u.lang = page.voice.lang;
+    u.onend = resolve;
+    u.onerror = resolve;
+    speechSynthesis.speak(u);
+  });
+}
+
+// Never speaks Hindi with a non-Hindi voice: with no hi voice nothing is spoken.
+async function speak(lines, useButton) {
+  cancelSpeech();
+  if (!page.voice || !lines.length) {
+    if (useButton) setButton('ready');
+    return;
+  }
+  const token = speakToken;
+  if (useButton) setButton('speaking');
+  for (const line of lines) {
+    await speakOne(line);
+    if (token !== speakToken) return;
+  }
+  if (useButton) setButton('ready');
+}
+
+// ---- server calls ----
+
+async function fetchWithTimeout(url, options, ms) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), ms);
+  try {
+    return await fetch(url, { ...options, signal: ac.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function callLlm(task, transcript, context) {
+  const r = await fetchWithTimeout('/api/llm', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ task, transcript, context }),
+  }, LLM_CLIENT_TIMEOUT_MS);
+  if (!r.ok) throw new Error('llm_failed');
+  return r.json();
+}
+
+// ---- recorders: each returns { stop(): Promise<{ kind, text?, lang? }> } ----
+
+function chromeRecorder() {
+  const rec = new SR();
+  rec.lang = 'hi-IN';
+  rec.continuous = true;
+  rec.interimResults = true;
+  const finals = [];
+  let interim = '';
+  let fatal = false;
+  let stopping = false;
+  let resolveEnded;
+  const ended = new Promise((r) => { resolveEnded = r; });
+  rec.onresult = (e) => {
+    interim = '';
+    for (let i = 0; i < e.results.length; i += 1) {
+      const r = e.results[i];
+      if (!r.isFinal) interim += r[0].transcript;
+      else if (i >= e.resultIndex) finals.push(r[0].transcript);
+    }
+  };
+  rec.onerror = (e) => {
+    if (MIC_ERRORS.includes(e.error)) {
+      fatal = true;
+      onRelease();
+    }
+  };
+  rec.onend = () => {
+    if (!stopping && !fatal) { // Chrome ended on its own while the button is held: keep listening
+      try { rec.start(); return; } catch { /* fall through */ }
+    }
+    resolveEnded();
+  };
+  rec.start();
+  return {
+    async stop() {
+      stopping = true;
+      try { rec.stop(); } catch { /* already stopped */ }
+      await ended;
+      if (fatal) return { kind: 'mic_denied' };
+      return { kind: 'text', text: [...finals, interim].join(' ').replace(/\s+/g, ' ').trim(), lang: null };
+    },
+  };
+}
+
+// MediaRecorder audio -> 16 kHz mono 16-bit PCM WAV (architecture §9.3).
+async function toWav16k(blob) {
+  const ctx = new AudioContext();
+  let decoded;
+  try {
+    decoded = await ctx.decodeAudioData(await blob.arrayBuffer());
+  } finally {
+    ctx.close();
+  }
+  const length = Math.max(1, Math.ceil(decoded.duration * 16000));
+  const off = new OfflineAudioContext(1, length, 16000);
+  const src = off.createBufferSource();
+  src.buffer = decoded;
+  src.connect(off.destination);
+  src.start();
+  const samples = (await off.startRendering()).getChannelData(0);
+  const view = new DataView(new ArrayBuffer(44 + samples.length * 2));
+  const ascii = (o, s) => { for (let i = 0; i < s.length; i += 1) view.setUint8(o + i, s.charCodeAt(i)); };
+  ascii(0, 'RIFF');
+  view.setUint32(4, 36 + samples.length * 2, true);
+  ascii(8, 'WAVE');
+  ascii(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, 16000, true);
+  view.setUint32(28, 32000, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  ascii(36, 'data');
+  view.setUint32(40, samples.length * 2, true);
+  for (let i = 0; i < samples.length; i += 1) {
+    const s = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+  }
+  return new Blob([view.buffer], { type: 'audio/wav' });
+}
+
+function wisprRecorder() {
+  const chunks = [];
+  let mr = null;
+  const started = (async () => {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mr = new MediaRecorder(stream);
+    mr.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    mr.start();
+    return stream;
+  })();
+  started.catch(() => {}); // handled in stop()
+  return {
+    async stop() {
+      let stream;
+      try { stream = await started; } catch { return { kind: 'mic_denied' }; }
+      await new Promise((r) => { mr.onstop = r; mr.stop(); });
+      stream.getTracks().forEach((t) => t.stop());
+      let wav;
+      try {
+        wav = await toWav16k(new Blob(chunks, { type: mr.mimeType }));
+      } catch {
+        return { kind: 'text', text: '', lang: null }; // nothing usable recorded: D-7b
+      }
+      try {
+        const r = await fetchWithTimeout('/api/transcribe', {
+          method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav,
+        }, STT_CLIENT_TIMEOUT_MS);
+        if (!r.ok) return { kind: 'stt_failed' };
+        const j = await r.json();
+        if (typeof j.text !== 'string') return { kind: 'stt_failed' };
+        return { kind: 'text', text: j.text.trim(), lang: j.detected_language || null };
+      } catch {
+        return { kind: 'stt_failed' };
+      }
+    },
+  };
+}
+
+// ---- the voice turn ----
+
+// 'ready' to record now; 'asked' when this press only requested permission; 'denied'.
+async function ensureMic() {
+  if (micGranted) return 'ready';
+  let state = null;
+  try { state = (await navigator.permissions.query({ name: 'microphone' })).state; } catch { /* not supported */ }
+  if (state === 'granted') { micGranted = true; return 'ready'; }
+  if (state === 'denied') return 'denied';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    stream.getTracks().forEach((t) => t.stop());
+    micGranted = true;
+    return 'asked';
+  } catch {
+    return 'denied';
+  }
+}
+
+async function onPress(e) {
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  e.preventDefault();
+  if (blocked || holding || buttonState === 'working' || buttonState === 'disabled') return;
+  if (buttonState === 'speaking') cancelSpeech(); // D-20(b)
+  holding = true;
+  const mic = await ensureMic();
+  if (mic !== 'ready') {
+    holding = false;
+    if (mic === 'denied') showBlocked('mic');
+    else setButton('ready');
+    return;
+  }
+  if (!holding) return; // released while permission was being checked
+  session = { ...session, latest_transcript: '' };
+  showTranscript();
+  setButton('listening');
+  recorder = page.stt === 'wispr' ? wisprRecorder() : chromeRecorder();
+  recordTimer = setTimeout(onRelease, MAX_RECORD_MS);
+}
+
+async function onRelease() {
+  if (!holding) return;
+  holding = false;
+  clearTimeout(recordTimer);
+  const rec = recorder;
+  recorder = null;
+  if (!rec) return;
+  setButton('working');
+  const result = await rec.stop();
+  if (result.kind === 'mic_denied') {
+    micGranted = false;
+    showBlocked('mic');
+    return;
+  }
+  if (result.kind === 'stt_failed') { // D-7k, D-23
+    if (SR) {
+      page.stt = 'chrome';
+      present(sttFailedView(session));
+    } else {
+      showBlocked('wispr');
+    }
+    return;
+  }
+  session = { ...session, latest_transcript: result.text };
+  showTranscript();
+  const r = await handleTranscript(session, result.text, {
+    detectedLanguage: result.lang,
+    llm: page.config.llm ? callLlm : null,
+  });
+  session = r.session;
+  present(r.view);
+}
+
+function present(view) {
+  if (!view) return;
+  if (view.screen === 'main') {
+    renderMain(view);
+    $('prompt-area').scrollIntoView({ block: 'start' });
+    speak(view.speak, true);
+  } else if (view.screen === 'no_draft') {
+    renderNoDraft(view);
+  } else if (view.screen === 'output') {
+    cancelSpeech();
+    renderOutput(view.output);
+  }
+}
+
+// ---- S2 and S3 ----
+
+function renderNoDraft(view) {
+  showScreen('s2');
+  $('nodraft-message').replaceChildren(pairEl(view.message));
+  const list = $('case-list');
+  list.hidden = !view.list;
+  list.replaceChildren(...(view.list || []).map((r) => pairEl({ hi: r.label_hi, en: r.label_en }, 'li')));
+  speak(view.speak, false);
+}
+
+function renderOutput(o) {
+  showScreen('s3');
+  const status = $('status');
+  fillPair(status, o.ready ? S.readyYes : S.readyNo);
+  status.className = `status pair ${o.ready ? 'yes' : 'no'}`;
+  $('failed-checks').hidden = o.ready;
+  $('failed-checks').replaceChildren(...o.failedChecks.map((c) => pairEl(c)));
+  const ng = $('not-given');
+  ng.hidden = !o.notGiven;
+  ng.replaceChildren(...(o.notGiven ? [pairEl(o.notGiven), pairEl(S.notGivenNote)] : []));
+  $('text-hi').textContent = o.hi;
+  $('text-en').textContent = o.en;
+  for (const id of ['copy-hi-msg', 'copy-en-msg']) { $(id).textContent = ''; $(id).className = 'copy-msg'; }
+  $('copy-hi').onclick = () => copyText(o.hi, 'copy-hi-msg');
+  $('copy-en').onclick = () => copyText(o.en, 'copy-en-msg');
+  $('ministry').textContent = o.ministry_department;
+  $('authority').textContent = o.public_authority;
+  $('steps').replaceChildren(...o.steps.map((s) => pairEl(s, 'li')));
+  $('ics').href = `/api/reminder.ics?case=${encodeURIComponent(o.caseId)}`;
+}
+
+const copyTimers = {};
+
+async function copyText(text, msgId) {
+  const msg = $(msgId);
+  clearTimeout(copyTimers[msgId]);
+  try {
+    await navigator.clipboard.writeText(text);
+    msg.className = 'copy-msg ok';
+    msg.replaceChildren(pairEl(S.copied));
+    copyTimers[msgId] = setTimeout(() => { msg.replaceChildren(); }, 2000);
+  } catch {
+    msg.className = 'copy-msg fail';
+    msg.replaceChildren(pairEl(S.copyFailed));
+  }
+}
+
+function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
+  cancelSpeech();
+  session = newSession();
+  renderMain(startView());
+  setButton('ready');
+}
+
+// ---- start ----
+
+async function init() {
+  document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
+  renderMain(startView());
+  setButton('ready');
+
+  try {
+    const r = await fetch('/api/config');
+    if (r.ok) {
+      const c = await r.json();
+      page.config = { wispr: c.wispr === true, llm: c.llm === true };
+    }
+  } catch { /* defaults: no keys */ }
+  page.stt = page.config.wispr ? 'wispr' : (SR ? 'chrome' : 'none');
+  if (page.stt === 'none') showBlocked('nostt'); // D-7i, AC-9
+
+  if ('speechSynthesis' in window) {
+    decideVoice(false);
+    speechSynthesis.addEventListener('voiceschanged', () => decideVoice(false));
+    setTimeout(() => decideVoice(true), VOICE_WAIT_MS);
+  } else {
+    decideVoice(true);
+  }
+
+  const hold = $('hold');
+  hold.addEventListener('pointerdown', onPress);
+  hold.addEventListener('contextmenu', (e) => e.preventDefault());
+  window.addEventListener('pointerup', onRelease);
+  window.addEventListener('pointercancel', onRelease);
+  $('try-again').addEventListener('click', async () => {
+    if (blocked === 'wispr') { unblock(); return; }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream.getTracks().forEach((t) => t.stop());
+      micGranted = true;
+      unblock();
+    } catch { /* still denied: M-MIC stays */ }
+  });
+  $('start-again-s2').addEventListener('click', startAgain);
+  $('start-again-s3').addEventListener('click', startAgain);
+}
+
+init();
