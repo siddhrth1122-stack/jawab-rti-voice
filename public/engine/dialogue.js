@@ -1,0 +1,254 @@
+// Session state machine (architecture §4.3). Runs in the browser; tested in Node.
+// handleTranscript(session, transcript, options) -> { session, view }. The input session is not changed.
+
+import { AUTHORITIES, CASE_IDS, PENSION_CANDIDATES, rowById } from './authorities.js';
+import {
+  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage,
+} from './strings.js';
+import {
+  wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
+  groundNumber, groundDate,
+} from './extract.js';
+import { renderDraft, readbackScript, remainingQuestions, buildOutput } from './template.js';
+
+export const LLM_TIMEOUT_MS = 15000; // AC-40, D-7j
+export const MAX_ROUNDS = 3;
+
+export function newSession() {
+  return {
+    phase: 'story',
+    rounds_used: 0,
+    pending_special: null,
+    candidate_case_ids: [],
+    last_asked: [],
+    case_id: null,
+    number: null,
+    date: null,
+    not_given: [],
+    removed_questions: [],
+    accepted: false,
+    not_understood_streak: 0,
+    latest_transcript: '',
+    no_draft_reason: null,
+    show_edit_note: false,
+  };
+}
+
+function missingFacts(s) {
+  const m = [];
+  if (!s.case_id) m.push('case');
+  if (!s.number && !s.not_given.includes('number')) m.push('number');
+  if (!s.date && !s.not_given.includes('date')) m.push('date');
+  return m;
+}
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms);
+    Promise.resolve(promise).then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); },
+    );
+  });
+}
+
+async function callLlm(llm, task, transcript, context, ms) {
+  if (!llm) return null;
+  try {
+    return await withTimeout(llm(task, transcript, context), ms);
+  } catch {
+    return null; // D-7j: rule-based for this step
+  }
+}
+
+// ---- views ----
+
+function mainView(s, promptPairs, speak) {
+  const inReadback = s.phase === 'readback';
+  return {
+    screen: 'main',
+    promptPairs,
+    speak,
+    draftHi: inReadback ? renderDraft(s).hi : null,
+    editNote: inReadback && s.show_edit_note,
+  };
+}
+
+export function startView() {
+  return { screen: 'main', promptPairs: [S.opening], speak: [], draftHi: null, editNote: false };
+}
+
+function nudge(s, pair) {
+  return { session: s, view: mainView(s, [pair], [pair.hi]) };
+}
+
+export function sttFailedView(session) {
+  return mainView(session, [S.sttSpeakAgain], [S.sttSpeakAgain.hi]);
+}
+
+function noDraft(s, reason) {
+  s.phase = 'no_draft';
+  s.no_draft_reason = reason;
+  s.case_id = null;
+  const message = reason === 'state' ? S.stateMatter : noMatchMessage(AUTHORITIES);
+  return {
+    session: s,
+    view: { screen: 'no_draft', reason, message, list: reason === 'unmatched' ? AUTHORITIES : null, speak: [message.hi] },
+  };
+}
+
+function toReadback(s) {
+  s.phase = 'readback';
+  s.last_asked = [];
+  const script = readbackScript(s);
+  return { session: s, view: mainView(s, script.pairs, script.spoken) };
+}
+
+// ---- LLM reply normalisation (the server has validated the shape) ----
+
+function normaliseExtract(x) {
+  if (!x || typeof x !== 'object') return null;
+  const facts = (a, allowed) => (Array.isArray(a) ? a.filter((f) => allowed.includes(f)) : []);
+  return {
+    case_ids: Array.isArray(x.case_ids) ? x.case_ids : [],
+    pension_unspecified: x.pension_unspecified === true,
+    state_matter: x.state_matter === true,
+    number: typeof x.number === 'string' ? x.number : null,
+    date: x.date || null,
+    dont_know: facts(x.dont_know, ['number', 'date']),
+    still_missing: Array.isArray(x.still_missing) ? facts(x.still_missing, ['case', 'number', 'date']) : null,
+    prompt_hi: typeof x.prompt_hi === 'string' ? x.prompt_hi.trim() : '',
+    prompt_en: typeof x.prompt_en === 'string' ? x.prompt_en.trim() : '',
+  };
+}
+
+function llmPromptFor(ext, missing) {
+  if (!ext || !ext.prompt_hi || !ext.prompt_en || !/[ऀ-ॿ]/.test(ext.prompt_hi)) return null;
+  const sm = ext.still_missing;
+  if (!sm || sm.length !== missing.length || !missing.every((f) => sm.includes(f))) return null;
+  return { hi: ext.prompt_hi, en: ext.prompt_en };
+}
+
+// ---- story and follow-up phases ----
+
+function setCase(s, id) {
+  s.case_id = id;
+  s.pending_special = null;
+  s.candidate_case_ids = [];
+}
+
+async function handleFacts(s, t, opts) {
+  const asked = s.last_asked;
+  const llmExt = normaliseExtract(await callLlm(opts.llm, 'extract', t, {
+    case_id: s.case_id,
+    candidate_case_ids: s.candidate_case_ids,
+    missing: missingFacts(s),
+    last_asked: asked,
+  }, opts.llmTimeoutMs));
+  const ext = llmExt || ruleExtract(t, { asked, pendingSpecial: s.pending_special, candidates: s.candidate_case_ids });
+
+  if (!s.case_id) {
+    let ids = CASE_IDS.filter((id) => ext.case_ids.includes(id)); // table order, valid ids only
+    if (s.pending_special === 'two_case') ids = ids.filter((id) => s.candidate_case_ids.includes(id));
+    if (s.pending_special) {
+      if (ids.length === 1) setCase(s, ids[0]);
+    } else if (ids.length >= 2) {
+      s.pending_special = 'two_case';
+      s.candidate_case_ids = ids.slice(0, 2);
+    } else if (ids.length === 1) {
+      setCase(s, ids[0]);
+    } else if (ext.state_matter) {
+      return noDraft(s, 'state');
+    } else if (ext.pension_unspecified) {
+      s.pending_special = 'pension';
+      s.candidate_case_ids = [...PENSION_CANDIDATES];
+    }
+  }
+
+  if (!s.number && !s.not_given.includes('number')) {
+    const n = groundNumber(ext.number, t);
+    if (n) s.number = n;
+  }
+  if (!s.date && !s.not_given.includes('date')) {
+    const d = groundDate(ext.date, t);
+    if (d) s.date = d;
+  }
+  // D-7l with the D-25 scope: only facts asked in this round and not supplied.
+  for (const f of ['number', 'date']) {
+    if (ext.dont_know.includes(f) && asked.includes(f) && !s[f] && !s.not_given.includes(f)) s.not_given.push(f);
+  }
+
+  const missing = missingFacts(s);
+  if (!missing.length) return toReadback(s);
+  if (s.rounds_used >= MAX_ROUNDS) return missing.includes('case') ? noDraft(s, 'unmatched') : toReadback(s);
+
+  s.rounds_used += 1;
+  s.last_asked = missing;
+  s.phase = 'followup';
+  const pairs = [];
+  if (missing.includes('case') && s.pending_special) {
+    pairs.push(s.pending_special === 'pension'
+      ? S.pension
+      : twoCasePrompt(rowById(s.candidate_case_ids[0]), rowById(s.candidate_case_ids[1])));
+    const rest = missing.filter((f) => f !== 'case');
+    if (rest.length) pairs.push(followupPrompt(rest, GENERIC_NUMBER_LABEL));
+  } else {
+    const row = rowById(s.case_id);
+    pairs.push(llmPromptFor(llmExt, missing)
+      || followupPrompt(missing, row ? { hi: row.number_label_hi, en: row.number_label_en } : null));
+  }
+  pairs.push(S.pataNahiLine); // D-31: always added by the app
+  return { session: s, view: mainView(s, pairs, pairs.map((p) => p.hi)) };
+}
+
+// ---- read-back phase ----
+
+async function handleReadback(s, t, opts) {
+  if (isAccept(t)) {
+    s.accepted = true;
+    s.phase = 'output';
+    return { session: s, view: { screen: 'output', output: buildOutput(s) } };
+  }
+  const qs = remainingQuestions(s);
+  const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
+  const r = llmReply && typeof llmReply === 'object' ? llmReply : ruleCorrection(t);
+
+  let result = 'none';
+  if (r.op === 'set_number') {
+    const n = groundNumber(r.number, t);
+    if (n) { s.number = n; s.not_given = s.not_given.filter((f) => f !== 'number'); result = 'ok'; }
+  } else if (r.op === 'set_date') {
+    const d = groundDate(r.date, t);
+    if (d) { s.date = d; s.not_given = s.not_given.filter((f) => f !== 'date'); result = 'ok'; }
+  } else if (r.op === 'set_case') {
+    if (CASE_IDS.includes(r.case_id)) { s.case_id = r.case_id; result = 'ok'; }
+  } else if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1) {
+    if (qs.length === 1) result = 'refused';
+    else if (r.question <= qs.length) { s.removed_questions.push(qs[r.question - 1]); result = 'ok'; }
+  }
+
+  if (result === 'ok') {
+    s.not_understood_streak = 0;
+    return toReadback(s);
+  }
+  if (result === 'refused') {
+    s.not_understood_streak = 0;
+    return nudge(s, S.refuseLastQuestion);
+  }
+  s.not_understood_streak += 1;
+  if (s.not_understood_streak >= 2) s.show_edit_note = true;
+  return nudge(s, S.notUnderstood);
+}
+
+export async function handleTranscript(session, transcript, options = {}) {
+  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, ...options };
+  const s = structuredClone(session);
+  const t = String(transcript || '').trim();
+  s.latest_transcript = t;
+  const words = wordCount(t);
+  if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard); // D-7b, Q5
+  if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage); // D-7f
+  if (s.phase === 'readback') return handleReadback(s, t, opts);
+  if (s.phase === 'story' || s.phase === 'followup') return handleFacts(s, t, opts);
+  return { session: s, view: null };
+}

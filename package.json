@@ -1,0 +1,14 @@
+{
+  "name": "jawab",
+  "version": "1.0.0",
+  "description": "Jawab: draft an RTI application by voice, in Hindi or Hinglish",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

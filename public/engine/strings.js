@@ -1,0 +1,211 @@
+// Fixed wording, word for word from D-1, D-7, D-17, D-19, D-24, D-27, D-28 and D-33.
+// Each pair is { hi, en }. Only the Hindi line is spoken.
+
+export const S = {
+  legal: {
+    hi: 'Jawab आपका RTI आवेदन ड्राफ़्ट करता है। यह कानूनी सलाह नहीं देता।',
+    en: 'Jawab drafts your RTI application. It does not give legal advice.',
+  },
+  privacy: {
+    hi: 'Jawab कुछ भी सेव नहीं करता। आपकी आवाज़ Google (Chrome) या Wispr Flow को जाती है, ऐप जो बोलकर सुनाता है उसका टेक्स्ट Google की आवाज़ सेवा को जा सकता है, और AI मोड में टेक्स्ट Anthropic को जाता है।',
+    en: "Jawab saves nothing. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic.",
+  },
+  opening: {
+    hi: 'अपनी अटकी हुई अर्ज़ी के बारे में बताइए: किस चीज़ के लिए आवेदन किया था, जैसे PF, पासपोर्ट, टैक्स रिफंड या पेंशन, और अब तक क्या हुआ। आवेदन नंबर और तारीख़ याद हो तो वह भी बताइए।',
+    en: 'Tell me about your stuck application: what you applied for, such as PF, passport, tax refund or pension, and what has happened so far. If you remember the application number and date, say those too.',
+  },
+  micDenied: {
+    hi: 'माइक की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में इस साइट के लिए माइक चालू करें, फिर दोबारा कोशिश करें।',
+    en: 'Microphone permission was denied. Allow the microphone for this site in your browser settings, then try again.',
+  },
+  notHeard: {
+    hi: 'माफ़ कीजिए, सुनाई नहीं दिया। फिर से बोलिए।',
+    en: "Sorry, I didn't catch that. Please speak again.",
+  },
+  noHindiVoice: {
+    hi: 'इस ब्राउज़र में हिंदी आवाज़ उपलब्ध नहीं है, सवाल स्क्रीन पर पढ़ें।',
+    en: 'No Hindi voice in this browser; read the questions on screen.',
+  },
+  stateMatter: {
+    hi: 'यह राज्य सरकार का मामला लगता है। Jawab अभी केवल केंद्र सरकार के विभागों के लिए RTI बनाता है, और RTI Online पर राज्य के आवेदन वापस कर दिए जाते हैं।',
+    en: 'This looks like a state government matter. Jawab drafts RTIs for central bodies only, and RTI Online returns state applications.',
+  },
+  otherLanguage: {
+    hi: 'अभी कृपया हिंदी या अंग्रेज़ी में बोलिए।',
+    en: 'For now, please speak in Hindi or English.',
+  },
+  notUnderstood: {
+    hi: "माफ़ कीजिए, समझ नहीं आया। आप नंबर, तारीख़, विभाग बदल सकते हैं या किसी सवाल को हटा सकते हैं। या 'ठीक है' बोलिए।",
+    en: "Sorry, I didn't understand. You can change the number, date or department, or remove a question. Or say 'theek hai'.",
+  },
+  editNote: {
+    hi: 'RTI Online के टेक्स्ट बॉक्स में पेस्ट करने के बाद आप टेक्स्ट वहीं बदल सकते हैं।',
+    en: 'You can edit the text in the RTI Online text box after pasting it.',
+  },
+  refuseLastQuestion: {
+    hi: 'कम से कम एक सवाल रहना ज़रूरी है, इसलिए यह सवाल नहीं हटाया जा सकता।',
+    en: 'At least one question must remain, so this question cannot be removed.',
+  },
+  sttSpeakAgain: {
+    hi: 'आवाज़ को टेक्स्ट में बदलने में दिक्कत हुई। कृपया फिर से बोलिए।',
+    en: 'There was a problem turning your voice into text. Please speak again.',
+  },
+  sttNoFallback: {
+    hi: "आवाज़ को टेक्स्ट में नहीं बदला जा सका, और इस ब्राउज़र में दूसरा तरीका नहीं है। 'फिर कोशिश करें' दबाइए।",
+    en: "Your voice could not be turned into text, and this browser has no other way to do it. Press 'Try again'.",
+  },
+  noSttKeyLine: 'Speech to text: key not set.',
+  noStt: {
+    hi: 'इस ब्राउज़र में आवाज़ पहचानने की सुविधा नहीं है, Chrome में खोलें।',
+    en: 'This browser cannot recognise speech; open it in Chrome.',
+  },
+  pataNahiLine: {
+    hi: "अगर याद नहीं, तो 'पता नहीं' बोलिए।",
+    en: "If you don't remember, say 'pata nahi'.",
+  },
+  pension: {
+    hi: 'कौन सी पेंशन? PF वाली (EPS) पेंशन, केंद्र सरकार की नौकरी वाली पेंशन, या NPS?',
+    en: 'Which pension: PF (EPS) pension, central government service pension, or NPS?',
+  },
+  fee: { hi: 'फ़ीस: ₹10', en: 'Fee: Rs 10' },
+  bpl: {
+    hi: 'BPL कार्ड वालों को कोई फ़ीस नहीं देनी होती; RTI Online पर BPL टिक करें और BPL कार्ड या प्रमाणपत्र अपलोड करें।',
+    en: 'BPL card holders pay no fee; tick BPL on RTI Online and upload the BPL card or certificate.',
+  },
+  fileToday: {
+    hi: 'यह RTI आज ही RTI Online पर फ़ाइल करें। रिमाइंडर आज से 30 दिन बाद का है।',
+    en: 'File this RTI on RTI Online today. The reminder is set for 30 days from today.',
+  },
+  notGivenNote: {
+    hi: 'अगर आपके पास यह जानकारी है, तो सबमिट करने से पहले इसे RTI Online के टेक्स्ट बॉक्स में जोड़ दें।',
+    en: 'If you have this information, add it in the RTI Online text box before submitting.',
+  },
+  readyYes: { hi: 'फ़ाइल करने के लिए तैयार: हाँ', en: 'Ready to file: Yes' },
+  readyNo: { hi: 'फ़ाइल करने के लिए तैयार: नहीं', en: 'Ready to file: No' },
+  questionsHeader: { hi: 'RTI में ये सवाल होंगे।', en: 'The RTI will ask these questions.' },
+  readbackClose: {
+    hi: "अगर सब सही है, तो 'ठीक है' बोलिए। कुछ बदलना है, तो बताइए।",
+    en: "If everything is right, say 'theek hai'. If something needs changing, tell me.",
+  },
+  ministryLabel: { hi: 'मंत्रालय/विभाग', en: 'Ministry/Department' },
+  authorityLabel: { hi: 'लोक प्राधिकरण', en: 'Public Authority' },
+  holdReady: { hi: 'दबाकर रखें और बोलें', en: 'Hold and speak' },
+  holdListening: { hi: 'बोलिए… छोड़ने पर रुकेगा', en: 'Listening… release to stop' },
+  holdWorking: { hi: 'सोच रहा हूँ…', en: 'Working…' },
+  holdSpeaking: { hi: 'बोल रहा हूँ… दबाकर अपनी बात कहें', en: 'Speaking… hold to reply' },
+  copyHi: { hi: 'हिंदी टेक्स्ट कॉपी करें', en: 'Copy Hindi text' },
+  copyEn: { hi: 'अंग्रेज़ी टेक्स्ट कॉपी करें', en: 'Copy English text' },
+  copied: { hi: 'कॉपी हो गया', en: 'Copied' },
+  copyFailed: { hi: 'कॉपी नहीं हुआ। टेक्स्ट चुनकर खुद कॉपी करें।', en: 'Copy failed. Select the text and copy it yourself.' },
+  icsButton: { hi: '30 दिन का रिमाइंडर डाउनलोड करें', en: 'Download 30-day reminder (.ics)' },
+  tryAgain: { hi: 'फिर कोशिश करें', en: 'Try again' },
+  startAgain: { hi: 'फिर से शुरू करें', en: 'Start again' },
+};
+
+export const GENERIC_NUMBER_LABEL = { hi: 'आवेदन या क्लेम नंबर', en: 'application or claim number' };
+
+// D-17 follow-up table. Key: missing facts in the order case, number, date.
+const FOLLOWUP = {
+  'case': (n) => ({
+    hi: 'कृपया बताइए, आपका आवेदन किस विभाग या दफ़्तर में है?',
+    en: 'Please tell me which department or office your application is with.',
+  }),
+  'number': (n) => ({
+    hi: `कृपया बताइए, आपका ${n.hi} क्या है?`,
+    en: `Please tell me your ${n.en}.`,
+  }),
+  'date': (n) => ({
+    hi: 'कृपया बताइए, आपने आवेदन किस तारीख़ को किया था?',
+    en: 'Please tell me the date you applied.',
+  }),
+  'case+number': (n) => ({
+    hi: `कृपया बताइए, आपका आवेदन किस विभाग या दफ़्तर में है, और आपका ${n.hi} क्या है?`,
+    en: `Please tell me which department or office your application is with, and your ${n.en}.`,
+  }),
+  'case+date': (n) => ({
+    hi: 'कृपया बताइए, आपका आवेदन किस विभाग या दफ़्तर में है, और आपने आवेदन किस तारीख़ को किया था?',
+    en: 'Please tell me which department or office your application is with, and the date you applied.',
+  }),
+  'number+date': (n) => ({
+    hi: `कृपया बताइए, आपका ${n.hi} क्या है, और आपने आवेदन किस तारीख़ को किया था?`,
+    en: `Please tell me your ${n.en}, and the date you applied.`,
+  }),
+  'case+number+date': (n) => ({
+    hi: `कृपया बताइए, आपका आवेदन किस विभाग या दफ़्तर में है, आपका ${n.hi} क्या है, और आपने आवेदन किस तारीख़ को किया था?`,
+    en: `Please tell me which department or office your application is with, your ${n.en}, and the date you applied.`,
+  }),
+};
+
+export function followupPrompt(missing, numberLabel) {
+  const key = ['case', 'number', 'date'].filter((f) => missing.includes(f)).join('+');
+  const fn = FOLLOWUP[key];
+  return fn ? fn(numberLabel || GENERIC_NUMBER_LABEL) : null;
+}
+
+export function twoCasePrompt(a, b) {
+  return {
+    hi: `आपने दो मामले बताए: ${a.label_hi} और ${b.label_hi}। एक RTI में एक ही मामला होगा। पहले कौन सा?`,
+    en: `You described two cases: ${a.label_en} and ${b.label_en}. One RTI covers one case. Which first?`,
+  };
+}
+
+export function noMatchMessage(rows) {
+  return {
+    hi: `माफ़ कीजिए, यह मामला अभी Jawab में नहीं है। Jawab अभी इन आठ मामलों के लिए RTI बनाता है: ${rows.map((r) => r.label_hi).join(', ')}।`,
+    en: `Sorry, Jawab does not handle this case yet. Jawab drafts RTIs for these eight cases: ${rows.map((r) => r.label_en).join(', ')}.`,
+  };
+}
+
+// D-6 check display names, numbered 1 to 5.
+export const CHECK_NAMES = {
+  1: { hi: 'एक मामला चुना गया', en: 'One case selected' },
+  2: { hi: 'आपने ड्राफ़्ट स्वीकार किया', en: 'You accepted the draft' },
+  3: { hi: 'टेक्स्ट में कोई खाली जगह नहीं', en: 'No blanks left in the text' },
+  4: { hi: '3000 अक्षरों के भीतर', en: 'Within 3000 characters' },
+  5: { hi: 'कम से कम एक सवाल', en: 'At least one question' },
+};
+
+export const DATE_FACT = { hi: 'आवेदन की तारीख़', en: 'date applied' };
+export const DEPARTMENT_FACT = { hi: 'विभाग', en: 'department' };
+
+export function notGivenLine(facts) {
+  return {
+    hi: `नहीं बताया गया: ${facts.map((f) => f.hi).join(', ')}`,
+    en: `Not given: ${facts.map((f) => f.en).join(', ')}`,
+  };
+}
+
+// AC-28 filing steps (D-17).
+export function filingSteps(row) {
+  return [
+    { hi: 'rtionline.gov.in खोलें और "Submit Request" चुनें।', en: 'Open rtionline.gov.in and choose "Submit Request".' },
+    { hi: 'दिशानिर्देश पढ़ें, सहमति का बॉक्स टिक करें और आगे बढ़ें।', en: 'Read the guidelines, tick the box to accept them, and continue.' },
+    {
+      hi: `मंत्रालय/विभाग "${row.ministry_department}" चुनें, फिर लोक प्राधिकरण "${row.public_authority}" चुनें।`,
+      en: `Choose the Ministry/Department "${row.ministry_department}", then the Public Authority "${row.public_authority}".`,
+    },
+    { hi: 'अपना नाम, पता, ईमेल आईडी और मोबाइल नंबर भरें।', en: 'Enter your personal details: name, address, email ID and mobile number.' },
+    { hi: 'कॉपी किया हुआ RTI टेक्स्ट अनुरोध के टेक्स्ट बॉक्स में पेस्ट करें।', en: 'Paste the copied RTI text into the request text box.' },
+    { hi: '₹10 नेट बैंकिंग, कार्ड या UPI से भरें, या BPL टिक करें और अपना BPL कार्ड या प्रमाणपत्र अपलोड करें।', en: 'Pay Rs 10 by net banking, card or UPI, or tick BPL and upload your BPL card or certificate.' },
+    { hi: 'सबमिट करें और दिखाया गया पंजीकरण नंबर (registration number) लिख लें। पुष्टि ईमेल और SMS से भी आती है।', en: 'Submit, and note the registration number shown. Confirmation also comes by email and SMS.' },
+  ];
+}
+
+// D-1 questions, numbered 1 to 4 in their original order.
+export const QUESTIONS = {
+  en: {
+    1: 'The current status of my above application, and the date-wise progress made on it from the date of receipt to the date of your reply, including the movement of the file.',
+    2: 'The names and designations of the officers who handled my application at each stage.',
+    3: "The time limit prescribed for this service under your citizen's charter or the applicable rules, with a copy of the relevant page.",
+    4: 'The action taken, if any, on the delay in deciding my application beyond that time limit, and the name and designation of the officer responsible for deciding it.',
+  },
+  hi: {
+    1: 'मेरे उपरोक्त आवेदन की वर्तमान स्थिति, तथा आवेदन प्राप्ति की तारीख से आपके उत्तर की तारीख तक उस पर हुई तारीख-वार प्रगति, फ़ाइल की आवाजाही सहित।',
+    2: 'उन अधिकारियों के नाम और पदनाम जिन्होंने प्रत्येक चरण पर मेरे आवेदन पर कार्य किया।',
+    3: 'आपके नागरिक चार्टर या लागू नियमों के अंतर्गत इस सेवा के लिए निर्धारित समय-सीमा, संबंधित पृष्ठ की प्रति सहित।',
+    4: 'उस समय-सीमा से अधिक हुई देरी पर की गई कार्रवाई, यदि कोई हो, तथा मेरे आवेदन पर निर्णय लेने के लिए उत्तरदायी अधिकारी का नाम और पदनाम।',
+  },
+};
+
+export const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
+export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
