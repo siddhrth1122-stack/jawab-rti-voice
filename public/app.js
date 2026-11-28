@@ -64,7 +64,7 @@ function fillPair(el, pair) {
 function showScreen(id) {
   for (const s of ['s1', 's2', 's3', 's4']) $(s).hidden = s !== id;
   if (id === 's1' || id === 's4') { // one hold button, shared by S1 and the S4 capture (design §3.2)
-    $(id).append($('hold-bar'));
+    if ($('hold-bar').parentElement !== $(id)) $(id).append($('hold-bar'));
     $('hold-bar').hidden = false;
   }
   window.scrollTo(0, 0);
@@ -779,7 +779,7 @@ async function init() {
   $('ics').addEventListener('click', () => renderFrame('s3', 6, 'output')); // D-36 step 6; the download goes ahead
   $('start-again-s2').addEventListener('click', startAgain);
   $('start-again-s3').addEventListener('click', startAgain);
-  $('my-details').addEventListener('click', () => openDetails('s1'));
+  $('my-details').addEventListener('click', () => { if (!holding) openDetails('s1'); });
   $('add-details').addEventListener('click', () => openDetails('s3'));
   $('d-skip').addEventListener('click', () => {
     if (holding || buttonState === 'working') return;
@@ -787,7 +787,7 @@ async function init() {
   });
   $('d-save').addEventListener('click', saveDetailsClick);
   $('d-delete').addEventListener('click', deleteDetailsClick);
-  $('d-back').addEventListener('click', leaveDetails);
+  $('d-back').addEventListener('click', () => { if (!holding) leaveDetails(); });
   $('d-try-again').addEventListener('click', async () => {
     if (blocked !== 'wispr') {
       try {
