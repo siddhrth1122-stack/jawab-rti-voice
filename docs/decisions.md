@@ -104,7 +104,7 @@ After each understood correction, the app shows the updated draft and reads it b
 - Step 4 names "theek hai". The other phrases are common Hindi and English ways of saying yes.
 - Limiting corrections to the slots and to removing a question keeps the text free of anything the user did not say (behaviour rule) and makes no-key mode workable.
 
-**Amendment (28 Nov overnight, product manager via main session):** an accept phrase does not count as a yes when the next word is a negation (नहीं, मत, न, no, not). Example: "बिल्कुल नहीं" is not a yes. Fixes known issue K2 in assumptions.md.
+**Amendment (28 Nov overnight, product manager via main session):** an accept phrase does not count as a yes when the next word is a negation (नहीं, nahi, nahin, मत, mat, no, not). Example: "बिल्कुल नहीं" is not a yes. "न" is deliberately not a negation here: "ठीक है न" is a tag question ("it's fine, right?") and stays a yes (review B1, 29 Nov). Fixes known issue K2 in assumptions.md.
 
 ---
 

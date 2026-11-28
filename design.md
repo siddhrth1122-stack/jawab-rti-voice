@@ -756,7 +756,7 @@ Each prompt is shown as the current prompt (Hindi `--fs-prompt`, English `--fs-s
 | **Error: other language** | the same prompt | the transcript | D-7f `--error` card: "अभी कृपया हिंदी या अंग्रेज़ी में बोलिए।" / "For now, please speak in Hindi or English." | Ready |
 | **Error: mobile not 10 digits** | the mobile prompt | the transcript | `--error` card (also spoken): "मोबाइल नंबर में 10 अंक नहीं मिले। एक-एक अंक साफ़ बोलिए।" / "The mobile number did not have 10 digits. Say each digit clearly." | Ready |
 | **Error: Wispr failed, mic denied, no speech input** | as S1 | as S1 | the same D-7k, D-7a and D-7i cards as 4.4.3 and 4.5, with their next-step overrides (4.3A) | as S1 |
-| **Success (field accepted)** | the next field's prompt; after the third field (or after a single "Speak again" field), the review | cleared | none | Ready |
+| **Success (field accepted)** | the next field's prompt; after the third field (or after a single "Speak again" field), the review | kept visible until the next press starts (AC-62, D-38: each transcript is shown; amended 29 Nov, review B2) | none | Ready |
 
 - There is no limit on retries.
 - "छोड़ें / Skip" (a `.btn.secondary`, in the content below the transcript) skips the current field. A D-7l phrase also skips it. A skipped field shows "नहीं दिया / Skipped" in review.
@@ -767,6 +767,8 @@ Each prompt is shown as the current prompt (Hindi `--fs-prompt`, English `--fs-s
 ### 6A.2 Review state
 
 No bottom bar and no hold button. The review is not spoken. There is no next-step line in this state, because D-38 gives only the capture wording. **[designer choice, N-4]**
+
+- **Last transcript.** The transcript card from the last capture stays visible above the fields card, so a mobile or single "Speak again" answer is still shown (AC-62). It is cleared on Skip, Delete or the next press. (Amended 29 Nov, review B2.)
 
 - **Fields card.** Three rows. Each has the label pair ("नाम / Name", "पता / Address", "मोबाइल / Mobile", Hindi `--fs-body`, English `--fs-small` muted), then the saved or captured value (`--fs-body`, `--text`, weight 600, selectable) or "नहीं दिया / Skipped" (`--text-muted`), then a compact secondary button "फिर से बोलें / Speak again" (full width in the card, minimum height 64 px). It opens capture for that one field and returns to review afterwards. Values are shown exactly as captured (D-38, no transliteration).
 - **"सेव करें / Save"** (`.btn.primary`, 72 px). It needs at least one field; with all three skipped it is shown disabled (`--disabled` fill, `--text-muted` text). No message is shown for this. **[designer choice, N-7]**
