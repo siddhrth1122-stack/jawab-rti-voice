@@ -109,12 +109,14 @@ export function pensionOptions(text) {
 
 const ACCEPT = ['theek hai', 'thik hai', 'ठीक है', 'haan', 'हाँ', 'हां', 'sahi hai', 'सही है',
   'bilkul', 'बिल्कुल', 'ok', 'okay', 'ओके', 'yes'];
+// K2: a phrase at position 0 followed by one of these is not an accept.
+const NEGATIONS = ['नहीं', 'nahi', 'nahin', 'not', 'no', 'मत', 'mat'].map((w) => phraseWords(w)[0]);
 
 export function isAccept(text) {
   const words = wordsOf(text);
   return ACCEPT.some((p) => {
     const pw = phraseWords(p);
-    return pw.length <= words.length && phraseAt(words, pw, 0);
+    return pw.length <= words.length && phraseAt(words, pw, 0) && !NEGATIONS.includes(words[pw.length]);
   });
 }
 
