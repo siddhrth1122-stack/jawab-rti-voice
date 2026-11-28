@@ -120,6 +120,7 @@ function renderMain(view) {
   $('message-card').hidden = true;
   $('prompt-area').hidden = false;
   const only = view.promptPairs.length === 1 ? view.promptPairs[0] : null;
+  $('prompt-area').classList.toggle('explain', only === S.opening); // the D-27 line is S1's explanation line
   const cardKind = NUDGES.includes(only) ? 'message' : (only === S.refuseLastQuestion ? 'warning' : null);
   if (cardKind) {
     const card = document.createElement('div');

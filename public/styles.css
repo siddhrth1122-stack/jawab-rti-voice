@@ -66,6 +66,8 @@ p { margin: 0; }
 .pair .en { font-size: var(--fs-small); font-weight: 400; color: var(--text-muted); }
 .prompt .pair .hi { font-size: var(--fs-prompt); font-weight: 500; }
 .prompt .pair .en { font-size: var(--fs-body); }
+.prompt.explain .pair .hi { font-size: var(--fs-body); font-weight: 400; }
+.prompt.explain .pair .en { font-size: var(--fs-small); }
 .prompt { display: flex; flex-direction: column; gap: 16px; }
 
 /* Step tracker (D-36): the mark differs, not only the colour. */
