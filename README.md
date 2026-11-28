@@ -1,0 +1,52 @@
+# Jawab
+
+Jawab helps a person in India write an RTI (Right to Information) application by voice, in Hindi or English. You hold the button and tell your story ("my PF money has been stuck since March"). Jawab works out which central-government case it is, asks for anything missing (application number, date), reads the draft back to you, and lets you change it by voice. At the end you get the RTI text in Hindi and English, ready to copy into RTI Online, with the ministry and public authority to pick, the filing steps, the fee, and a calendar reminder for the first-appeal date.
+
+It covers eight central-government cases: PF / EPS pension, passport, income tax refund, central government pension, NPS, ESI, Aadhaar and post office. Jawab drafts your RTI application. It does not give legal advice.
+
+## Run it
+
+```
+docker compose up
+```
+
+Then open http://localhost:3000 in Google Chrome. No `.env` file and no keys are needed.
+
+To use your own keys, copy `.env.example` to `.env`, put in the keys you have, blank out the placeholder of any key you do not have, and run `docker compose up` again; Compose reads `.env` from this folder. Never commit `.env`; it is in `.gitignore`.
+
+Without Docker (Node.js 24 or later, no other dependencies): `npm start`. Tests: `npm test`.
+
+## Environment variables
+
+Every variable is optional. They are listed in `.env.example`.
+
+| Variable | Purpose |
+|---|---|
+| `ANTHROPIC_API_KEY` | Claude API key. When set, Jawab uses Claude (AI mode) to understand the story and voice corrections. When unset, it uses its built-in rules. |
+| `ANTHROPIC_MODEL` | Claude model ID. Blank means `claude-haiku-5-5`. |
+| `ANTHROPIC_BASE_URL` | Claude API base URL. Blank means `https://api.anthropic.com`. Only change it to point at a test stub. |
+| `WISPR_FLOW_API_KEY` | Wispr Flow organisation API key. When set, speech is turned into text by Wispr Flow instead of Chrome's built-in speech recognition. |
+| `WISPR_FLOW_API_URL` | Wispr Flow REST endpoint. Blank means `https://platform-api.wisprflow.ai/api/v1/dash/api`. |
+| `PORT` | Listening port when run without Docker. Blank means 3000. With Docker the port is always 3000. |
+
+The keys stay on the server. The browser only learns whether each service is available (`GET /api/config` returns `{"wispr": true/false, "llm": true/false}`).
+
+## No-key mode
+
+With no keys set, the whole flow still works:
+
+- **Speech to text:** Chrome's built-in speech recognition (Hindi, India). Use Google Chrome; other browsers without speech recognition show "Speech to text: key not set." and cannot continue.
+- **Understanding and corrections:** rule-based matching of keywords, numbers and dates in Hindi, Hinglish and English, with fixed follow-up questions.
+- **Reading aloud:** the browser's own speech synthesis.
+
+If a key is set but the service fails or is slow (Claude: no answer in 15 seconds), Jawab falls back to the same no-key behaviour for that step and the flow continues.
+
+Jawab saves nothing: there is no database, no login and no cookies, and the server does not log what you say. Your voice goes to Google (Chrome) or Wispr Flow, the text read aloud may go to Google's voice service, and in AI mode the text goes to Anthropic.
+
+## Live link
+
+Not deployed.
+
+## How this was built
+
+Siddharth dictated all his prompts, answers and instructions to Claude with Wispr Flow. Claude wrote this README and the pitch deck.
