@@ -135,3 +135,101 @@ test('AC-55: the summary card has five rows with the values used in the texts', 
     assert.deepEqual(missing.summary[i].lines, ['नहीं बताया गया', 'Not given']);
   }
 });
+
+const section = (html, id) => html.split(`<section id="${id}"`)[1].split('</section>')[0];
+
+test('AC-51: the main, no-draft and output screens each have the tracker', async () => {
+  const html = await read('public/index.html');
+  for (const id of ['s1', 's2', 's3']) assert.match(section(html, id), /class="tracker"/, id);
+});
+
+test('AC-54: the strip is in S1 after the D-27 container, with three items and three SVGs, and is never spoken', async () => {
+  const html = await read('public/index.html');
+  const s1 = section(html, 's1');
+  assert.ok(s1.indexOf('id="strip"') > s1.indexOf('id="prompt-area"'));
+  const strip = s1.split('id="strip"')[1].split('</ol>')[0];
+  assert.equal(strip.match(/<li>/g).length, 3);
+  assert.equal(strip.match(/<svg /g).length, 3);
+  for (const k of ['strip1', 'strip2', 'strip3']) assert.match(strip, new RegExp(`data-pair="${k}"`));
+  for (const id of ['s2', 's3']) assert.ok(!section(html, id).includes('strip'), id);
+  assert.deepEqual(S.strip1, { hi: 'बटन दबाकर रखें और अपनी समस्या बोलें।', en: 'Hold the button and tell your problem.' });
+  assert.deepEqual(S.strip2, { hi: 'Jawab के सवालों के जवाब दें।', en: "Answer Jawab's questions." });
+  assert.deepEqual(S.strip3, { hi: 'RTI कॉपी करें और RTI Online पर फ़ाइल करें।', en: 'Copy the RTI and file it on RTI Online.' });
+  const stripLines = [S.strip1, S.strip2, S.strip3].flatMap((p) => [p.hi, p.en]);
+  const { views } = await run([...READY, 'number badlo, number hai 12345', 'kuch aur baat', 'theek hai']);
+  for (const v of views) for (const line of v.speak || []) assert.ok(!stripLines.includes(line), line);
+});
+
+const D35 = {
+  '--bg': '#FFF8F0', '--surface': '#FFFFFF', '--border': '#E5E7EB', '--text': '#1F2937', '--text-muted': '#4B5563',
+  '--on-color': '#FFFFFF', '--primary': '#C2410C', '--info': '#1E3A8A', '--speaking': '#6D28D9', '--thinking': '#4B5563',
+  '--disabled': '#E5E7EB', '--disabled-text': '#4B5563', '--success': '#047857', '--warning': '#92400E',
+  '--warning-fill': '#FEF3C7', '--error': '#B91C1C', '--error-fill': '#FEE2E2',
+};
+
+test('AC-56: the stylesheet defines every D-35 property and uses each role as stated', async () => {
+  const css = await read('public/styles.css');
+  const root = css.split(':root {')[1].split('}')[0];
+  for (const [prop, value] of Object.entries(D35)) assert.match(root, new RegExp(`${prop}: ${value};`), prop);
+  const rule = (sel) => {
+    const i = css.indexOf(`${sel} {`);
+    assert.ok(i >= 0, sel);
+    return css.slice(i, css.indexOf('}', i));
+  };
+  for (const [state, prop] of [['ready', '--primary'], ['listening', '--info'], ['working', '--thinking'],
+    ['speaking', '--speaking'], ['disabled', '--disabled']]) {
+    assert.match(rule(`.hold[data-state="${state}"]`), new RegExp(`background: var\\(${prop}\\)`), state);
+  }
+  assert.match(rule('.status.yes .hi, .status.yes .en'), /color: var\(--success\)/);
+  assert.match(rule('.status.no .hi, .status.no .en'), /color: var\(--warning\)/);
+  assert.match(rule('#summary-rows .chip .hi, #summary-rows .chip .en'), /color: var\(--warning\)/);
+  assert.match(rule('#summary-rows .chip'), /background: var\(--warning-fill\)/);
+  assert.match(rule('.warning .hi, .warning .en'), /color: var\(--warning\)/);
+  assert.match(rule('.message .plain, .message .hi, .message .en'), /color: var\(--error\)/);
+  assert.match(rule('.message'), /background: var\(--error-fill\)/);
+  for (const old of ['--accent', '--line', '--disabled-bg']) assert.ok(!css.includes(old), old);
+  // D-17 labels stay with every state.
+  const app = await read('public/app.js');
+  assert.match(app, /ready: S\.holdReady, listening: S\.holdListening, working: S\.holdWorking, speaking: S\.holdSpeaking, disabled: S\.holdReady/);
+});
+
+function luminance(hex) {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+function contrast(a, b) {
+  const [l1, l2] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (l1 + 0.05) / (l2 + 0.05);
+}
+
+test('AC-57 (partial): every D-35 text and background pair in design §3.1 reaches 4.5:1', () => {
+  const pairs = [
+    ['--text', '--bg'], ['--text', '--surface'], ['--text-muted', '--bg'], ['--text-muted', '--surface'],
+    ['--on-color', '--primary'], ['--on-color', '--info'], ['--info', '--bg'], ['--info', '--surface'],
+    ['--on-color', '--speaking'], ['--on-color', '--thinking'], ['--disabled-text', '--disabled'],
+    ['--success', '--surface'], ['--success', '--bg'], ['--on-color', '--success'], ['--warning', '--warning-fill'],
+    ['--error', '--error-fill'], ['--error', '--bg'], ['--primary', '--bg'], ['--text', '--error-fill'],
+    ['--text', '--warning-fill'],
+  ];
+  for (const [fg, bg] of pairs) {
+    const r = contrast(D35[fg], D35[bg]);
+    assert.ok(r >= 4.5, `${fg} on ${bg}: ${r.toFixed(2)}`);
+  }
+});
+
+test('AC-59: no style, font, icon or script comes from another origin', async () => {
+  const files = ['public/index.html', 'public/styles.css', 'public/app.js'];
+  const { readdir } = await import('node:fs/promises');
+  for (const f of await readdir(new URL('../public/engine/', import.meta.url))) files.push(`public/engine/${f}`);
+  for (const f of files) {
+    const src = await read(f);
+    assert.doesNotMatch(src, /<link[^>]+href="(https?:)?\/\//i, f);
+    assert.doesNotMatch(src, /<script[^>]+src="(https?:)?\/\//i, f);
+    assert.doesNotMatch(src, /@import/i, f);
+    assert.doesNotMatch(src, /url\(\s*['"]?(https?:)?\/\//i, f);
+    assert.doesNotMatch(src, /@font-face/i, f);
+    assert.doesNotMatch(src, /\bimport\s[^;]*from\s+['"](https?:)?\/\//, f);
+    assert.doesNotMatch(src, /xmlns="https?:/, f);
+  }
+});

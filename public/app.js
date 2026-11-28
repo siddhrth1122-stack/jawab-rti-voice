@@ -1,8 +1,10 @@
 // Jawab browser UI: screens and states (design.md), hold button, speech to text, speech output.
 // Nothing is stored and no user text is logged (D-10, architecture §14).
 
-import { S } from './engine/strings.js';
-import { newSession, handleTranscript, startView, sttFailedView } from './engine/dialogue.js';
+import { S, FRAMES, trackerText } from './engine/strings.js';
+import {
+  newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
+} from './engine/dialogue.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_RECORD_MS = 120000; // D-7m
@@ -22,6 +24,11 @@ let recordTimer = null;
 let micGranted = false;
 let blocked = null; // 'mic' | 'nostt' | 'wispr'
 let speakToken = 0;
+const frameState = {}; // screen id -> { step, kind } last shown (D-36)
+const S1_KIND = { story: 'main', followup: 'followup', readback: 'readback' };
+const NUDGES = [S.notHeard, S.otherLanguage, S.notUnderstood, S.sttSpeakAgain]; // D-7 messages: --error cards
+const TICK_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
+  + '<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
 // ---- rendering helpers ----
 
@@ -54,6 +61,38 @@ function showScreen(id) {
   window.scrollTo(0, 0);
 }
 
+// D-36 frame: tracker, heading, explanation line and next-step line. Shown only, never spoken.
+function renderFrame(screenId, step, kind) {
+  frameState[screenId] = { step, kind };
+  const sec = $(screenId);
+  const f = FRAMES[kind];
+  const row = document.createElement('ol');
+  row.className = 'segments';
+  row.setAttribute('aria-hidden', 'true');
+  for (const seg of trackerSegments(step)) {
+    const li = document.createElement('li');
+    li.className = `seg ${seg.state}`;
+    if (seg.mark === 'tick') li.innerHTML = TICK_SVG;
+    else li.textContent = seg.mark;
+    row.append(li);
+  }
+  sec.querySelector('.tracker').replaceChildren(row, pairEl(trackerText(step)));
+  fillPair(sec.querySelector('.heading'), f.heading);
+  const explain = sec.querySelector('.explain');
+  explain.hidden = !f.explain;
+  if (f.explain) fillPair(explain, f.explain);
+  let next = f.next;
+  if (blocked === 'mic') next = S.nextMic;
+  else if (blocked === 'nostt') next = S.nextNoStt;
+  else if (step === 6) next = S.nextOutputDone;
+  // S1 step 1: the next-step line goes under the heading (N-2); elsewhere after the transcript.
+  const slots = [...sec.querySelectorAll('.next-step')];
+  const target = slots.length > 1 && !(kind === 'main' && step === 1) ? slots[1] : slots[0];
+  for (const el of slots) el.hidden = el !== target;
+  fillPair(target, next);
+  if (screenId === 's1') $('strip').hidden = step !== 1; // N-1: step 1 states only
+}
+
 const LABELS = {
   ready: S.holdReady, listening: S.holdListening, working: S.holdWorking, speaking: S.holdSpeaking, disabled: S.holdReady,
 };
@@ -80,12 +119,22 @@ function renderMain(view) {
   showScreen('s1');
   $('message-card').hidden = true;
   $('prompt-area').hidden = false;
-  $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p)));
+  const only = view.promptPairs.length === 1 ? view.promptPairs[0] : null;
+  const cardKind = NUDGES.includes(only) ? 'message' : (only === S.refuseLastQuestion ? 'warning' : null);
+  if (cardKind) {
+    const card = document.createElement('div');
+    card.className = `card ${cardKind}`;
+    card.append(pairEl(only));
+    $('prompt-area').replaceChildren(card);
+  } else {
+    $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p)));
+  }
   showTranscript();
   $('questions-header').hidden = !view.draftHi;
   $('draft').hidden = !view.draftHi;
   $('draft').textContent = view.draftHi || '';
   $('edit-note').hidden = !view.editNote;
+  renderFrame('s1', trackerStep(session.phase), S1_KIND[session.phase]);
 }
 
 // Blocking states M-MIC, M-I and M-WE (design §4.5).
@@ -106,6 +155,7 @@ function showBlocked(kind) {
   $('message-card').hidden = false;
   for (const id of ['prompt-area', 'transcript', 'questions-header', 'draft', 'edit-note']) $(id).hidden = true;
   setButton('disabled');
+  renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
 
 function unblock() {
@@ -338,6 +388,7 @@ async function onPress(e) {
     return;
   }
   if (!holding) return; // released while permission was being checked
+  if (session.phase === 'readback') renderFrame('s1', 4, 'readback'); // D-36 step 4 until the reply is handled
   session = { ...session, latest_transcript: '' };
   showTranscript();
   setButton('listening');
@@ -396,6 +447,7 @@ function present(view) {
 
 function renderNoDraft(view) {
   showScreen('s2');
+  renderFrame('s2', trackerStep(session.phase), 'nodraft');
   $('nodraft-message').replaceChildren(pairEl(view.message));
   const list = $('case-list');
   list.hidden = !view.list;
@@ -405,14 +457,34 @@ function renderNoDraft(view) {
 
 function renderOutput(o) {
   showScreen('s3');
+  renderFrame('s3', trackerStep(session.phase), 'output');
   const status = $('status');
   fillPair(status, o.ready ? S.readyYes : S.readyNo);
   status.className = `status pair ${o.ready ? 'yes' : 'no'}`;
+  $('status-box').className = o.ready ? '' : 'card warning';
   $('failed-checks').hidden = o.ready;
   $('failed-checks').replaceChildren(...o.failedChecks.map((c) => pairEl(c)));
   const ng = $('not-given');
   ng.hidden = !o.notGiven;
   ng.replaceChildren(...(o.notGiven ? [pairEl(o.notGiven), pairEl(S.notGivenNote)] : []));
+  $('summary-rows').replaceChildren(...o.summary.flatMap((r) => { // D-37
+    const dt = document.createElement('dt');
+    dt.className = 'pair';
+    dt.append(...pairNodes(r.label));
+    const dd = document.createElement('dd');
+    if (r.notGiven) {
+      dd.className = 'pair chip';
+      dd.append(...pairNodes({ hi: r.lines[0], en: r.lines[1] }));
+    } else {
+      dd.className = 'value';
+      dd.append(...r.lines.map((line) => {
+        const p = document.createElement('p');
+        p.textContent = line;
+        return p;
+      }));
+    }
+    return [dt, dd];
+  }));
   $('text-hi').textContent = o.hi;
   $('text-en').textContent = o.en;
   for (const id of ['copy-hi-msg', 'copy-en-msg']) { $(id).textContent = ''; $(id).className = 'copy-msg'; }
@@ -486,6 +558,7 @@ async function init() {
       unblock();
     } catch { /* still denied: M-MIC stays */ }
   });
+  $('ics').addEventListener('click', () => renderFrame('s3', 6, 'output')); // D-36 step 6; the download goes ahead
   $('start-again-s2').addEventListener('click', startAgain);
   $('start-again-s3').addEventListener('click', startAgain);
 }
