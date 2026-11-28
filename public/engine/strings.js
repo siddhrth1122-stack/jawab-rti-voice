@@ -100,6 +100,85 @@ export const S = {
   icsButton: { hi: '30 दिन का रिमाइंडर डाउनलोड करें', en: 'Download 30-day reminder (.ics)' },
   tryAgain: { hi: 'फिर कोशिश करें', en: 'Try again' },
   startAgain: { hi: 'फिर से शुरू करें', en: 'Start again' },
+  // D-36 "how it works" strip (main screen only, not spoken).
+  strip1: { hi: 'बटन दबाकर रखें और अपनी समस्या बोलें।', en: 'Hold the button and tell your problem.' },
+  strip2: { hi: 'Jawab के सवालों के जवाब दें।', en: "Answer Jawab's questions." },
+  strip3: { hi: 'RTI कॉपी करें और RTI Online पर फ़ाइल करें।', en: 'Copy the RTI and file it on RTI Online.' },
+  // D-36 next-step overrides and the step-6 line.
+  nextMic: {
+    hi: "अब: ब्राउज़र में माइक की अनुमति दें, फिर 'फिर कोशिश करें' दबाइए।",
+    en: "Now: allow the microphone in your browser, then press 'Try again'.",
+  },
+  nextNoStt: { hi: 'अब: यह पेज Chrome में खोलें।', en: 'Now: open this page in Chrome.' },
+  nextOutputDone: {
+    hi: 'हो गया। अगर 30 दिन में जवाब न आए, तो रिमाइंडर के अगले दिन से पहली अपील कर सकते हैं।',
+    en: 'Done. If no reply comes in 30 days, you can file a first appeal from the day after the reminder.',
+  },
+  // D-37 summary card.
+  summaryTitle: { hi: 'सारांश', en: 'Summary' },
+  summaryCase: { hi: 'मामला', en: 'Case' },
+  summaryGoesTo: { hi: 'कहाँ जाएगा', en: 'Goes to' },
+  summaryDate: { hi: 'आवेदन की तारीख़', en: 'Date applied' },
+  summaryFee: { hi: 'फ़ीस', en: 'Fee' },
+  summaryFeeValue: { hi: '₹10', en: 'Rs 10' },
+  notGivenShort: { hi: 'नहीं बताया गया', en: 'Not given' },
+};
+
+// D-36 step tracker names, steps 1 to 6.
+export const STEP_NAMES = [
+  { hi: 'बोलिए', en: 'Speak' },
+  { hi: 'सवालों के जवाब', en: 'Answer questions' },
+  { hi: 'ड्राफ़्ट जाँचिए', en: 'Check the draft' },
+  { hi: 'स्वीकार या सुधार', en: 'Accept or correct' },
+  { hi: 'कॉपी और फ़ाइल', en: 'Copy and file' },
+  { hi: 'रिमाइंडर', en: 'Reminder' },
+];
+
+export function trackerText(n) {
+  const name = STEP_NAMES[n - 1];
+  return { hi: `चरण ${n} / 6: ${name.hi}`, en: `Step ${n} of 6: ${name.en}` };
+}
+
+// D-36 headings, explanation lines and next-step lines, by screen. explain null: the screen's own
+// content is the explanation (the D-27 line on the main screen, the D-7d/D-7e message on no-draft).
+export const FRAMES = {
+  main: {
+    heading: { hi: 'अपनी अटकी अर्ज़ी के लिए RTI बनाइए', en: 'Make an RTI for your stuck application' },
+    explain: null,
+    next: {
+      hi: 'अब: नीचे का बटन दबाकर रखें और बोलें। बात पूरी होने पर छोड़ दें।',
+      en: 'Now: press and hold the button below and speak. Release it when you finish.',
+    },
+  },
+  followup: {
+    heading: { hi: 'कुछ और जानकारी चाहिए', en: 'A few more details needed' },
+    explain: { hi: 'RTI पूरा करने के लिए Jawab को ये बातें चाहिए।', en: 'Jawab needs these facts to complete the RTI.' },
+    next: { hi: 'अब: बटन दबाकर रखें और जवाब बोलें।', en: 'Now: press and hold the button and say your answer.' },
+  },
+  readback: {
+    heading: { hi: 'अपना RTI जाँचिए', en: 'Check your RTI' },
+    explain: { hi: 'Jawab ने आपकी बात से यह ड्राफ़्ट बनाया है।', en: 'Jawab made this draft from what you said.' },
+    next: {
+      hi: "अब: सही हो तो बटन दबाकर 'ठीक है' बोलें। कुछ बदलना हो तो बटन दबाकर बताइए, जैसे 'नंबर बदलो'।",
+      en: "Now: if it is right, hold the button and say 'theek hai'. To change something, hold the button and say it, for example 'number badlo'.",
+    },
+  },
+  output: {
+    heading: { hi: 'आपका RTI ड्राफ़्ट', en: 'Your RTI draft' },
+    explain: {
+      hi: 'नीचे RTI का टेक्स्ट, यह कहाँ जाएगा और फ़ाइल करने के कदम हैं।',
+      en: 'Below are the RTI text, where it goes and the steps to file it.',
+    },
+    next: {
+      hi: 'अब: टेक्स्ट कॉपी करें, नीचे दिए कदमों से RTI Online पर फ़ाइल करें, फिर 30 दिन का रिमाइंडर डाउनलोड करें।',
+      en: 'Now: copy the text, file it on RTI Online using the steps below, then download the 30-day reminder.',
+    },
+  },
+  nodraft: {
+    heading: { hi: 'यह RTI अभी नहीं बन सकता', en: 'This RTI cannot be made yet' },
+    explain: null,
+    next: { hi: "अब: 'फिर से शुरू करें' दबाइए।", en: "Now: press 'Start again'." },
+  },
 };
 
 export const GENERIC_NUMBER_LABEL = { hi: 'आवेदन या क्लेम नंबर', en: 'application or claim number' };

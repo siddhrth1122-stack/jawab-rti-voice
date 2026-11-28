@@ -111,6 +111,17 @@ export function buildOutput(session) {
   const notGiven = [];
   if (!session.number) notGiven.push({ hi: row.number_label_hi, en: row.number_label_en });
   if (!session.date) notGiven.push(DATE_FACT);
+  const d = formatDate(session.date);
+  const notGivenRow = (label) => ({ label, lines: [S.notGivenShort.hi, S.notGivenShort.en], notGiven: true });
+  const summary = [ // D-37, the same values as in the texts
+    { label: S.summaryCase, lines: [row.label_hi, row.label_en], notGiven: false },
+    { label: S.summaryGoesTo, lines: [row.public_authority, row.ministry_department], notGiven: false },
+    session.number
+      ? { label: { hi: row.number_label_hi, en: row.number_label_en }, lines: [session.number], notGiven: false }
+      : notGivenRow({ hi: row.number_label_hi, en: row.number_label_en }),
+    d ? { label: S.summaryDate, lines: [d.hi, d.en], notGiven: false } : notGivenRow(S.summaryDate),
+    { label: S.summaryFee, lines: [S.summaryFeeValue.hi, S.summaryFeeValue.en], notGiven: false },
+  ];
   return {
     caseId: row.id,
     hi: draft.hi,
@@ -121,5 +132,6 @@ export function buildOutput(session) {
     ministry_department: row.ministry_department,
     public_authority: row.public_authority,
     steps: filingSteps(row),
+    summary,
   };
 }

@@ -61,6 +61,22 @@ async function callLlm(llm, task, transcript, context, ms) {
   }
 }
 
+// D-36 tracker step from the phase. Steps 4 and 6 are set by the UI (hold press in read-back, .ics press).
+const PHASE_STEP = { story: 1, followup: 2, no_draft: 2, readback: 3, output: 5 };
+
+export function trackerStep(phase) {
+  return PHASE_STEP[phase];
+}
+
+// Marks for the six tracker segments (AC-51): done shows a tick, current and upcoming show the number.
+// At step 6 all six are done.
+export function trackerSegments(step) {
+  return [1, 2, 3, 4, 5, 6].map((n) => {
+    if (n < step || step === 6) return { n, state: 'done', mark: 'tick' };
+    return { n, state: n === step ? 'current' : 'upcoming', mark: String(n) };
+  });
+}
+
 // ---- views ----
 
 function mainView(s, promptPairs, speak) {
