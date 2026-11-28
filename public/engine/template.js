@@ -2,7 +2,7 @@
 
 import { rowById } from './authorities.js';
 import {
-  S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, notGivenLine, filingSteps,
+  S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
 } from './strings.js';
 
 export const MAX_CHARS = 3000; // D-6 check 4 (unverified limit, one constant)
@@ -20,7 +20,15 @@ export function formatDate(date) {
   return { hi, en, postHi: full ? 'को' : 'में', prepEn: full ? 'on' : 'in' };
 }
 
-export function renderDraft(session) {
+// D-38 applicant block lines for one language; null when no details are given.
+function detailsBlock(details, lang) {
+  if (!details || (details.name == null && details.address == null && details.phone == null)) return null;
+  const w = DETAILS_BLOCK[lang];
+  return [w.close, w.applicant, ...['name', 'address', 'phone']
+    .filter((f) => details[f] != null).map((f) => `${w[f]} ${details[f]}`)].join('\n');
+}
+
+export function renderDraft(session, details = null) {
   const row = rowById(session.case_id);
   if (!row) return null;
   const qs = remainingQuestions(session);
@@ -61,18 +69,21 @@ export function renderDraft(session) {
     'यदि यह सूचना किसी अन्य लोक प्राधिकरण के पास है, तो कृपया इस आवेदन को अधिनियम की धारा 6(3) के अंतर्गत उसे अंतरित करें।',
   ].join('\n');
 
-  return { hi, en };
+  const bHi = detailsBlock(details, 'hi');
+  const bEn = detailsBlock(details, 'en');
+  return { hi: bHi ? `${hi}\n\n${bHi}` : hi, en: bEn ? `${en}\n\n${bEn}` : en };
 }
 
 const hasBlank = (t) => /[{}]|undefined|null/.test(t);
 
 // D-6: { ready, failed: [check numbers] }
-export function readyCheck(session) {
+export function readyCheck(session, details = null) {
   const failed = [];
-  const draft = renderDraft(session);
+  const draft = renderDraft(session, details);
+  const base = renderDraft(session); // K1: blanks are checked in the template text only, before the D-38 block
   if (!rowById(session.case_id)) failed.push(1);
   if (!session.accepted) failed.push(2);
-  if (!draft || hasBlank(draft.hi) || hasBlank(draft.en)) failed.push(3);
+  if (!base || hasBlank(base.hi) || hasBlank(base.en)) failed.push(3);
   if (!draft || [...draft.hi].length > MAX_CHARS || [...draft.en].length > MAX_CHARS) failed.push(4);
   if (remainingQuestions(session).length < 1) failed.push(5);
   return { ready: failed.length === 0, failed };
@@ -104,10 +115,10 @@ export function readbackScript(session) {
 }
 
 // Everything the output screen shows (spec §3.1 step 5).
-export function buildOutput(session) {
+export function buildOutput(session, details = null) {
   const row = rowById(session.case_id);
-  const draft = renderDraft(session);
-  const check = readyCheck(session);
+  const draft = renderDraft(session, details);
+  const check = readyCheck(session, details);
   const notGiven = [];
   if (!session.number) notGiven.push({ hi: row.number_label_hi, en: row.number_label_en });
   if (!session.date) notGiven.push(DATE_FACT);

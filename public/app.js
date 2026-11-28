@@ -5,6 +5,11 @@ import { S, FRAMES, trackerText } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
 } from './engine/dialogue.js';
+import { buildOutput } from './engine/template.js';
+import {
+  wordCount, hasOtherScript, isOtherLanguageTag, isDontKnow, cleanName, cleanAddress, cleanMobile,
+} from './engine/extract.js';
+import { loadDetails, saveDetails, deleteDetails } from './engine/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const MAX_RECORD_MS = 120000; // D-7m
@@ -14,7 +19,7 @@ const VOICE_WAIT_MS = 3000; // assumptions.md Q11
 const MIC_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture'];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-const page = { config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceDecided: false };
+const page = { config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceDecided: false, details: null };
 let session = newSession();
 let lastView = startView();
 let buttonState = 'ready';
@@ -57,7 +62,11 @@ function fillPair(el, pair) {
 }
 
 function showScreen(id) {
-  for (const s of ['s1', 's2', 's3']) $(s).hidden = s !== id;
+  for (const s of ['s1', 's2', 's3', 's4']) $(s).hidden = s !== id;
+  if (id === 's1' || id === 's4') { // one hold button, shared by S1 and the S4 capture (design §3.2)
+    $(id).append($('hold-bar'));
+    $('hold-bar').hidden = false;
+  }
   window.scrollTo(0, 0);
 }
 
@@ -135,6 +144,7 @@ function renderMain(view) {
   $('draft').hidden = !view.draftHi;
   $('draft').textContent = view.draftHi || '';
   $('edit-note').hidden = !view.editNote;
+  $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
   renderFrame('s1', trackerStep(session.phase), S1_KIND[session.phase]);
 }
 
@@ -154,7 +164,7 @@ function showBlocked(kind) {
   }
   $('try-again').hidden = kind === 'nostt';
   $('message-card').hidden = false;
-  for (const id of ['prompt-area', 'transcript', 'questions-header', 'draft', 'edit-note']) $(id).hidden = true;
+  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note']) $(id).hidden = true;
   setButton('disabled');
   renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
@@ -384,14 +394,21 @@ async function onPress(e) {
   const mic = await ensureMic();
   if (mic !== 'ready') {
     holding = false;
-    if (mic === 'denied') showBlocked('mic');
-    else setButton('ready');
+    if (mic === 'denied') {
+      if (inCapture()) detailsBlocked('mic');
+      else showBlocked('mic');
+    } else setButton('ready');
     return;
   }
   if (!holding) return; // released while permission was being checked
-  if (session.phase === 'readback') renderFrame('s1', 4, 'readback'); // D-36 step 4 until the reply is handled
-  session = { ...session, latest_transcript: '' };
-  showTranscript();
+  if (inCapture()) {
+    dc.transcript = '';
+    showDetailsTranscript();
+  } else {
+    if (session.phase === 'readback') renderFrame('s1', 4, 'readback'); // D-36 step 4 until the reply is handled
+    session = { ...session, latest_transcript: '' };
+    showTranscript();
+  }
   setButton('listening');
   recorder = page.stt === 'wispr' ? wisprRecorder() : chromeRecorder();
   recordTimer = setTimeout(onRelease, MAX_RECORD_MS);
@@ -404,8 +421,13 @@ async function onRelease() {
   const rec = recorder;
   recorder = null;
   if (!rec) return;
+  const forDetails = inCapture(); // a details answer never reaches handleTranscript or /api/llm (AC-69)
   setButton('working');
   const result = await rec.stop();
+  if (forDetails) {
+    onDetailsResult(result);
+    return;
+  }
   if (result.kind === 'mic_denied') {
     micGranted = false;
     showBlocked('mic');
@@ -414,7 +436,7 @@ async function onRelease() {
   if (result.kind === 'stt_failed') { // D-7k, D-23
     if (SR) {
       page.stt = 'chrome';
-      present(sttFailedView(session));
+      present(sttFailedView(session, page.details));
     } else {
       showBlocked('wispr');
     }
@@ -425,6 +447,7 @@ async function onRelease() {
   const r = await handleTranscript(session, result.text, {
     detectedLanguage: result.lang,
     llm: page.config.llm ? callLlm : null,
+    details: page.details,
   });
   session = r.session;
   present(r.view);
@@ -495,6 +518,8 @@ function renderOutput(o) {
   $('authority').textContent = o.public_authority;
   $('steps').replaceChildren(...o.steps.map((s) => pairEl(s, 'li')));
   $('ics').href = `/api/reminder.ics?case=${encodeURIComponent(o.caseId)}`;
+  $('add-details').hidden = Boolean(page.details); // 2B: only when no details are saved
+  $('saved-banner-s3').hidden = !savedOnS3; // N-6
 }
 
 const copyTimers = {};
@@ -515,14 +540,206 @@ async function copyText(text, msgId) {
 
 function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
   cancelSpeech();
+  savedOnS3 = false; // the details themselves are kept (D-40)
   session = newSession();
   renderMain(startView());
   setButton('ready');
 }
 
+// ---- S4, my details (D-38, design §6A) ----
+
+const FIELDS = ['name', 'address', 'phone'];
+const FIELD_PROMPT = { name: S.promptName, address: S.promptAddress, phone: S.promptMobile };
+const FIELD_LABEL = { name: S.labelName, address: S.labelAddress, phone: S.labelMobile };
+const FIELD_CLEAN = { name: cleanName, address: cleanAddress, phone: cleanMobile };
+const noValues = () => ({ name: null, address: null, phone: null });
+// Page memory for the details screen; not part of Session, so "Start again" does not touch it.
+const dc = {
+  from: 's1', mode: null, field: null, single: false, values: noValues(), transcript: '', confirm: false, saved: false, failed: false,
+};
+let savedOnS3 = false;
+
+function inCapture() {
+  return dc.mode === 'capture' && !$('s4').hidden;
+}
+
+function openDetails(from) {
+  cancelSpeech();
+  Object.assign(dc, {
+    from, single: false, values: { ...noValues(), ...(page.details || {}) }, transcript: '', confirm: false, saved: false, failed: false,
+  });
+  showScreen('s4');
+  if (page.details) renderDetailsReview();
+  else renderDetailsCapture('name');
+}
+
+function showDetailsTranscript() {
+  $('d-transcript').hidden = !dc.transcript;
+  $('d-transcript').textContent = dc.transcript ? `“${dc.transcript}”` : '';
+}
+
+// Only the prompts and the messages are spoken, never a captured value (D-38, AC-68).
+function renderDetailsCapture(field, message = null) {
+  dc.mode = 'capture';
+  dc.field = field;
+  $('s4').classList.add('capture');
+  $('hold-bar').hidden = false;
+  $('d-capture').hidden = false;
+  $('d-review').hidden = true;
+  $('d-saved').hidden = true;
+  $('d-next').hidden = false;
+  fillPair($('d-next'), blocked === 'mic' ? S.nextMic : S.detailsNext);
+  $('d-prompt').replaceChildren(pairEl(FIELD_PROMPT[field]));
+  showDetailsTranscript();
+  const shown = blocked ? (blocked === 'mic' ? S.micDenied : S.sttNoFallback) : message;
+  $('d-message').hidden = !shown;
+  $('d-message-text').replaceChildren(...(shown ? [pairEl(shown)] : []));
+  $('d-try-again').hidden = !blocked;
+  $('d-prompt').scrollIntoView({ block: 'start' });
+  if (blocked) {
+    cancelSpeech();
+    setButton('disabled');
+    return;
+  }
+  speak(message ? [message.hi, FIELD_PROMPT[field].hi] : [FIELD_PROMPT[field].hi], true);
+}
+
+function detailsBlocked(kind) { // D-7a, D-7k on S4: the same cards as S1
+  blocked = kind;
+  renderDetailsCapture(dc.field);
+}
+
+function nextField(value) {
+  dc.values[dc.field] = value;
+  dc.transcript = '';
+  const i = FIELDS.indexOf(dc.field);
+  if (dc.single || i === FIELDS.length - 1) renderDetailsReview();
+  else renderDetailsCapture(FIELDS[i + 1]);
+}
+
+function onDetailsResult(result) {
+  if (!inCapture()) return; // he left the screen while it was working
+  if (result.kind === 'mic_denied') {
+    micGranted = false;
+    detailsBlocked('mic');
+    return;
+  }
+  if (result.kind === 'stt_failed') {
+    if (SR) {
+      page.stt = 'chrome';
+      renderDetailsCapture(dc.field, S.sttSpeakAgain);
+    } else {
+      detailsBlocked('wispr');
+    }
+    return;
+  }
+  onDetailsTranscript(result.text, result.lang);
+}
+
+// Rule-based in both modes (D-38): nothing here calls /api/llm.
+function onDetailsTranscript(text, lang) {
+  const t = String(text || '').trim();
+  dc.transcript = t;
+  showDetailsTranscript();
+  if (wordCount(t) === 0) { renderDetailsCapture(dc.field, S.notHeard); return; } // D-7b
+  if (hasOtherScript(t) || isOtherLanguageTag(lang)) { renderDetailsCapture(dc.field, S.otherLanguage); return; } // D-7f
+  if (isDontKnow(t)) { nextField(null); return; } // D-7l skips the field
+  const r = FIELD_CLEAN[dc.field](t);
+  if (r.value === null) {
+    renderDetailsCapture(dc.field, r.reason === 'mobile' ? S.mobileMessage : S.notHeard);
+    return;
+  }
+  nextField(r.value);
+}
+
+// The review is not spoken (D-38).
+function renderDetailsReview() {
+  cancelSpeech();
+  dc.mode = 'review';
+  dc.field = null;
+  $('s4').classList.remove('capture');
+  $('hold-bar').hidden = true;
+  $('d-capture').hidden = true;
+  $('d-next').hidden = true; // N-4
+  $('d-review').hidden = false;
+  $('d-saved').hidden = !dc.saved;
+  $('d-fields').replaceChildren(...FIELDS.map((f) => {
+    const row = document.createElement('div');
+    row.className = 'field-row';
+    let value;
+    if (dc.values[f] === null) {
+      value = pairEl(S.skipped);
+      value.classList.add('skipped');
+    } else {
+      value = document.createElement('p');
+      value.className = 'field-value';
+      value.textContent = dc.values[f];
+    }
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn secondary compact';
+    fillPair(again, S.speakAgain);
+    again.addEventListener('click', () => speakAgainClick(f));
+    row.append(pairEl(FIELD_LABEL[f]), value, again);
+    return row;
+  }));
+  $('d-save').disabled = FIELDS.every((f) => dc.values[f] === null); // N-7
+  $('d-save-failed').hidden = !dc.failed;
+  const del = $('d-delete');
+  del.hidden = !page.details;
+  del.classList.toggle('confirm', dc.confirm); // N-14
+  fillPair(del, dc.confirm ? S.confirmDelete : S.deleteDetails);
+}
+
+function speakAgainClick(field) {
+  Object.assign(dc, { confirm: false, saved: false, failed: false, single: true, transcript: '' });
+  renderDetailsCapture(field);
+}
+
+function saveDetailsClick() {
+  if (FIELDS.every((f) => dc.values[f] === null)) return; // AC-62
+  const ok = saveDetails(dc.values);
+  page.details = { ...dc.values }; // used until reload even when the write failed (AC-71)
+  Object.assign(dc, { confirm: false, saved: ok, failed: !ok });
+  if (ok && dc.from === 's3') {
+    savedOnS3 = true;
+    leaveDetails();
+    return;
+  }
+  renderDetailsReview();
+}
+
+function deleteDetailsClick() {
+  if (!dc.confirm) {
+    dc.confirm = true;
+    renderDetailsReview();
+    return;
+  }
+  deleteDetails();
+  page.details = null;
+  Object.assign(dc, { values: noValues(), confirm: false, saved: false, failed: false });
+  renderDetailsReview();
+}
+
+function leaveDetails() {
+  cancelSpeech();
+  dc.mode = null;
+  if (dc.from === 's3') { // both texts rebuilt and the checks re-run with the current details (AC-67)
+    blocked = null;
+    const step = frameState.s3 ? frameState.s3.step : 5;
+    renderOutput(buildOutput(session, page.details));
+    if (step === 6) renderFrame('s3', 6, 'output');
+    return;
+  }
+  renderMain(lastView);
+  if (blocked) showBlocked(blocked);
+  else setButton('ready');
+}
+
 // ---- start ----
 
 async function init() {
+  page.details = loadDetails(); // a read failure counts as no details (architecture §17.3)
   document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
   renderMain(startView());
   setButton('ready');
@@ -562,6 +779,26 @@ async function init() {
   $('ics').addEventListener('click', () => renderFrame('s3', 6, 'output')); // D-36 step 6; the download goes ahead
   $('start-again-s2').addEventListener('click', startAgain);
   $('start-again-s3').addEventListener('click', startAgain);
+  $('my-details').addEventListener('click', () => openDetails('s1'));
+  $('add-details').addEventListener('click', () => openDetails('s3'));
+  $('d-skip').addEventListener('click', () => {
+    if (holding || buttonState === 'working') return;
+    nextField(null);
+  });
+  $('d-save').addEventListener('click', saveDetailsClick);
+  $('d-delete').addEventListener('click', deleteDetailsClick);
+  $('d-back').addEventListener('click', leaveDetails);
+  $('d-try-again').addEventListener('click', async () => {
+    if (blocked !== 'wispr') {
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        stream.getTracks().forEach((t) => t.stop());
+        micGranted = true;
+      } catch { return; } // still denied
+    }
+    blocked = null;
+    renderDetailsCapture(dc.field);
+  });
 }
 
 init();

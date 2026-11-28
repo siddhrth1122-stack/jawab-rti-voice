@@ -79,13 +79,13 @@ export function trackerSegments(step) {
 
 // ---- views ----
 
-function mainView(s, promptPairs, speak) {
+function mainView(s, promptPairs, speak, details = null) {
   const inReadback = s.phase === 'readback';
   return {
     screen: 'main',
     promptPairs,
     speak,
-    draftHi: inReadback ? renderDraft(s).hi : null,
+    draftHi: inReadback ? renderDraft(s, details).hi : null,
     editNote: inReadback && s.show_edit_note,
   };
 }
@@ -94,12 +94,12 @@ export function startView() {
   return { screen: 'main', promptPairs: [S.opening], speak: [], draftHi: null, editNote: false };
 }
 
-function nudge(s, pair) {
-  return { session: s, view: mainView(s, [pair], [pair.hi]) };
+function nudge(s, pair, details = null) {
+  return { session: s, view: mainView(s, [pair], [pair.hi], details) };
 }
 
-export function sttFailedView(session) {
-  return mainView(session, [S.sttSpeakAgain], [S.sttSpeakAgain.hi]);
+export function sttFailedView(session, details = null) {
+  return mainView(session, [S.sttSpeakAgain], [S.sttSpeakAgain.hi], details);
 }
 
 function noDraft(s, reason) {
@@ -113,11 +113,11 @@ function noDraft(s, reason) {
   };
 }
 
-function toReadback(s) {
+function toReadback(s, details = null) {
   s.phase = 'readback';
   s.last_asked = [];
   const script = readbackScript(s);
-  return { session: s, view: mainView(s, script.pairs, script.spoken) };
+  return { session: s, view: mainView(s, script.pairs, script.spoken, details) };
 }
 
 // ---- LLM reply normalisation (the server has validated the shape) ----
@@ -195,8 +195,8 @@ async function handleFacts(s, t, opts) {
   }
 
   const missing = missingFacts(s);
-  if (!missing.length) return toReadback(s);
-  if (s.rounds_used >= MAX_ROUNDS) return missing.includes('case') ? noDraft(s, 'unmatched') : toReadback(s);
+  if (!missing.length) return toReadback(s, opts.details);
+  if (s.rounds_used >= MAX_ROUNDS) return missing.includes('case') ? noDraft(s, 'unmatched') : toReadback(s, opts.details);
 
   s.rounds_used += 1;
   s.last_asked = missing;
@@ -223,7 +223,7 @@ async function handleReadback(s, t, opts) {
   if (isAccept(t)) {
     s.accepted = true;
     s.phase = 'output';
-    return { session: s, view: { screen: 'output', output: buildOutput(s) } };
+    return { session: s, view: { screen: 'output', output: buildOutput(s, opts.details) } };
   }
   const qs = remainingQuestions(s);
   const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
@@ -245,25 +245,25 @@ async function handleReadback(s, t, opts) {
 
   if (result === 'ok') {
     s.not_understood_streak = 0;
-    return toReadback(s);
+    return toReadback(s, opts.details);
   }
   if (result === 'refused') {
     s.not_understood_streak = 0;
-    return nudge(s, S.refuseLastQuestion);
+    return nudge(s, S.refuseLastQuestion, opts.details);
   }
   s.not_understood_streak += 1;
   if (s.not_understood_streak >= 2) s.show_edit_note = true;
-  return nudge(s, S.notUnderstood);
+  return nudge(s, S.notUnderstood, opts.details);
 }
 
 export async function handleTranscript(session, transcript, options = {}) {
-  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, ...options };
+  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, details: null, ...options };
   const s = structuredClone(session);
   const t = String(transcript || '').trim();
   s.latest_transcript = t;
   const words = wordCount(t);
-  if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard); // D-7b, Q5
-  if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage); // D-7f
+  if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard, opts.details); // D-7b, Q5
+  if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage, opts.details); // D-7f
   if (s.phase === 'readback') return handleReadback(s, t, opts);
   if (s.phase === 'story' || s.phase === 'followup') return handleFacts(s, t, opts);
   return { session: s, view: null };

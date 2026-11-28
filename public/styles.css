@@ -215,6 +215,23 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 .steps { margin: 0; padding-left: 28px; display: flex; flex-direction: column; gap: 16px; }
 .case-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
 
+/* My details (D-38, design §6A). */
+.btn-row { display: flex; gap: 16px; }
+#s4.capture .content { padding-bottom: 286px; }
+.explain-card { border-left: 4px solid var(--info); }
+.card.saved { background: var(--success); border-color: var(--success); }
+.card.saved .hi, .card.saved .en { color: var(--on-color); }
+.fields { display: flex; flex-direction: column; gap: 16px; }
+.field-row { display: flex; flex-direction: column; gap: 8px; }
+.field-row + .field-row { border-top: 1px solid var(--border); padding-top: 16px; }
+.field-row .skipped .hi { color: var(--text-muted); }
+.field-value { font-weight: 600; color: var(--text); user-select: text; -webkit-user-select: text; }
+.btn.compact { min-height: 64px; }
+.btn.primary:disabled { background: var(--disabled); border-color: var(--disabled); cursor: default; }
+.btn.primary:disabled .hi, .btn.primary:disabled .en { color: var(--text-muted); }
+.btn.confirm { background: var(--warning-fill); border-color: var(--warning); }
+.btn.confirm .hi, .btn.confirm .en { color: var(--warning); }
+
 @media (max-width: 400px) {
   .content { padding-left: 16px; padding-right: 16px; }
 }

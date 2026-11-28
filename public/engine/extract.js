@@ -352,3 +352,41 @@ export function ruleExtract(text, { asked = [], pendingSpecial = null, candidate
     dont_know: isDontKnow(text) ? ['number', 'date'] : [],
   };
 }
+
+// ---- D-38 details cleaning: only removes words, never adds any ----
+// Each returns { value, reason }: value is the cleaned string, or null with reason 'short' (D-7b) or 'mobile'.
+
+const TRAIL_PUNCT_RE = /[\s।.]+$/u;
+
+function stripPhrases(text, leading) {
+  let t = String(text || '').trim();
+  for (const p of leading) {
+    const m = new RegExp(`^${p}(?=\\s|$)`, 'iu').exec(t);
+    if (m) { t = t.slice(m[0].length); break; }
+  }
+  t = t.replace(TRAIL_PUNCT_RE, '');
+  t = t.replace(/(^|\s)(hai|है)$/iu, '');
+  return t.replace(TRAIL_PUNCT_RE, '').trim();
+}
+
+export function cleanName(text) {
+  const v = stripPhrases(text, ['mera naam', 'मेरा नाम', 'my name is']);
+  return wordCount(v) >= 1 ? { value: v, reason: null } : { value: null, reason: 'short' };
+}
+
+export function cleanAddress(text) {
+  const v = stripPhrases(text, ['mera pata', 'मेरा पता', 'my address is']);
+  return wordCount(v) >= 2 ? { value: v, reason: null } : { value: null, reason: 'short' };
+}
+
+export function cleanMobile(text) {
+  const m = /^(\+?)([0-9]+)$/.exec(toLatinDigits(String(text || '')).replace(/[\s.\-]/g, ''));
+  const bad = { value: null, reason: 'mobile' };
+  if (!m) return bad;
+  const [, plus, d] = m;
+  if (d.length === 12 && d.startsWith('91')) return { value: d.slice(2), reason: null };
+  if (plus) return bad;
+  if (d.length === 10) return { value: d, reason: null };
+  if (d.length === 11 && d.startsWith('0')) return { value: d.slice(1), reason: null };
+  return bad;
+}

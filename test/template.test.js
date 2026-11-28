@@ -32,8 +32,9 @@ test('AC-23: both texts follow the D-1 template', () => {
   for (const n of [1, 2, 3, 4]) assert.ok(d.hi.includes(`${n}. ${QUESTIONS.hi[n]}`));
 });
 
-test('AC-24: no name, address, phone number or signature block', async () => {
-  const { out } = await output(['Mera PF ka paisa March se atka hai', 'claim id 123456789, 12 March 2026']);
+test('AC-24 (changed 28 Nov): no details saved, no block', async () => {
+  const { session: s } = await output(['Mera PF ka paisa March se atka hai', 'claim id 123456789, 12 March 2026']);
+  const out = buildOutput(s, null);
   for (const t of [out.hi, out.en]) {
     assert.doesNotMatch(t, /name:|address|phone|mobile|signature|yours faithfully|applicant/i);
     assert.doesNotMatch(t, /नाम:|पता:|मोबाइल|हस्ताक्षर|भवदीय/);

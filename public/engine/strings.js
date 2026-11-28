@@ -122,6 +122,42 @@ export const S = {
   summaryFee: { hi: 'फ़ीस', en: 'Fee' },
   summaryFeeValue: { hi: '₹10', en: 'Rs 10' },
   notGivenShort: { hi: 'नहीं बताया गया', en: 'Not given' },
+  // D-38 my details (priority 2).
+  myDetails: { hi: 'मेरी जानकारी', en: 'My details' },
+  detailsExplain: {
+    hi: 'यह जानकारी आपके RTI के अंत में जुड़ेगी। यह सिर्फ़ इसी ब्राउज़र में सेव होगी। ब्राउज़र का डेटा साफ़ करने पर यह मिट जाएगी।',
+    en: "These details are added at the end of your RTI. They are saved only in this browser. Clearing this browser's data deletes them.",
+  },
+  detailsNext: { hi: "अब: बटन दबाकर रखें और बोलें, या 'छोड़ें' दबाइए।", en: "Now: hold the button and speak, or press 'Skip'." },
+  promptName: { hi: 'अपना पूरा नाम बोलिए।', en: 'Say your full name.' },
+  promptAddress: { hi: 'अपना पूरा पता बोलिए, पिन कोड के साथ।', en: 'Say your full address, with PIN code.' },
+  promptMobile: { hi: 'अपना 10 अंकों का मोबाइल नंबर बोलिए।', en: 'Say your 10-digit mobile number.' },
+  labelName: { hi: 'नाम', en: 'Name' },
+  labelAddress: { hi: 'पता', en: 'Address' },
+  labelMobile: { hi: 'मोबाइल', en: 'Mobile' },
+  skip: { hi: 'छोड़ें', en: 'Skip' },
+  skipped: { hi: 'नहीं दिया', en: 'Skipped' },
+  speakAgain: { hi: 'फिर से बोलें', en: 'Speak again' },
+  save: { hi: 'सेव करें', en: 'Save' },
+  saved: { hi: 'सेव हो गया', en: 'Saved' },
+  deleteDetails: { hi: 'मेरी जानकारी मिटाएँ', en: 'Delete my details' },
+  confirmDelete: { hi: 'पक्का मिटाएँ?', en: 'Confirm delete' },
+  back: { hi: 'वापस', en: 'Back' },
+  addDetails: { hi: 'अपनी जानकारी RTI में जोड़ें', en: 'Add my details to the RTI' },
+  mobileMessage: {
+    hi: 'मोबाइल नंबर में 10 अंक नहीं मिले। एक-एक अंक साफ़ बोलिए।',
+    en: 'The mobile number did not have 10 digits. Say each digit clearly.',
+  },
+  storageFailed: {
+    hi: 'इस ब्राउज़र में सेव नहीं हो सका। यह सिर्फ़ अभी के लिए इस्तेमाल होगा।',
+    en: 'Could not save in this browser. It will be used for this visit only.',
+  },
+};
+
+// D-38 applicant block words, appended to both texts when details are saved.
+export const DETAILS_BLOCK = {
+  hi: { close: 'भवदीय,', applicant: 'आवेदक:', name: 'नाम:', address: 'पता:', phone: 'मोबाइल:' },
+  en: { close: 'Yours faithfully,', applicant: 'Applicant:', name: 'Name:', address: 'Address:', phone: 'Mobile:' },
 };
 
 // D-36 step tracker names, steps 1 to 6.

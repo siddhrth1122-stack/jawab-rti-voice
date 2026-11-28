@@ -23,6 +23,9 @@
       <button id="try-again" type="button" class="btn primary" data-pair="tryAgain" hidden></button>
     </div>
     <div id="prompt-area" class="block prompt" aria-live="polite"></div>
+    <div id="m0-buttons" class="btn-row">
+      <button id="my-details" type="button" class="btn secondary" data-pair="myDetails"></button>
+    </div>
     <ol id="strip" class="card strip" hidden>
       <li>
         <span class="badge" aria-hidden="true">1</span>
@@ -60,7 +63,7 @@
       <div data-pair="privacy"></div>
     </div>
   </div>
-  <div class="bottom-bar">
+  <div id="hold-bar" class="bottom-bar">
     <button id="hold" type="button" class="hold" data-state="ready" aria-label="दबाकर रखें और बोलें / Hold and speak">
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
@@ -97,6 +100,7 @@
 <section id="s3" class="screen" hidden>
   <header class="topbar"><h1>Jawab</h1></header>
   <div class="content output">
+    <div id="saved-banner-s3" class="card saved" data-pair="saved" hidden></div>
     <div class="tracker"></div>
     <div class="heading"></div>
     <div class="explain" hidden></div>
@@ -110,6 +114,7 @@
       <div class="summary-title" data-pair="summaryTitle"></div>
       <dl id="summary-rows"></dl>
     </div>
+    <button id="add-details" type="button" class="btn secondary" data-pair="addDetails" hidden></button>
     <div class="group">
       <div id="text-hi" class="card text" lang="hi"></div>
       <button id="copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
@@ -137,6 +142,34 @@
     </div>
     <div data-pair="legal"></div>
     <button id="start-again-s3" type="button" class="btn secondary" data-pair="startAgain"></button>
+  </div>
+</section>
+
+<!-- S4: my details screen (D-38, priority 2). No step tracker. -->
+<section id="s4" class="screen" hidden>
+  <header class="topbar"><h1>Jawab</h1></header>
+  <div class="content">
+    <div class="heading" data-pair="myDetails"></div>
+    <div class="card explain-card" data-pair="detailsExplain"></div>
+    <div class="block voice-notice" data-pair="noHindiVoice" hidden></div>
+    <div id="d-next" class="card next-step" data-pair="detailsNext"></div>
+    <div id="d-saved" class="card saved" data-pair="saved" hidden></div>
+    <div id="d-capture" class="group">
+      <div id="d-prompt" class="block prompt" aria-live="polite"></div>
+      <div id="d-transcript" class="card transcript" hidden></div>
+      <div id="d-message" class="card message" role="alert" hidden>
+        <div id="d-message-text"></div>
+        <button id="d-try-again" type="button" class="btn primary" data-pair="tryAgain" hidden></button>
+      </div>
+      <button id="d-skip" type="button" class="btn secondary" data-pair="skip"></button>
+    </div>
+    <div id="d-review" class="group" hidden>
+      <div id="d-fields" class="card fields"></div>
+      <button id="d-save" type="button" class="btn primary" data-pair="save"></button>
+      <div id="d-save-failed" class="card message" role="alert" data-pair="storageFailed" hidden></div>
+      <button id="d-delete" type="button" class="btn secondary" hidden></button>
+    </div>
+    <button id="d-back" type="button" class="btn secondary" data-pair="back"></button>
   </div>
 </section>
 
