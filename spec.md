@@ -1,0 +1,436 @@
+# Spec: Jawab, RTI by voice
+
+Hackathon: Scaler x Wispr Flow "India Runs on Voice", Round 2. Theme: Public infrastructure and civic services. Submission deadline: 30 Nov 2026, 11:59 pm IST.
+Product decisions referenced as D-n are in /Users/siddharthprakash/Desktop/RTI/docs/decisions.md. Research is in /Users/siddharthprakash/Desktop/RTI/docs/research.md.
+
+## 1. Problem statement
+
+A citizen has an application stuck with a central government body, such as a PF claim, a passport, a tax refund or a pension. An RTI application can ask for its status and for who is responsible for the delay, but it has to be written down. Most people can explain their problem out loud but cannot write it as an RTI. According to people Siddharth has spoken to who have filed RTIs, citizens today do one of three things: go back to the office, pay an agent or cyber cafe to write the RTI, or give up.
+
+Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished RTI to paste into RTI Online (rtionline.gov.in). The app asks by voice only for missing facts and reads the draft back for confirmation. The output also shows where the RTI goes, the fee and how to file it, plus a reminder for the first appeal.
+
+## 2. Target user
+
+- A citizen speaking for himself in Hindi or Hinglish, on a phone or laptop browser, who has a stuck application with a central government body.
+- Judges evaluating the hackathon entry, who run it with `docker compose up` (no keys) or open the live link.
+- Cyber cafe operators are roadmap only and not a target user of this build.
+
+## 3. Scope
+
+### 3.1 The flow (all six steps work end to end and appear in the demo)
+
+1. **Speak the story.** He holds a button and speaks his story. Recording stops when he releases the button, or after 120 seconds (D-7m).
+2. **Follow-up questions.**
+   - The app asks by voice, in Hindi, only for the facts that are missing:
+     - which office or department, which means one row of the authority table;
+     - the application or claim number;
+     - the date he applied.
+   - Each round asks for all currently missing facts in one prompt.
+   - There are at most three rounds. After three, the draft goes ahead without the missing facts.
+   - A fact he says he does not know is not asked again (D-7l).
+3. **Read-back.**
+   - The app shows the draft and reads back in Hindi the facts it found and the RTI questions.
+   - The questions are a fixed set of four with the wording in D-1:
+     - (a) current status and date-wise progress;
+     - (b) names and designations of the officers who handled it;
+     - (c) the time limit under the citizen's charter or rules;
+     - (d) the action taken on the delay.
+4. **Accept or correct.**
+   - He says "theek hai" or another accept phrase (D-2) to accept.
+   - Or he corrects by voice: change the number, change the date, change the case, or remove a question (D-2).
+5. **Output.** The output screen shows:
+   - the finished RTI text in Hindi and in English, each with a copy button (D-14);
+   - the public authority and ministry or department it goes to;
+   - the Rs 10 fee and the BPL fee-exemption line (D-7n);
+   - the ready-to-file status (D-6) and any "Not given" facts;
+   - step-by-step filing instructions for RTI Online (research.md §2).
+6. **Reminder.** A downloadable .ics calendar file with a day-30 reminder to file a first appeal if no reply comes (D-3).
+
+### 3.2 Behaviour rules
+
+- Never put a fact in the RTI text that the user did not say. Ask instead.
+- State on screen that the app drafts the RTI and does not give legal advice.
+- Nothing is stored on any server. Only my details (D-38) and My RTIs (D-39) are stored, and only in that browser (D-40). No audio or transcript is stored anywhere (D-10).
+
+### 3.3 Inputs and modes
+
+- **Input:** voice through the browser microphone.
+- **Speech to text:**
+  - Uses the Wispr Flow API, from the server, when its key is set.
+  - Otherwise uses Chrome's built-in speech recognition with `lang = "hi-IN"`.
+- **Follow-up questions and corrections:**
+  - Use the Claude API (D-8) when `ANTHROPIC_API_KEY` is set.
+  - With no keys, rule-based and template mode completes the whole flow.
+- **Draft text:** built from the D-1 template in both modes.
+- **Spoken prompts:** the browser's Hindi text to speech.
+- **"key not set":** shown only for a feature that stops working because a key is missing (D-15).
+- **Authority table:** the 8 central cases in D-5.
+
+### 3.4 Edge cases
+
+All handled as written in D-7 a–n:
+- (a) microphone permission denied
+- (b) empty or garbled transcript
+- (c) no Hindi voice
+- (d) no table match
+- (e) state body
+- (f) English or another language
+- (g) two applications
+- (h) correction not understood
+- (i) no speech recognition and no Wispr key
+- (j) LLM failure
+- (k) Wispr failure
+- (l) "pata nahi"
+- (m) long recording
+- (n) fee exemption
+
+### 3.5 Packaging and deliverables (all built before the GitHub step)
+
+- **docker-compose.yml** exposing `3000:3000`. The app starts with no .env file and no keys.
+- **.env.example** listing every environment variable with placeholder values.
+- **README:**
+  - what the app does;
+  - the one-command run;
+  - every environment variable;
+  - how no-key mode works;
+  - the live link;
+  - how Wispr Flow was used to build it;
+  - when priority 2 or 3 ships: what is stored in the browser, and how to delete it (D-40).
+- **YouTube demo**, public or unlisted, 3 minutes or less, showing a live voice run of all six steps. Siddharth records it (D-13).
+- **Pitch deck PDF**, at most 30 pages and 10 MB. It covers:
+  - problem and solution;
+  - users and how many there could be (funnel per D-12);
+  - dependencies, cost or failure risk, and the fallback;
+  - the launch plan.
+- **Live link**, optional bonus: a public HTTPS URL with no login, showing the same prototype as the repo. Hosted per D-9 with Siddharth's Claude key, no spending cap (round-2 answer 1). It uses Wispr Flow only if a key is obtained.
+- **Public GitHub repo:** this is the last step. Siddharth logs in to GitHub himself, then the repo is created and pushed.
+
+### 3.6 Success measure (checked after submission, not by QA)
+
+- 5 real people with stuck applications each finish the flow without help, as defined in D-11: ready-to-file output, a copy button pressed and the .ics downloaded, within 10 minutes.
+- Success is 5 of 5.
+- Run 2–13 Dec 2026, only if shortlisted.
+
+### 3.7 Change of 28 Nov 2026: clarity, colour, my details, My RTIs (D-34)
+
+Siddharth saw the design and said: "Nothing is understandable in that design. User details, past submitted RTI, any other relevant information should also be there." He also said: "No colours as well, no instructions on how to do it." He chose Option B and answered "Rework first". The core build of §3.1–3.5 is already done. This change is added to it.
+
+- **Priority 1 (must ship): clarity and colour rework.**
+  - The D-35 colour palette.
+  - A six-step tracker, a heading, an explanation line and a next-step line on each screen (D-36).
+  - A "how it works" strip on the main screen (D-36).
+  - A summary card on the output screen (D-37).
+- **Priority 2: my details.**
+  - Name, address and mobile are spoken once and saved only in this browser.
+  - They are added at the end of both RTI texts (D-38).
+- **Priority 3: My RTIs.**
+  - A list of past drafts, with date, authority and the day-30 appeal reminder date. It is saved only in this browser (D-39).
+- **Privacy line and README** are updated to say what is stored and where (D-40).
+- **Cut rule.** If time runs short, priority 3 is dropped first, then priority 2. A dropped priority's ACs are not checked, and none of its screens, buttons or wording appear. With priority 2 dropped, D-4 and the original AC-24 apply. With both dropped, the D-33 privacy line stays.
+
+## 4. Non-goals
+
+- Automatic filing on RTI Online. The user pastes the text in himself; the portal has no public API.
+- Login, user accounts, or storing any user data on a server (Option C, not chosen; D-34).
+- Syncing my details or My RTIs across browsers or devices, or exporting or backing them up.
+- Editing a saved RTI in My RTIs, or downloading an .ics from My RTIs (D-39).
+- Speaking saved details aloud, or sending them to the server or the LLM as text (D-38).
+- Payments, including paying the RTI fee in the app.
+- State RTI portals and state public authorities.
+- First and second appeals, beyond the day-30 reminder.
+- Operator (cyber cafe) mode.
+- A local LLM inside docker (round-1 answer 2).
+- Typed text input or a text editor for the draft (D-7a, D-7h).
+- Storing audio or transcripts anywhere (D-10). Storing details or drafts anywhere other than that browser's `localStorage` (D-40).
+- Questions added by the app or the LLM beyond the fixed four (D-1).
+- More than one stuck application per RTI (D-7g).
+- Cases outside the eight table rows (D-7d).
+- A business model section in the deck, unless Siddharth decides one (Open questions).
+
+## 5. Assumptions
+
+1. Every item the prompt marks "PM decides", and every edge case not on Siddharth's list (round-1 answer 7), is decided by the product manager in docs/decisions.md. Siddharth may overturn any of them.
+2. The LLM provider is the Anthropic Claude API, using Siddharth's existing credits (round-1 answer 2). There is no local LLM.
+3. With no Wispr Flow key, Chrome speech recognition is used without any "key not set" message (round-2 answer 3). The same applies to rule-based mode when no LLM key is set.
+4. The live link may use Chrome speech recognition if no Wispr Flow key arrives. Siddharth accepted this for the demo (round-2 answer 2) but did not answer it separately for the live link.
+5. The Wispr Flow path is built to the documented API (research.md §3). Unless Siddharth obtains a key, it is tested only against a stub of that API, not the real service.
+6. Siddharth dictates all his prompts, answers and instructions to Claude with Wispr Flow (round-2 answer 4). Claude writes the README and deck, and Siddharth reviews them (round-1 answer 5).
+7. The RTI text is produced in both Hindi and English until Siddharth chooses the final language (round-1 answer 1, D-14).
+8. The 8 authority rows were verified on RTI Online on 28 Nov 2026 (research.md §2). They are assumed unchanged during evaluation.
+9. The RTI Online request-text limit is taken as 3000 characters. This is unverified (D-6).
+10. Claude writes all code in a fresh repo with no Round 1 code. The work is committed locally throughout 28–30 Nov.
+11. Accounts are created and signed into by Siddharth himself, and keys are entered by him into .env or the host's settings, never in chat, code or commits. This covers hosting, YouTube, GitHub, hackathon submission, the Anthropic key and Wispr Flow.
+12. The user test happens 2–13 Dec 2026, only if shortlisted (round-1 answer 6). No test results appear in the deck.
+13. The hackathon's own checks (link checks, 300-line rule, Wispr Flow usage) are as stated in the prompt. They were not independently verified.
+14. For the 28 Nov change only, Siddharth's request overrides D-4, D-10/D-33 (nothing stored, and the privacy line), D-16 (minimal style), D-22 (nothing persists after Start again) and the non-goals on stored data. This is from the main session's instructions. The overrides are recorded in D-34.
+15. The priority order comes from Siddharth's answer "Rework first". Priority 1 must ship. Priority 3 is dropped first, then priority 2 (D-34).
+16. The core build of §3.1–3.5 is complete (39 tests pass, and `docker compose up` works). The change is built on top of it. Its README and privacy line currently say "Jawab saves nothing".
+17. `localStorage` keeps data until the user clears the site's data. In a private or incognito window it is lost when the window closes. The deletion text in D-38/D-39 relies on this. It is general browser behaviour and was not checked in research.md.
+18. Chrome's `hi-IN` recognition may return a name and address in Devanagari. Those values appear in the same script in the English RTI text (D-38).
+19. Nothing in research.md forbids personal details in the RTI Online request text. RTI Online also collects them in its own form fields (research.md §2), so with priority 2 they appear in both places.
+
+## 6. Open questions
+
+### Siddharth decides (not decided in this spec)
+
+1. **RTI language:** Hindi, English or both. To be decided once a draft exists. Until then the build outputs both (D-14).
+2. **Wispr Flow API access.** Will you apply for organisation approval via enterprise@wisprflow.ai? No self-serve sign-up and no developer.wisprflow.com site were found; keys are created at platform.wisprflow.ai after approval (research.md §3). Also unverified:
+   - whether Wispr Flow supports Hindi;
+   - its pricing and rate limits.
+3. **Live link without a Wispr key:** may it use Chrome speech recognition if no key arrives? Assumption 4 says yes.
+4. **Business model and who pays.** Not in the deck unless decided.
+5. **A real RTI in the demo** (asking how many RTIs are filed). You would file it and pay the Rs 10 yourself, and the reply would not arrive before 30 Nov. It is not in the demo unless you decide to include it.
+6. **Live link spend protection.** The live link has no spending cap on your Claude credits and no login, so anyone can use it. Do you want a per-visitor usage limit? None is in scope now.
+7. **Hindi RTI wording (D-1).** It was drafted by the product manager and has not been reviewed by a native legal-Hindi reader. Do you want to review it, or have someone review it?
+
+### Unverified research (to check before relying on it)
+
+8. RTI Online request-text character limit (D-6).
+9. Free-tier sleep and payment terms for Koyeb and Render (D-9).
+10. Market figures that could not be verified are excluded from the deck unless verified from the primary source (D-12):
+    - 1.86 lakh first appeals;
+    - EPFO 796/174 lakh;
+    - 57% Indian-language preference.
+
+### Decided by the product manager ("PM decides"), recorded in docs/decisions.md
+
+11. Final RTI question wording, and fixed or adapted: D-1
+12. Confirmation phrases and correction flow: D-2
+13. What day 30 counts from: D-3
+14. Name and address in the RTI text: D-4
+15. Authority table fields and cases: D-5
+16. Ready-to-file check: D-6
+17. All edge-case behaviour, listed and unlisted: D-7
+18. LLM provider: D-8
+19. Live link hosting: D-9
+20. Storing recordings and transcripts: D-10
+21. Where "finish" ends, and the time limit: D-11
+22. Market funnel: D-12
+23. Who records the demo video: D-13
+24. "Key not set" display: D-15
+
+### Added by the 28 Nov change
+
+Siddharth decides:
+
+25. **Real or made-up details in the public demo.** With priority 2, the YouTube video and any screenshots show a name, address and mobile number in the RTI text. Will you use your real details or made-up ones? This is not decided in the spec and changes no AC.
+
+Decided by the product manager (delegated; Siddharth may overturn any of them):
+
+26. Change scope, what it overrides, priority and cut rule: D-34
+27. Colour palette and allowed decoration: D-35. This includes the hue choice: saffron, navy and green on warm off-white.
+28. Step tracker mapping, headings, explanation and next-step lines, "how it works" strip: D-36
+29. Output summary card: D-37
+30. My details: entry points, capture, cleaning, applicant block, never spoken or sent as text, no transliteration: D-38
+31. My RTIs: what is saved, list fields, day-30 date from the created date, delete: D-39
+32. Privacy line variants, Start again, README: D-40
+33. **Shared phones.** Saved details and past RTIs stay on the device for anyone who uses it next. The only protection is the delete buttons (D-38, D-39). No auto-expiry is in scope.
+
+Still unverified:
+
+34. The Hindi wording added in D-36 to D-40 has the same unreviewed status as D-17 (Open question 7).
+35. **Non-Latin characters in the RTI Online request box.** research.md does not record whether the request text box accepts Devanagari. If it accepts only Latin letters, digits and a few symbols:
+    - the Hindi RTI text (already in the core build) cannot be pasted as it is;
+    - with priority 2, the English text also contains a Devanagari name or address (D-38).
+
+    Check this on the live form, together with the 3000-character limit (item 8).
+
+## 7. Acceptance criteria
+
+"No-key mode" means no .env file and no keys set. "LLM mode" means `ANTHROPIC_API_KEY` is set. Unless stated otherwise, each flow criterion must pass in no-key mode in desktop Chrome on http://localhost:3000.
+
+### Startup and packaging
+
+- **AC-1:** On a fresh clone with no .env file, `docker compose up` starts without error, and http://localhost:3000 returns HTTP 200. That page is the Jawab main screen showing the hold-to-speak button, not a default server page.
+- **AC-2:** docker-compose.yml maps port `3000:3000`, and the compose setup does not fail when .env is absent.
+- **AC-3:** .env.example exists and lists every environment variable the code reads, each with a placeholder value and no real key. At minimum it lists `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` and the Wispr Flow key variable.
+- **AC-4:** .gitignore excludes `.env`. No file in the git history contains a real key, as checked by searching the history for `sk-ant-` and for the value of any key used during testing.
+- **AC-5:** The repo has at least 300 non-blank, non-comment lines of source code written for this project. Generated files, lock files and vendored libraries are excluded from the count.
+
+### Main screen and notices
+
+- **AC-6:** The main screen and the output screen both show, as text, that Jawab drafts the RTI and does not give legal advice, in Hindi and English.
+- **AC-7 (changed 28 Nov):** The main screen shows the privacy line that names where voice and text are sent. It is the D-33 line if neither priority 2 nor priority 3 ships. Otherwise it is the D-40 line (AC-79).
+- **AC-8:** With no keys, the main screen opens and the full flow completes (AC-10 to AC-30). The text "key not set" does not appear anywhere in Chrome.
+- **AC-9:** In a browser with no `SpeechRecognition`/`webkitSpeechRecognition` and no Wispr Flow key, the hold button is disabled and the screen shows "Speech to text: key not set" and the "open it in Chrome" message from D-7i.
+
+### Step 1: speak
+
+- **AC-10:** Pressing and holding the button records, and releasing it stops recording. The transcript of what was said is shown on screen.
+- **AC-11:** A recording still held at 120 seconds stops on its own.
+
+### Step 2: follow-up questions
+
+- **AC-12:** For the spoken story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi", the app matches the `pf` row. Its first follow-up prompt asks for the claim number and the application date, and does not ask for the office or department.
+- **AC-13:** Every follow-up prompt is shown on screen in Devanagari Hindi, and is spoken with a voice whose language tag starts with `hi` when one is available.
+- **AC-14:** A follow-up prompt asks only for facts that are still missing. A fact supplied in an earlier answer is not asked again.
+- **AC-15:** After three follow-up rounds with facts still missing, the app goes to read-back without a fourth question. The output lists the missing facts under "Not given".
+- **AC-16:** An answer of "pata nahi" or "yaad nahi" to a fact marks it "Not given", and the fact is not asked again.
+- **AC-17:** For a story that says only "pension" with no other table keyword, the app asks which pension it is, naming the PF/EPS, central government and NPS options. This counts as one round.
+
+### Steps 3 and 4: read-back, accept, correct
+
+- **AC-18:** Read-back shows the draft and speaks in Hindi the matched authority, any number and date given, and each remaining RTI question.
+- **AC-19:** Saying any accept phrase from D-2, including "theek hai", moves to the output screen.
+- **AC-20:** Saying "number badlo, number hai 12345" (or an equivalent with the "number" keyword) replaces the number in both texts with 12345, and the updated draft is read back.
+- **AC-21:** Saying "sawal do hatao" removes question 2 from both texts and renumbers the rest. When one question is left, a request to remove it is refused with a spoken message.
+- **AC-22:** A reply that is neither an accept phrase nor a recognised correction leaves the draft unchanged and plays the D-7h message. After two such replies in a row, the screen also shows the note about editing in the RTI Online text box.
+
+### Step 5: output
+
+- **AC-23:** The output screen shows the RTI text in Hindi and in English, each built from the D-1 template. Each text has its own copy button, which puts exactly that text on the clipboard.
+- **AC-24 (changed 28 Nov):** When no details are saved, or priority 2 is not shipped, neither text contains the applicant's name, address, phone number or a signature block (D-4). When details are saved, AC-66 applies instead.
+- **AC-25:** Every application number and every date part (day, month, year) in the output text appears in one of the user's transcripts. When a fact was not given, its whole template part is left out and no placeholder or `{`/`}` appears.
+- **AC-26:** The output shows the selected row's `public_authority` and `ministry_department`, exactly as in the D-5 table.
+- **AC-27:** The output shows the fee as Rs 10 and the BPL exemption line from D-7n.
+- **AC-28:** The output shows numbered filing steps for RTI Online that include, in order:
+  1. open rtionline.gov.in and choose Submit Request;
+  2. accept the guidelines;
+  3. choose the ministry or department, then the public authority shown;
+  4. enter personal details;
+  5. paste the copied text;
+  6. pay Rs 10, or tick BPL and upload proof;
+  7. submit and note the registration number.
+- **AC-29:** The output shows "Ready to file: Yes" only when all five D-6 checks pass. Otherwise it shows "Ready to file: No" and names each failed check.
+
+### Step 6: reminder
+
+- **AC-30:** The .ics download is a valid iCalendar file with one VEVENT. That event:
+  - is all-day, dated the download date (Asia/Kolkata) plus 30 days;
+  - has a VALARM at 09:00 that day;
+  - has a SUMMARY that mentions the first appeal;
+  - has a DESCRIPTION that names the public authority and contains the D-3 text.
+
+  It imports without error into Google Calendar or Apple Calendar.
+
+### Edge cases
+
+- **AC-31:** When microphone permission is denied, the D-7a message and a "Try again" button are shown, and the flow does not move on.
+- **AC-32:** An empty transcript, or one under 2 words, plays the D-7b message and does not use up a follow-up round.
+- **AC-33:** When no `hi` voice is available, the D-7c message is shown. Every prompt still appears as text, and no prompt is spoken with a non-Hindi voice.
+- **AC-34:** A story that matches no table row and no state keyword, still unmatched after three rounds, produces no draft. The app shows and speaks the D-7d message listing all eight cases, and shows "Start again".
+- **AC-35:** A story containing a D-7e state keyword (for example "ration card") and no central keyword produces no draft. The app shows and speaks the D-7e message.
+- **AC-36:** A story in English (for example "My passport application has been stuck since March") matches the `passport` row, and the follow-up prompts are in Hindi.
+- **AC-37:** A transcript with letters outside Devanagari and Latin plays the D-7f message and does not use up a round.
+- **AC-38:** A story that matches two table rows (for example PF and passport) gets the D-7g prompt naming both. The draft covers only the chosen one.
+
+### LLM mode and Wispr Flow
+
+- **AC-39:** In LLM mode, AC-12, AC-14, AC-15, AC-19, AC-20, AC-23 to AC-26 and AC-38 pass. The RTI questions in the output are exactly the D-1 questions, minus any the user removed.
+- **AC-40:** In LLM mode, if the Claude API is unreachable or takes more than 15 seconds, the step finishes in rule-based mode and the flow completes.
+- **AC-41:** No API key or Wispr Flow organisation key appears in any file sent to the browser or in any network response to the browser.
+- **AC-42:** With the Wispr Flow key variable set and the Wispr Flow URL pointed at a test stub, the server sends that stub a request matching research.md §3. The request has the bearer header, base64 16 kHz mono 16-bit WAV audio and `language` `["hi","en"]`, and the stub's `text` is shown as the transcript.
+- **AC-43:** In the AC-42 setup, if the stub returns an error, the app asks the user to speak again and uses Chrome speech recognition for that attempt.
+- **AC-44:** Server logs from a full run contain no transcript or draft text.
+
+### Deliverables
+
+- **AC-45:** README.md contains:
+  - what the app does;
+  - the single command `docker compose up`;
+  - every variable in .env.example with its purpose;
+  - how no-key mode works;
+  - the live link (or "not deployed");
+  - a statement that Siddharth dictated all his prompts, answers and instructions to Claude with Wispr Flow, and that Claude wrote the README and deck.
+- **AC-46:** The pitch deck is a PDF of at most 30 pages and at most 10 MB, and text extraction (for example `pdftotext`) returns its text. That text covers:
+  - the problem and solution;
+  - who the users are and how many there could be;
+  - dependencies (Wispr Flow, Chrome speech recognition, browser speech synthesis, Claude API, RTI Online), what happens if each becomes expensive or stops working, and the fallback;
+  - the launch plan.
+- **AC-47:** In the deck, the market funnel follows the D-12 stages. Every figure has a source citation next to it, and every non-data step starts with "Assumption:". These figures are absent, or labelled "unverified":
+  - 1.86 lakh first appeals;
+  - EPFO 796/174 lakh;
+  - 57% Indian-language preference.
+
+  Any EPFO rate shown states its definition.
+- **AC-48:** The demo is a YouTube link (public or unlisted), 3:00 or shorter, and shows a live voice run through all six steps.
+- **AC-49 (if a live link is submitted):** The live link is HTTPS, needs no login, shows the AC-1 main screen and completes AC-10 to AC-30 in Chrome.
+- **AC-50:** The GitHub repo is public. It contains the README, docker-compose.yml, .env.example and the source, and no .env file. It is created and pushed only after Siddharth has logged in to GitHub himself.
+
+### Change of 28 Nov: priority 1, clarity and colour (must ship)
+
+- **AC-51:** Each of these screens shows the D-36 step tracker: the main screen, follow-up, read-back, output, the D-7a message and the no-draft screens (D-7d, D-7e).
+  - The tracker has six numbered segments and the text "चरण {n} / 6: {name_hi}", with "Step {n} of 6: {name_en}" below it, using the D-36 names.
+  - Done, current and upcoming segments are marked with a tick, a filled number and an outlined number. Colour is not the only difference.
+- **AC-52:** The tracker shows:
+  - step 1 on the main screen and while the story is recorded or processed;
+  - step 2 on every follow-up prompt, including the pension and two-case prompts, and on the D-7d and D-7e screens;
+  - step 3 on the read-back screen until the hold button is pressed;
+  - step 4 from that press until the reply is handled, and step 3 again after a correction is read back;
+  - step 5 on the output screen;
+  - step 6, with all six segments marked done, after the .ics button is pressed.
+- **AC-53:** Each screen in the D-36 table shows its heading, explanation line and next-step line word for word, with Hindi above English. None of these lines is spoken. With D-7a or D-7i, the next-step line is the D-36 override.
+- **AC-54:** The main screen shows the "how it works" strip below the D-27 line (amended 28 Nov, design.md N-1). It has three numbered items with the D-36 wording, each with an inline SVG icon. The strip is not spoken, and it does not appear on any other screen.
+- **AC-55:** The output screen shows the D-37 "सारांश / Summary" card above the RTI texts.
+  - The card has five labelled rows: case, goes to, number, date applied, fee.
+  - The case, authority, ministry, number and date values are identical to those in the RTI texts and in AC-26.
+  - A missing number or date shows "नहीं बताया गया / Not given".
+  - The fee row shows "₹10 / Rs 10".
+- **AC-56:** The stylesheet defines every D-35 custom property. Each has its D-35 value, or the darker replacement recorded in design.md under the D-35 contrast rule. Each role is used as D-35 states:
+  - the hold button background is `--primary` when ready, `--info` when listening, `--thinking` when working, `--speaking` when speaking and `--disabled` when disabled, and each state still shows its D-17 label;
+  - "Ready to file: Yes" uses `--success`;
+  - "Ready to file: No" and "Not given" use `--warning`;
+  - D-7 error messages use `--error`.
+- **AC-57:** Every text and background pair on every screen, including the hold-button label in each state, has a contrast ratio of at least 4.5:1, measured with a WCAG contrast checker.
+- **AC-58:** At 360 px viewport width, no screen (including the priority 2 and 3 screens if shipped) scrolls sideways.
+- **AC-59:** Loading and using the app makes no request to any origin other than the app's own origin for styles, fonts, icons or scripts.
+- **AC-60:** After the priority 1 rework, AC-1 to AC-50 still pass, with AC-7 and AC-24 as changed.
+
+### Change of 28 Nov: priority 2, my details
+
+- **AC-61:** The main screen shows a "मेरी जानकारी / My details" button. When no details are saved, the output screen shows an "अपनी जानकारी RTI में जोड़ें / Add my details to the RTI" button. Both open the D-38 details screen, which has no step tracker.
+- **AC-62:** The details screen asks for name, then address, then mobile.
+  - Each prompt is shown with its D-38 wording and spoken in Hindi, and each answer uses the hold button.
+  - Each transcript is shown.
+  - "छोड़ें / Skip", or a D-7l phrase, skips the field.
+  - The review lists the three fields with their values, or "नहीं दिया / Skipped", each with "फिर से बोलें / Speak again", plus "सेव करें / Save".
+  - Save is refused when all three fields are skipped.
+- **AC-63:** Mobile cleaning per D-38:
+  - "98765 43210", "+91 98765 43210", "098765 43210" and "९८७६५ ४३२१०" are each saved as `9876543210`;
+  - "98765" plays the D-38 mobile message and asks again.
+- **AC-64:** Name and address cleaning per D-38:
+  - "मेरा नाम रमेश कुमार है" is saved as "रमेश कुमार";
+  - "my name is Ramesh Kumar" is saved as "Ramesh Kumar";
+  - a one-word address plays the D-7b message and asks again.
+- **AC-65:** After Save and a page reload, the details screen shows the saved values. A new run to the output screen does not ask for details again, and both texts contain them.
+- **AC-66:** With details saved, both texts end with the D-38 block after a blank line following the Section 6(3) line.
+  - The block is "भवदीय," / "Yours faithfully," followed by the applicant lines.
+  - The values are exactly as saved, with no transliteration.
+  - A skipped field's line is absent.
+  - D-6 check 4 counts the block's characters.
+- **AC-67:** From the output screen, "Add my details", Save, and the return to the output screen leave both texts containing the block. The ready-to-file result is recomputed, and both copy buttons copy the updated texts.
+- **AC-68:** With `speechSynthesis.speak` wrapped to record its text, a full run with saved details (including read-back) never passes the saved name, address or mobile number to it.
+- **AC-69:** In a full run with saved details, in both no-key and LLM mode:
+  - no request body from the browser contains the D-38 applicant block, or any answer transcript from the details screen;
+  - server logs contain neither of these.
+
+  Audio sent for speech-to-text, and the user's own story and follow-up transcripts, are excluded from this check.
+- **AC-70:** "मेरी जानकारी मिटाएँ / Delete my details" first changes to "पक्का मिटाएँ? / Confirm delete". Pressing it again removes the details from `localStorage`. After a reload, no details are shown and the next output has no block. (Checked only if priority 3 ships:) the D-38 past-RTIs note is shown on the details screen.
+- **AC-71:** With `localStorage` made to throw, Save shows the D-38 storage-failure message. The details are still used in the texts until the page is reloaded, and the flow completes.
+
+### Change of 28 Nov: priority 3, My RTIs (dropped first)
+
+- **AC-72:** The first time the output screen is shown for an accepted draft, one entry is added to `localStorage` with the D-39 fields. Its texts equal the texts shown. It holds no transcript. (Checked only if priority 2 also ships:) if details are then added (AC-67), that same entry's texts are updated and no second entry is added.
+- **AC-73:** The main screen shows "मेरे RTI ({n}) / My RTIs ({n})", with n equal to the number of saved entries.
+  - The list shows entries newest first. Each row shows the created date (DD-MM-YYYY), `label_hi` / `label_en`, `public_authority`, and "अपील रिमाइंडर / Appeal reminder:" with the created date + 30 days in Asia/Kolkata (DD-MM-YYYY).
+  - With no entries, the list shows the D-39 empty message.
+  - The list shows the D-39 browser-only line.
+- **AC-74:** Tapping a row shows its saved Hindi and English texts. Each copy button puts exactly that saved text on the clipboard, and "वापस / Back" returns to the list.
+- **AC-75:** "यह RTI मिटाएँ / Delete this RTI" and "सब मिटाएँ / Delete all" each need a second press on "पक्का मिटाएँ? / Confirm delete". After a reload, the deleted entries are gone.
+- **AC-76:** Entries survive a page reload. "Start again" deletes neither entries nor saved details (D-40).
+- **AC-77:** With `localStorage` made to throw, the output screen shows the D-39 save-failure message, and the flow (copy, .ics) completes.
+- **AC-78:** No request from the browser contains a saved entry's text, except the current draft in requests the original flow already makes.
+
+### Change of 28 Nov: privacy line and README (checked when priority 2 or 3 ships)
+
+- **AC-79:** The main screen shows the D-40 privacy line word for word, with {X} filled for exactly the priorities that shipped. Neither "saves nothing" nor "कुछ भी सेव नहीं करता" appears in any file served to the browser.
+- **AC-80:** README.md:
+  - states which of priority 2 and 3 are in the build;
+  - states what is stored, that it is stored only in the browser's `localStorage` and never on a server;
+  - explains how to delete it (the delete buttons, or clearing the browser's site data);
+  - states that spoken details still go through speech-to-text.
+
+  README.md does not contain "saves nothing", and neither does the pitch deck's extracted text.
+- **AC-81:** Each shipped screen shows its D-38 or D-39 line, which says that the data is saved only in this browser and that clearing browser data deletes it:
+  - (a) priority 2: the details screen shows the D-38 explanation line;
+  - (b) priority 3: the My RTIs list shows the D-39 line.
