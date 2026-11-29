@@ -1,5 +1,61 @@
 # QA report
 
+## Round 1 (walkthrough fixes + real AI mode)
+
+Build: branch `build/jawab`, HEAD e45d3bd. Spec: AC-97 to AC-105, D-51 to D-59, regression AC-94, and AC-39 plus LLM-mode items in real AI mode.
+
+### Assumptions
+- spec.md and docs/decisions.md are the authority. Headless Chrome (DevTools protocol) at 375x740 and 1280x800 (360x740 for AC-101), typing in the D-46 box; speech recognition, `speechSynthesis` (hi-IN, en-IN voices) and the microphone were stubbed, so voice itself is not tested.
+- Part A used a no-key server (`PORT=3125 node server/index.js`, config `{"wispr":false,"llm":false}`). Part B used `PORT=3124 node --env-file=.env server/index.js`, config `{"wispr":false,"llm":true}`. The key was never printed or logged. Both servers were stopped by their own PID afterwards.
+- No source or test file was edited. Scripts are in `/private/tmp/claude-501/qa/` (`drive.mjs`, `a*.json`, `b*.json`).
+
+### Test suite
+`cd /Users/siddharthprakash/Desktop/RTI && npm test` gives `tests 114, pass 114, fail 0, cancelled 0, skipped 0` (about 20.7 s).
+
+### Part A results
+| AC | Result | Evidence |
+|---|---|---|
+| AC-97 | PASS | `speak` stubbed so `onend` never fires. The hold button showed "Speaking" at 0.9 s and "Tap and speak" (ready) at 5.9 s (first utterance 28 chars: 28 x 90 ms + 3 s = 5.5 s). `speechSynthesis.cancel` was called. A multi-sentence read-back was passed to `speak` as one utterance per sentence (separate "I understood...", "This RTI will go to...", "Question 1..." items). |
+| AC-98 | PASS | Read-back shows "Start again / फिर से शुरू करें". Tapping it gives the main screen: both number buttons `aria-pressed=false`, type box disabled, case panel hidden. After "No", a typed ration-card story gave the D-7e state message, not the D-7h message. |
+| AC-99 | PASS | "No", no number added: summary row "Don't have one / नहीं है", panel row the same, no "Not given" box, no warning element, "Ready to file: Yes" (375 and 1280). |
+| AC-100 | PASS | English mode: `chk` over every `.pair` found en first in DOM and a larger computed font on main, follow-up, read-back, no-draft, output, details and My RTIs (0 bad pairs of 4 to 20 per screen). Read-back lines match D-54 word for word. Hindi mode, "No": example is 'तारीख़ बदलो' / 'tareekh badlo'; Hindi stays first. |
+| AC-101 | PASS | At 360x740, a real mouse tap on the type box (CDP `Input.dispatchMouseEvent`, focus emulation) on the follow-up and read-back screens left the prompt top at 8 px, above the bar top (501 px). Prompt is before the type box in DOM order on main, follow-up and read-back. Details-capture screen not measured at this size. |
+| AC-102 | PASS | "I applied for a passport in March and it is stuck" gave "Which year did you apply in?", with the "I don't remember the year" button. "2031" and "1999" re-asked. "2025" gave "March 2025" in the read-back and both texts. The "I don't remember the year" button path is unit-tested only (not driven in the UI). |
+| AC-103 | PASS for the new label, UNVERIFIABLE for old entries | "PF or pension (EPFO) / पीएफ / पेंशन (EPFO)" shown on read-back, summary and panel; template text unchanged. Old saved My RTIs entries keeping their label was not driven in the UI. |
+| AC-104 | PASS | State screen shows the D-58 line word for word under the D-7e message. `speak` received only the two D-7e sentences. |
+| AC-105 | PASS | On My details, हिंदी / English buttons present. Tapping one set `aria-pressed=true` on it only, `localStorage jawab.lang` = "hi" then "en", next recognition `lang` = "en-IN", and the main screen showed the same choice pressed. |
+| AC-94 regression | PASS | 114 of 114 tests; full English "No" flow ran to the output with Ready: Yes and no character outside the allowed set. |
+
+Observation (not a FAIL, not in the spec): in no-key mode the rule parser did not take the date from a Hinglish sentence such as "Mera passport ka application 12 March 2025 se atka hai", and asked for the date. The same date typed alone ("12 March 2025") worked. I did not check whether this behaviour is older.
+
+### Part B: real AI mode (about 10 calls to the model, 13 counting the 3 direct curl calls)
+Allowed set: A-Z a-z 0-9 , . - _ ( ) / @ : & ? \ % space newline. In all five finished flows the English text had 0 characters outside it, and no "null", "None", "undefined" or invented fact.
+
+| # | Flow | Extracted by the AI | Follow-ups | Result |
+|---|---|---|---|---|
+| 1 | English, No. "PF claim stuck since March ..." | case pf, month March, no year | Asked "Which year did you apply in?" (D-56). "2025" gave "March 2025". | PASS. English text 1017 chars, bad chars none. |
+| 2 | Hindi, Yes. Hinglish passport, file number DL1074567890123 | passport, number DL1074567890123, date null, still_missing date | Asked for the date. "I don't remember the date" gave the read-back with the number. | PASS. Number in both texts, "Not given: date applied", Ready: Yes. 1053 chars, bad none. |
+| 3 | English, No. Tax refund, filed 5 August 2024 | itr, date 5/8/2024, nothing missing | No follow-up, went straight to the read-back. | PASS. "5 August 2024", CBDT. |
+| 4 | Hindi, No. "Meri pension ... 3 June 2025" | no case, `pension_unspecified` true, date 3/6/2025 | Showed the three AC-93 buttons (PF or pension (EPFO), Central government pension, NPS). The first gave the EPFO read-back. | PASS. Text "3 June 2025", 1018 chars, bad none. |
+| 5 | Typed correction at the read-back (flow 3) | task `correct` | See FAIL below. | The result was right (12 September 2024 in both texts) but only through the rule-based fallback. |
+| 6 | English, No. Ration card | `state_matter` true, no case | The model's own prompt (asking about a central body) was not used; the fixed D-7e message and the D-58 line were shown. No draft. | PASS. |
+
+#### FAIL: the AI `correct` task never succeeds (AC-39 and the LLM correction path)
+- Evidence: `POST /api/llm 502 task=correct outcome=invalid` on all 4 calls (1 via the UI, 3 direct). The page received `{"error":"llm_failed"}`. The server's `validCorrect` check rejects the model's reply. I did not edit code to find why.
+- The citizen sees the right result because the app falls back to the rule-based correction ("change the date" worked). So AC-12 to AC-26 outcomes hold, but the LLM correction path (spec §LLM mode, AC-39 "AC-23 to AC-26 pass" in LLM mode) is not working.
+- Reproduction, UI: `PORT=3124 node --env-file=.env server/index.js`; open http://localhost:3124; tap English, tap "No"; type "I filed my income tax return for assessment year 2024-25 on 5 August 2024 and my refund is still not received from the income tax department." and Send; at the read-back type "Actually the date is 12 September 2024, please change the date" and Send; see `task=correct outcome=invalid` in the server log.
+- Reproduction, direct: `curl -s -X POST localhost:3124/api/llm -H 'content-type: application/json' -d '{"task":"correct","transcript":"change the date to 12 September 2024","context":{"case_id":"itr","question_count":4}}'` returns `{"error":"llm_failed"}` (HTTP 502). The same for "remove question 2" and a number change.
+
+### Verdicts
+- AC-39: FAIL (extraction, follow-ups, case choice, year question, state matter and output text all pass in LLM mode; the `correct` task fails as above).
+- AC-97 to AC-102, AC-104, AC-105: PASS. AC-103: PASS for the new label, UNVERIFIABLE for the old-entry label. AC-94: PASS.
+- LLM items: extract task PASS; correct task FAIL; D-1 (the AI writes no RTI text) PASS, as the English text was always the template with only the facts filled in.
+- Nothing was found that was built and not asked for.
+
+QA RESULT: FAILURES PRESENT
+
+---
+
 ## Round 1 (29 Nov change)
 
 Build: branch `build/jawab`, code at 7b9a8ae (HEAD is now 1593374, which only adds docs/decisions.md and review.md). Spec: spec.md AC-82 to AC-96, changed AC-9, 10, 11, 23, 28, 29, 31, 62, 66, 69, 80, and AC-94 (regression).

@@ -18,3 +18,18 @@ for (const bogus of ['null', 'NULL', 'None', 'none', 'N/A', '', '  ']) {
     } finally { await stub.close(); }
   });
 }
+
+// Same bug in the correct task, reproduced with the real model on 29 Nov (QA AC-39 FAIL):
+// {"op":"set_date","number":"null","date":{...},"case_id":"null","question":null} was rejected as invalid.
+test('a correct result with "null" strings for number and case_id is accepted with nulls', async () => {
+  const stub = await startStub(() => toolUse('record_correction',
+    { op: 'set_date', number: 'null', date: { day: 12, month: 9, year: 2024 }, case_id: 'null', question: null }));
+  try {
+    const config = { anthropicKey: 'test', anthropicModel: 'm', anthropicBaseUrl: stub.url };
+    const r = await handleLlm({ task: 'correct', transcript: 'change the date to 12 September 2024', context: { case_id: 'itr', question_count: 4 } }, config);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.number, null);
+    assert.equal(r.body.case_id, null);
+    assert.deepEqual(r.body.date, { day: 12, month: 9, year: 2024 });
+  } finally { await stub.close(); }
+});

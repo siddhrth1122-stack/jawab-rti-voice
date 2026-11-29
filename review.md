@@ -1,5 +1,35 @@
 # Code review
 
+## Round 1 (walkthrough fixes)
+
+Scope: `git diff c71153e..HEAD -- . ':!*.md'` (public/app.js, public/engine/{authorities,dialogue,extract,strings,template}.js, public/index.html, public/styles.css, tests) against D-51 to D-59 and AC-97 to AC-105, plus commit fde6bb1 (server/llm.js:190). `npm test`: 114 pass, 0 fail. No browser run.
+
+Checked and found correct:
+- D-51: `speakOne` (app.js:415) clears its timer on `onend`/`onerror`. A late timer or a second resolve after cancel does nothing, because the promise has already resolved and `token !== speakToken` returns. A tap or a new `speak()` calls `cancelSpeech()` (token+1) first. On a timeout the loop cancels, stops and calls `setButton('ready')`, so the state cannot get stuck on Speaking. There is one utterance per sentence, and the limit is computed per utterance.
+- D-56: reproduced by script (now 29 Nov 2026). A PF story with "march" and no year asks "Which year did you apply in?". "2025" gives March 2025. "2031" is ignored and the question is asked again. Tapping "I don't remember the year" goes to read-back with the year in `not_given`. The output says "March" with no year, Ready is Yes and "Not given: year applied" is shown. No year is filled in anywhere (`groundDate` drops any year that is not in the transcript).
+- D-53: in the same run (answer "No"), the summary card and panel show "नहीं है / Don't have one" with `notGiven:false`/`chip:null`, the Not-given line leaves the number out, and Ready is Yes.
+- D-54/D-59: `#lang-group` moves into s4 on capture (app.js:890-891), is hidden on review (:968), and goes back before `#number-group` in `renderMain` (:255). `renderFrame` then sets it hidden by kind. Every way out of s4 (`leaveDetails`) goes through `renderMain` or `renderOutput`, so it is never left hidden on the step-1 screen.
+- English text: the new strings are on screen only. The template text is unchanged ("I applied for a PF claim in March."). fde6bb1: the regex only nulls ""/null/none/na/n/a strings before validation, which is fine.
+- Changed existing tests only follow the D-53/D-54/D-57 wording. None were loosened.
+
+### BLOCKING
+
+None.
+
+### NON-BLOCKING
+
+1. public/engine/dialogue.js:227 with :239. The year question and the number question can be asked in the same round (Yes path, story with a month and no year: `last_asked` [number, year]). The LLM is sent `last_asked: ['number']`, so a reply of "2025" can come back as `number: "2025"`, and `groundNumber` accepts it, so the year would also become the claim ID. Not reproduced: the rule path is correct, and this needs the real model. Suggested fix: when `asked` includes `year` and `yearAnswer(t)` matches, do not take that same token as the number. Or ask the year in its own round.
+2. public/engine/dialogue.js:239. With [number, year] asked, "number yaad nahi" also marks the year as not remembered (`isDontKnow` looks at the whole text). Suggested fix: mark the year as not remembered only when the year is the only fact asked, or when the button is tapped.
+3. public/engine/dialogue.js:390. A read-back correction to a month only ("change the date to April") clears `year` from `not_given` but does not ask for the year. The output shows "April" and lists the year as Not given. No year is invented, but D-56's question is skipped. For the PM to decide.
+4. public/engine/strings.js:385. The `YEAR_FACT` wording "आवेदन का साल / year applied" is not given in D-56 (the code comment says so). The PM should confirm it (shared rule 2).
+5. public/engine/dialogue.js:254. After the three rounds the year is asked again with no limit (`rounds_used` goes past `MAX_ROUNDS`). The button stops this from being a dead end. FYI.
+6. public/app.js:695 (`showPromptAboveBox`). It uses `window.innerHeight`. Android Chrome 108+ resizes only the visual viewport for the keyboard, so the prompt may still be under the keyboard. AC-101 does not need the keyboard. QA to check on a device.
+7. public/app.js:1060. My RTIs line 1 is one text node ("EN / HI"), so it cannot show English larger (AC-100 "larger computed font size"). QA to judge whether this counts as a pair.
+
+VERDICT: APPROVED
+
+---
+
 ## Round 1 (29 Nov change)
 
 Scope: `git diff 92506b1..HEAD -- . ':!*.md'` (public/app.js, public/engine/{dialogue,storage,strings,template}.js, public/index.html, public/styles.css, tests). Checked against spec.md AC-82 to AC-96, docs/decisions.md D-41 to D-50, design.md 4.6 and the 29 Nov design choices, architecture.md 17. `npm test`: 95 pass, 0 fail. No browser run.
