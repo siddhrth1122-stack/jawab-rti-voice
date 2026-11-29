@@ -1331,5 +1331,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
 
 - With English chosen (D-42), the app speaks and shows prompts, follow-ups, messages and next-step lines in English, using the English half of each existing pair; the Hindi line becomes the smaller second line. The read-back speaks the English draft.
 - Voice: the first en-IN voice, else any voice whose lang starts with "en".
+- Next-step lines are never spoken in either language (AC-53 holds; design A-2 overruled 29 Nov).
+- English follow-up lead-in, spoken and shown: "Question {n}:" (mirrors the Hindi "सवाल {n}:"; resolves design O-2).
 - Overrides the part of D-42 that kept Hindi voice prompts for English. Open question 37 also answered: "No" means no number only (Assumption 22).
 

@@ -822,6 +822,7 @@ Only the priorities that ship use storage (spec §3.7 cut rule). A dropped prior
 |---|---|---|
 | `jawab.details` | 2 (D-38) | `StoredDetails` |
 | `jawab.rtis` | 3 (D-39) | `StoredRtis` |
+| `jawab.lang` | 29 Nov P1 (D-42, D-50) | the string `"hi"` or `"en"` (no JSON, no version). Read and written through `public/engine/storage.js` with the same try/catch rule; on failure the choice works for this visit only and no message is shown. Never sent to the server except as the existing `lang` hint to /api/transcribe and /api/llm. |
 
 `StoredDetails`:
 ```json

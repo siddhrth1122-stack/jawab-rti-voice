@@ -559,5 +559,5 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
 
 ### AC added 29 Nov after Siddharth's answer to Open question 38
 
-- **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question, message and next-step line is spoken with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50)
+- **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question and message is spoken (next-step lines stay shown, not spoken, as AC-53) with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50)
 
