@@ -45,8 +45,9 @@ If a key is set but the service fails or is slow (Claude: no answer in 15 second
 
 This build includes priority 2 (My details, D-38) and priority 3 (My RTIs, D-39).
 
-Jawab stores only two things, and only in your browser's `localStorage`, never on a server:
+Jawab stores only three things, and only in your browser's `localStorage`, never on a server:
 
+- **Speaking language:** your speaking-language choice (Hindi, or English or Hinglish), kept in `localStorage` so it is already selected next time.
 - **My details:** your name, address and mobile number, if you save them on the My details screen. They are added at the end of both RTI texts.
 - **My RTIs:** for each draft you accept, the date it was made, the case, the public authority and ministry, and the Hindi and English texts as shown.
 
