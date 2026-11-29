@@ -14,9 +14,29 @@
   <header class="topbar"><h1>Jawab</h1></header>
   <div class="content">
     <div class="tracker"></div>
+    <div id="s1-main" class="col-main">
     <div class="heading"></div>
     <div class="explain" hidden></div>
+    <div id="lang-group" class="choice"><!-- D-42 -->
+      <div data-pair="langLabel"></div>
+      <div class="btn-row">
+        <button id="lang-hi" type="button" class="btn secondary compact" aria-pressed="false"></button>
+        <button id="lang-en" type="button" class="btn secondary compact" aria-pressed="false"></button>
+      </div>
+    </div>
+    <div id="number-group" class="choice"><!-- D-44 -->
+      <div data-pair="numberQuestion"></div>
+      <div class="btn-row">
+        <button id="num-yes" type="button" class="btn secondary compact" aria-pressed="false"></button>
+        <button id="num-no" type="button" class="btn secondary compact" aria-pressed="false"></button>
+      </div>
+    </div>
     <div class="card next-step" hidden></div>
+    <div id="type-box" class="type-box"><!-- D-46; moved between S1 and S4 by app.js -->
+      <label for="type-field" data-pair="typeLabel"></label>
+      <textarea id="type-field" rows="3"></textarea>
+      <button id="type-send" type="button" class="btn primary compact" data-pair="send" disabled></button>
+    </div>
     <div class="block voice-notice" data-pair="noHindiVoice" hidden></div>
     <div id="message-card" class="card message" role="alert" hidden>
       <div id="message-text"></div>
@@ -55,17 +75,30 @@
       </li>
     </ol>
     <div id="transcript" class="card transcript" hidden></div>
+    <div id="dont-have" class="group" hidden></div><!-- D-45 -->
+    <div class="card next-step" hidden></div>
+    <div id="hold-slot"></div><!-- the speak bar on steps 2 to 4 (design A-4) -->
     <div id="questions-header" class="block" data-pair="questionsHeader" hidden></div>
     <div id="draft" class="card text" lang="hi" hidden></div>
     <div id="edit-note" class="block" data-pair="editNote" hidden></div>
-    <div class="card next-step" hidden></div>
+    </div>
+    <aside id="case-panel" class="card panel" hidden><!-- D-47 -->
+      <div class="panel-title" data-pair="panelHeading"></div>
+      <button id="panel-toggle" type="button" class="panel-toggle" aria-expanded="false" aria-controls="panel-body">
+        <span data-pair="panelHeading"></span>
+        <svg class="chevron" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">
+          <path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+      <dl id="panel-body"></dl>
+    </aside>
     <div class="block notices">
       <div data-pair="legal"></div>
       <div data-pair="privacy"></div>
     </div>
   </div>
   <div id="hold-bar" class="bottom-bar">
-    <button id="hold" type="button" class="hold" data-state="ready" aria-label="दबाकर रखें और बोलें / Hold and speak">
+    <button id="hold" type="button" class="hold" data-state="ready" aria-label="दबाइए और बोलिए / Tap and speak">
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <rect x="9" y="2" width="6" height="12" rx="3" fill="currentColor"/>
         <path d="M5 11a7 7 0 0 0 14 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
@@ -110,6 +143,7 @@
     <div id="status-box">
       <div id="status" class="status"></div>
       <div id="failed-checks" class="error-list" hidden></div>
+      <div id="chars-line" class="error-list" hidden></div><!-- D-48 check 6 -->
     </div>
     <div id="not-given" class="card warning" hidden></div>
     <div id="summary" class="card summary">
@@ -117,15 +151,18 @@
       <dl id="summary-rows"></dl>
     </div>
     <button id="add-details" type="button" class="btn secondary" data-pair="addDetails" hidden></button>
+    <div id="left-out" class="group" hidden></div><!-- D-48 -->
     <div class="group">
-      <div id="text-hi" class="card text" lang="hi"></div>
-      <button id="copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
-      <div id="copy-hi-msg" class="copy-msg" aria-live="polite"></div>
-    </div>
-    <div class="group">
+      <div data-pair="pasteEnglishLine"></div>
       <div id="text-en" class="card text" lang="en"></div>
       <button id="copy-en" type="button" class="btn primary" data-pair="copyEn"></button>
       <div id="copy-en-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <div class="group">
+      <div class="muted-line" data-pair="hindiPostLine"></div>
+      <div id="text-hi" class="card text" lang="hi"></div>
+      <button id="copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
+      <div id="copy-hi-msg" class="copy-msg" aria-live="polite"></div>
     </div>
     <div class="where">
       <div data-pair="ministryLabel"></div>
@@ -153,6 +190,7 @@
   <div class="content">
     <div class="heading" data-pair="myDetails"></div>
     <div class="card explain-card" data-pair="detailsExplain"></div>
+    <div class="block" data-pair="detailsEnglishLine"></div>
     <div class="block voice-notice" data-pair="noHindiVoice" hidden></div>
     <div id="d-next" class="card next-step" data-pair="detailsNext"></div>
     <div id="d-saved" class="card saved" data-pair="saved" hidden></div>
@@ -195,14 +233,16 @@
   <div class="content output">
     <div id="e-lines" class="card rti-lines"></div>
     <div class="group">
-      <div id="e-text-hi" class="card text" lang="hi"></div>
-      <button id="e-copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
-      <div id="e-copy-hi-msg" class="copy-msg" aria-live="polite"></div>
-    </div>
-    <div class="group">
+      <div data-pair="pasteEnglishLine"></div>
       <div id="e-text-en" class="card text" lang="en"></div>
       <button id="e-copy-en" type="button" class="btn primary" data-pair="copyEn"></button>
       <div id="e-copy-en-msg" class="copy-msg" aria-live="polite"></div>
+    </div>
+    <div class="group">
+      <div class="muted-line" data-pair="hindiPostLine"></div>
+      <div id="e-text-hi" class="card text" lang="hi"></div>
+      <button id="e-copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
+      <div id="e-copy-hi-msg" class="copy-msg" aria-live="polite"></div>
     </div>
     <button id="e-delete" type="button" class="btn secondary"></button>
     <button id="e-back" type="button" class="btn secondary" data-pair="back"></button>

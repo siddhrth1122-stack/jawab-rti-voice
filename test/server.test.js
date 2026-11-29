@@ -15,7 +15,7 @@ test('AC-1: GET / returns 200 and the Jawab main screen with the hold-to-speak b
     assert.match(res.headers.get('content-type'), /^text\/html/);
     const html = await res.text();
     assert.match(html, /<h1>Jawab<\/h1>/);
-    assert.match(html, /<button id="hold"[^>]*aria-label="दबाकर रखें और बोलें \/ Hold and speak"/);
+    assert.match(html, /<button id="hold"[^>]*aria-label="दबाइए और बोलिए \/ Tap and speak"/); // D-43 label
   } finally {
     await app.close();
   }

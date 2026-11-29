@@ -243,3 +243,87 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 @media (max-width: 400px) {
   .content { padding-left: 16px; padding-right: 16px; }
 }
+
+/* 29 Nov (D-42 to D-48, D-50; design 3.4, 4.1, 4.6). */
+.col-main { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.choice { display: flex; flex-direction: column; gap: 8px; }
+.choice .btn-row { gap: 8px; }
+.choice .btn-row .btn { flex: 1 1 0; }
+.btn.secondary.selected { background: var(--primary); }
+.btn.secondary.selected .hi, .btn.secondary.selected .en { color: var(--on-color); }
+.btn .hi svg { vertical-align: -2px; margin-right: 4px; }
+.btn:disabled { cursor: default; }
+.btn.secondary:disabled { border-color: var(--disabled); }
+.btn.secondary:disabled .hi, .btn.secondary:disabled .en { color: var(--text-muted); }
+
+.type-box { display: flex; flex-direction: column; gap: 8px; }
+.type-box label .en { color: var(--text-muted); }
+.type-box textarea {
+  width: 100%;
+  min-height: 96px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-body);
+  padding: 12px;
+  resize: vertical;
+}
+.type-box textarea:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+.type-box textarea:disabled { background: var(--disabled); color: var(--text-muted); }
+
+/* D-50: English line first and larger, Hindi second and smaller. */
+.pair.en-first > .en { font-size: var(--fs-body); color: var(--text); }
+.pair.en-first > .hi { font-size: var(--fs-small); color: var(--text-muted); }
+.prompt .pair.en-first > .en { font-size: var(--fs-prompt); font-weight: 500; }
+.prompt .pair.en-first > .hi { font-size: var(--fs-small); font-weight: 400; }
+.message .pair.en-first > .en, .message .pair.en-first > .hi { color: var(--error); }
+.warning .pair.en-first > .en, .warning .pair.en-first > .hi { color: var(--warning); }
+
+.muted-line .hi, .muted-line .en { color: var(--text-muted); }
+
+/* A-3: in the setup state the disabled speak bar sits in the page. */
+.bottom-bar.inline { position: static; border-top: 0; padding: 0; background: transparent; }
+
+/* D-47 panel. */
+.panel { display: flex; flex-direction: column; gap: 8px; }
+.panel-title { display: none; }
+.panel-title .hi, .panel-toggle .hi { font-weight: 700; color: var(--info); }
+.panel-toggle {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  width: 100%; min-height: 56px; padding: 0; border: 0; background: transparent;
+  font: inherit; text-align: left; color: var(--info); cursor: pointer;
+}
+.panel-toggle .chevron { flex: none; transition: transform 0.2s; }
+.panel.open .panel-toggle .chevron { transform: rotate(180deg); }
+#panel-body { display: none; margin: 0; }
+.panel.open #panel-body { display: block; }
+#panel-body dt { border-top: 1px solid var(--border); padding-top: 8px; margin-top: 8px; }
+#panel-body dd { margin: 0; }
+#panel-body .value, #panel-body dd .hi { font-weight: 600; color: var(--text); }
+#panel-body ol { margin: 0; padding-left: 24px; }
+#panel-body .chip { display: inline-block; border-radius: 16px; padding: 0 12px; }
+#panel-body .chip.notgiven { background: var(--warning-fill); }
+#panel-body .chip.notgiven .hi, #panel-body .chip.notgiven .en { color: var(--warning); }
+#panel-body .chip.needed { background: var(--surface); border: 1px solid var(--border); }
+#panel-body .chip.needed .hi, #panel-body .chip.needed .en { color: var(--text-muted); font-weight: 400; }
+
+@media (min-width: 768px) {
+  #s1.two-col .content {
+    max-width: 1008px; /* 960 px of content plus 24 px padding each side */
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    column-gap: 24px;
+    align-items: start;
+    padding-bottom: 32px;
+  }
+  #s1.two-col .tracker { grid-column: 1 / -1; }
+  #s1.two-col .col-main { grid-column: 1; }
+  #s1.two-col #case-panel { grid-column: 2; grid-row: 2; }
+  #s1.two-col .notices { grid-column: 1 / -1; }
+  #s1.two-col .bottom-bar { position: static; border-top: 0; padding: 0; background: transparent; }
+  #case-panel .panel-title { display: block; }
+  #case-panel .panel-toggle { display: none; }
+  #case-panel #panel-body { display: block; }
+}

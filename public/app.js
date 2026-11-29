@@ -5,6 +5,7 @@
 import { S, FRAMES, trackerText } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
+  setHasNumber, dontHave, dontHaveButtons, casePanel,
 } from './engine/dialogue.js';
 import { buildOutput } from './engine/template.js';
 import {
@@ -12,6 +13,7 @@ import {
 } from './engine/extract.js';
 import {
   loadDetails, saveDetails, deleteDetails, listEntries, upsertEntry, deleteEntry, deleteAllEntries, todayKolkata, addDays, toDmy,
+  loadLang, saveLang,
 } from './engine/storage.js';
 import { rowById } from './engine/authorities.js';
 
@@ -23,7 +25,11 @@ const VOICE_WAIT_MS = 3000; // assumptions.md Q11
 const MIC_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture'];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
-const page = { config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceDecided: false, details: null };
+const page = {
+  config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceEn: null, voiceDecided: false, details: null,
+  lang: null, // D-42: 'hi' or 'en', remembered in this browser
+  panelOpen: false, // D-47: the panel's open state below 768 px, for this run
+};
 let session = newSession();
 let lastView = startView();
 let buttonState = 'ready';
@@ -41,7 +47,11 @@ const TICK_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="t
 
 // ---- rendering helpers ----
 
-function pairNodes(pair) {
+// D-50: with English chosen, prompts, messages and next-step lines show the English line first.
+const enFirst = () => page.lang === 'en';
+const speakLang = () => (page.lang === 'en' ? 'en' : 'hi');
+
+function pairNodes(pair, englishFirst = false) {
   const hi = document.createElement('p');
   hi.className = 'hi';
   hi.lang = 'hi';
@@ -50,19 +60,20 @@ function pairNodes(pair) {
   en.className = 'en';
   en.lang = 'en';
   en.textContent = pair.en;
-  return [hi, en];
+  return englishFirst ? [en, hi] : [hi, en];
 }
 
-function pairEl(pair, tag = 'div') {
+function pairEl(pair, tag = 'div', englishFirst = false) {
   const el = document.createElement(tag);
-  el.className = 'pair';
-  el.append(...pairNodes(pair));
+  el.className = englishFirst ? 'pair en-first' : 'pair';
+  el.append(...pairNodes(pair, englishFirst));
   return el;
 }
 
-function fillPair(el, pair) {
+function fillPair(el, pair, englishFirst = false) {
   el.classList.add('pair');
-  el.replaceChildren(...pairNodes(pair));
+  el.classList.toggle('en-first', englishFirst);
+  el.replaceChildren(...pairNodes(pair, englishFirst));
 }
 
 function showScreen(id) {
@@ -71,7 +82,65 @@ function showScreen(id) {
     if ($('hold-bar').parentElement !== $(id)) $(id).append($('hold-bar'));
     $('hold-bar').hidden = false;
   }
+  placeControls();
   window.scrollTo(0, 0);
+}
+
+// D-42/D-44: the speak button waits for the language (everywhere) and, on the main screen at step 1,
+// for the number answer.
+function setupMissing() {
+  if (!page.lang) return true;
+  return !inCapture() && session.phase === 'story' && !session.has_number;
+}
+
+// One speak bar and one type box, moved to where the screen needs them (design A-3, A-4, D-46).
+function placeControls() {
+  const bar = $('hold-bar');
+  const box = $('type-box');
+  if (!$('s4').hidden) {
+    bar.classList.remove('inline');
+    if (bar.parentElement !== $('s4')) $('s4').append(bar);
+    $('d-transcript').after(box);
+    return;
+  }
+  if ($('s1').hidden) return;
+  box.hidden = false;
+  if (session.phase === 'story') {
+    $('s1').querySelector('.next-step').after(box);
+    const inline = setupMissing();
+    bar.classList.toggle('inline', inline);
+    if (inline) box.after(bar);
+    else if (bar.parentElement !== $('s1')) $('s1').append(bar);
+  } else {
+    bar.classList.remove('inline');
+    $('hold-slot').append(bar);
+    $('hold-slot').after(box);
+  }
+}
+
+// Type box and choice buttons are locked while recording or "Working…" (design A-11); on the main
+// screen at step 1 the type box also waits for the number answer (D-44).
+function syncControls() {
+  const busy = buttonState === 'listening' || buttonState === 'working';
+  const field = $('type-field');
+  field.disabled = busy || (!inCapture() && session.phase === 'story' && !session.has_number);
+  $('type-send').disabled = field.disabled || !field.value.trim();
+  for (const id of ['lang-hi', 'lang-en', 'num-yes', 'num-no']) $(id).disabled = busy;
+}
+
+function renderChoice(id, pair, selected) {
+  const b = $(id);
+  b.setAttribute('aria-pressed', String(selected));
+  b.classList.toggle('selected', selected);
+  fillPair(b, pair);
+  if (selected) b.querySelector('.hi').insertAdjacentHTML('afterbegin', TICK_SVG);
+}
+
+function renderChoices() {
+  renderChoice('lang-hi', S.langHi, page.lang === 'hi');
+  renderChoice('lang-en', S.langEn, page.lang === 'en');
+  renderChoice('num-yes', S.numberYes, session.has_number === 'yes');
+  renderChoice('num-no', S.numberNo, session.has_number === 'no');
 }
 
 // D-36 frame: tracker, heading, explanation line and next-step line. Shown only, never spoken.
@@ -98,19 +167,27 @@ function renderFrame(screenId, step, kind) {
   if (blocked === 'mic') next = S.nextMic;
   else if (blocked === 'nostt') next = S.nextNoStt;
   else if (step === 6) next = S.nextOutputDone;
+  else if (screenId === 's1' && kind === 'main' && setupMissing()) next = S.nextSetup; // D-43
   // S1 step 1: the next-step line goes under the heading (N-2); elsewhere after the transcript.
   const slots = [...sec.querySelectorAll('.next-step')];
   const target = slots.length > 1 && !(kind === 'main' && step === 1) ? slots[1] : slots[0];
   for (const el of slots) el.hidden = el !== target;
-  fillPair(target, next);
-  if (screenId === 's1') $('strip').hidden = step !== 1; // N-1: step 1 states only
+  fillPair(target, next, enFirst());
+  if (screenId === 's1') {
+    $('strip').hidden = step !== 1; // N-1: step 1 states only
+    $('lang-group').hidden = kind !== 'main'; // D-42, D-44: the step 1 screen only
+    $('number-group').hidden = kind !== 'main';
+  }
 }
 
 const LABELS = {
   ready: S.holdReady, listening: S.holdListening, working: S.holdWorking, speaking: S.holdSpeaking, disabled: S.holdReady,
 };
 
-function setButton(state) {
+function setButton(requested) {
+  let state = requested;
+  if (blocked && state !== 'working') state = 'disabled'; // typing still works (D-46)
+  else if ((state === 'ready' || state === 'speaking') && setupMissing()) state = 'disabled';
   buttonState = state;
   const b = $('hold');
   b.dataset.state = state;
@@ -119,6 +196,7 @@ function setButton(state) {
   fillPair($('hold-label'), label);
   $('hold-label').classList.toggle('muted', state === 'disabled');
   b.setAttribute('aria-label', `${label.hi} / ${label.en}`);
+  syncControls();
 }
 
 function showTranscript() {
@@ -130,7 +208,7 @@ function showTranscript() {
 function renderMain(view) {
   lastView = view;
   showScreen('s1');
-  $('message-card').hidden = true;
+  $('message-card').hidden = !blocked; // a typed answer moves the flow on under the card (D-46)
   $('prompt-area').hidden = false;
   const only = view.promptPairs.length === 1 ? view.promptPairs[0] : null;
   $('prompt-area').classList.toggle('explain', only === S.opening); // the D-27 line is S1's explanation line
@@ -138,20 +216,82 @@ function renderMain(view) {
   if (cardKind) {
     const card = document.createElement('div');
     card.className = `card ${cardKind}`;
-    card.append(pairEl(only));
-    $('prompt-area').replaceChildren(card);
+    card.append(pairEl(only, 'div', enFirst()));
+    // design A-6: after a nudge in a round, its question is shown again (not spoken)
+    $('prompt-area').replaceChildren(card, ...(view.repeatPairs || []).map((p) => pairEl(p, 'div', enFirst())));
   } else {
-    $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p)));
+    $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p, 'div', enFirst() && p !== S.opening)));
   }
   showTranscript();
-  $('questions-header').hidden = !view.draftHi;
-  $('draft').hidden = !view.draftHi;
-  $('draft').textContent = view.draftHi || '';
+  const draft = page.lang === 'en' ? view.draftEn : view.draftHi; // D-50: the draft in the chosen language
+  $('questions-header').hidden = !draft;
+  $('draft').hidden = !draft;
+  $('draft').lang = page.lang === 'en' ? 'en' : 'hi';
+  $('draft').textContent = draft || '';
   $('edit-note').hidden = !view.editNote;
+  renderDontHave();
   $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
   const n = String(listEntries().length); // D-39: n is read from storage each time it is shown
   fillPair($('my-rtis'), { hi: S.myRtisButton.hi.replace('{n}', n), en: S.myRtisButton.en.replace('{n}', n) });
+  renderChoices();
   renderFrame('s1', trackerStep(session.phase), S1_KIND[session.phase]);
+  renderPanel();
+  placeControls();
+}
+
+// D-45: "don't have" buttons under the current follow-up prompt.
+function renderDontHave() {
+  const buttons = dontHaveButtons(session);
+  $('dont-have').hidden = !buttons.length;
+  $('dont-have').replaceChildren(...buttons.map(({ fact, pair }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn secondary compact';
+    fillPair(b, pair);
+    b.addEventListener('click', () => onDontHave(fact));
+    return b;
+  }));
+}
+
+// A tap acts as D-7l for that fact; nothing is spoken. When the round is settled the app moves on.
+function onDontHave(fact) {
+  if (holding || buttonState === 'working') return;
+  const r = dontHave(session, fact, { details: page.details, lang: speakLang() });
+  session = r.session;
+  if (r.view) present(r.view);
+  else renderMain(lastView);
+}
+
+// D-47 "Your case so far": follow-up and read-back only. Not spoken, not stored.
+function renderPanel() {
+  const show = !$('s1').hidden && (session.phase === 'followup' || session.phase === 'readback');
+  $('case-panel').hidden = !show;
+  $('s1').classList.toggle('two-col', show);
+  if (!show) return;
+  $('panel-toggle').setAttribute('aria-expanded', String(page.panelOpen));
+  $('case-panel').classList.toggle('open', page.panelOpen);
+  $('panel-body').replaceChildren(...casePanel(session).flatMap(({ label, value }) => {
+    const dt = document.createElement('dt');
+    dt.className = 'pair';
+    dt.append(...pairNodes(label));
+    const dd = document.createElement('dd');
+    if (value.list) {
+      const ol = document.createElement('ol');
+      ol.append(...value.list.map((a) => {
+        const li = document.createElement('li');
+        li.textContent = a;
+        return li;
+      }));
+      dd.append(ol);
+    } else if (value.text !== undefined) {
+      dd.className = 'value';
+      dd.textContent = value.text;
+    } else {
+      dd.className = value.chip ? `pair chip ${value.chip}` : 'pair value';
+      dd.append(...pairNodes(value.pair));
+    }
+    return [dt, dd];
+  }));
 }
 
 // Blocking states M-MIC, M-I and M-WE (design §4.5).
@@ -164,13 +304,13 @@ function showBlocked(kind) {
     const line = document.createElement('p');
     line.className = 'plain';
     line.textContent = S.noSttKeyLine;
-    text.append(line, pairEl(S.noStt));
+    text.append(line, pairEl(S.noStt, 'div', enFirst()));
   } else {
-    text.append(pairEl(kind === 'mic' ? S.micDenied : S.sttNoFallback));
+    text.append(pairEl(kind === 'mic' ? S.micDenied : S.sttNoFallback, 'div', enFirst()));
   }
   $('try-again').hidden = kind === 'nostt';
   $('message-card').hidden = false;
-  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note']) $(id).hidden = true;
+  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have']) $(id).hidden = true;
   setButton('disabled');
   renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
@@ -183,18 +323,30 @@ function unblock() {
 
 // ---- speech output (D-7c, D-33, AC-13, AC-33) ----
 
-function pickVoice() {
-  const hi = speechSynthesis.getVoices().filter((v) => (v.lang || '').toLowerCase().startsWith('hi'));
+function pickVoice(lang = 'hi') {
+  const voices = speechSynthesis.getVoices();
+  const tag = (v) => (v.lang || '').toLowerCase().replace('_', '-');
+  if (lang === 'en') { // D-50: the first en-IN voice, else any en voice
+    return voices.find((v) => tag(v) === 'en-in') || voices.find((v) => tag(v).startsWith('en')) || null;
+  }
+  const hi = voices.filter((v) => tag(v).startsWith('hi'));
   return hi.find((v) => v.localService) || hi[0] || null;
+}
+
+// D-7c notice: only for Hindi (or no choice yet) with no hi voice (design O-1).
+function updateVoiceNotice() {
+  if (!page.voiceDecided) return;
+  document.querySelectorAll('.voice-notice').forEach((el) => { el.hidden = page.lang === 'en' || Boolean(page.voice); });
 }
 
 function decideVoice(force) {
   if (page.voiceDecided) return;
   const hasSynth = 'speechSynthesis' in window;
   if (hasSynth && !force && speechSynthesis.getVoices().length === 0) return;
-  page.voice = hasSynth ? pickVoice() : null;
+  page.voice = hasSynth ? pickVoice('hi') : null;
+  page.voiceEn = hasSynth ? pickVoice('en') : null;
   page.voiceDecided = true;
-  document.querySelectorAll('.voice-notice').forEach((el) => { el.hidden = Boolean(page.voice); });
+  updateVoiceNotice();
 }
 
 function cancelSpeech() {
@@ -202,28 +354,30 @@ function cancelSpeech() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-function speakOne(line) {
+function speakOne(line, voice) {
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(line);
-    u.voice = page.voice;
-    u.lang = page.voice.lang;
+    u.voice = voice;
+    u.lang = voice.lang;
     u.onend = resolve;
     u.onerror = resolve;
     speechSynthesis.speak(u);
   });
 }
 
-// Never speaks Hindi with a non-Hindi voice: with no hi voice nothing is spoken.
+// Never speaks Hindi with a non-Hindi voice: with no hi voice nothing is spoken. With English chosen
+// the lines are English and use the English voice (D-50); with no en voice nothing is spoken.
 async function speak(lines, useButton) {
   cancelSpeech();
-  if (!page.voice || !lines.length) {
+  const voice = page.lang === 'en' ? page.voiceEn : page.voice;
+  if (!voice || !lines.length) {
     if (useButton) setButton('ready');
     return;
   }
   const token = speakToken;
   if (useButton) setButton('speaking');
   for (const line of lines) {
-    await speakOne(line);
+    await speakOne(line, voice);
     if (token !== speakToken) return;
   }
   if (useButton) setButton('ready');
@@ -255,7 +409,7 @@ async function callLlm(task, transcript, context) {
 
 function chromeRecorder() {
   const rec = new SR();
-  rec.lang = 'hi-IN';
+  rec.lang = page.lang === 'en' ? 'en-IN' : 'hi-IN'; // D-42
   rec.continuous = true;
   rec.interimResults = true;
   const finals = [];
@@ -279,7 +433,8 @@ function chromeRecorder() {
     }
   };
   rec.onend = () => {
-    if (!stopping && !fatal) { // Chrome ended on its own while the button is held: keep listening
+    if (!stopping && !fatal) { // Chrome ended on its own before the second tap: keep listening (AC-83)
+      if (interim) { finals.push(interim); interim = ''; } // keep what was heard so far
       try { rec.start(); return; } catch { /* fall through */ }
     }
     resolveEnded();
@@ -391,10 +546,15 @@ async function ensureMic() {
   }
 }
 
-async function onPress(e) {
-  if (e.pointerType === 'mouse' && e.button !== 0) return;
+// D-43: the first tap starts recording, the second tap stops it.
+function onTap(e) {
   e.preventDefault();
-  if (blocked || holding || buttonState === 'working' || buttonState === 'disabled') return;
+  if (holding) onRelease();
+  else onPress();
+}
+
+async function onPress() {
+  if (blocked || holding || buttonState === 'working' || buttonState === 'disabled' || setupMissing()) return;
   if (buttonState === 'speaking') cancelSpeech(); // D-20(b)
   holding = true;
   const mic = await ensureMic();
@@ -406,7 +566,7 @@ async function onPress(e) {
     } else setButton('ready');
     return;
   }
-  if (!holding) return; // released while permission was being checked
+  if (!holding) return; // tapped again while permission was being checked
   if (inCapture()) {
     dc.transcript = '';
     showDetailsTranscript();
@@ -442,21 +602,43 @@ async function onRelease() {
   if (result.kind === 'stt_failed') { // D-7k, D-23
     if (SR) {
       page.stt = 'chrome';
-      present(sttFailedView(session, page.details));
+      present(sttFailedView(session, page.details, speakLang()));
     } else {
       showBlocked('wispr');
     }
     return;
   }
-  session = { ...session, latest_transcript: result.text };
+  await handleText(result.text, result.lang);
+}
+
+// A transcript or typed text of a step on S1 (D-46: typed text is handled exactly like a transcript).
+async function handleText(text, detectedLanguage) {
+  session = { ...session, latest_transcript: text };
   showTranscript();
-  const r = await handleTranscript(session, result.text, {
-    detectedLanguage: result.lang,
+  const r = await handleTranscript(session, text, {
+    detectedLanguage,
     llm: page.config.llm ? callLlm : null,
     details: page.details,
+    lang: speakLang(),
   });
   session = r.session;
   present(r.view);
+}
+
+// D-46 Send. A details answer goes only to the D-38 cleaning, never to handleTranscript (AC-69).
+async function onTyped() {
+  const field = $('type-field');
+  const text = field.value.trim();
+  if (!text || field.disabled) return;
+  field.value = '';
+  cancelSpeech();
+  if (inCapture()) {
+    onDetailsTranscript(text, null);
+    return;
+  }
+  if (session.phase === 'readback') renderFrame('s1', 4, 'readback'); // D-36 step 4 until the reply is handled
+  setButton('working');
+  await handleText(text, null);
 }
 
 function present(view) {
@@ -478,7 +660,7 @@ function present(view) {
 function renderNoDraft(view) {
   showScreen('s2');
   renderFrame('s2', trackerStep(session.phase), 'nodraft');
-  $('nodraft-message').replaceChildren(pairEl(view.message));
+  $('nodraft-message').replaceChildren(pairEl(view.message, 'div', enFirst()));
   const list = $('case-list');
   list.hidden = !view.list;
   list.replaceChildren(...(view.list || []).map((r) => pairEl({ hi: r.label_hi, en: r.label_en }, 'li')));
@@ -518,6 +700,14 @@ function renderOutput(o) {
   $('text-hi').textContent = o.hi;
   $('text-en').textContent = o.en;
   for (const id of ['copy-hi-msg', 'copy-en-msg']) { $(id).textContent = ''; $(id).className = 'copy-msg'; }
+  $('chars-line').hidden = !o.charsLine; // D-48 check 6
+  $('chars-line').replaceChildren(...(o.charsLine ? [pairEl(o.charsLine)] : []));
+  $('left-out').hidden = !o.leftOut.length;
+  $('left-out').replaceChildren(...o.leftOut.map((m) => {
+    const card = pairEl(m);
+    card.classList.add('card', 'warning');
+    return card;
+  }));
   $('copy-hi').onclick = () => copyText(o.hi, 'copy-hi-msg');
   $('copy-en').onclick = () => copyText(o.en, 'copy-en-msg');
   $('ministry').textContent = o.ministry_department;
@@ -566,7 +756,8 @@ async function copyText(text, msgId) {
 function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
   cancelSpeech();
   savedOnS3 = false; // the details themselves are kept (D-40)
-  session = newSession();
+  session = newSession(); // also clears the D-44 answer and the D-47 panel
+  page.panelOpen = false;
   renderMain(startView());
   setButton('ready');
 }
@@ -613,21 +804,24 @@ function renderDetailsCapture(field, message = null) {
   $('d-review').hidden = true;
   $('d-saved').hidden = true;
   $('d-next').hidden = false;
-  fillPair($('d-next'), blocked === 'mic' ? S.nextMic : S.detailsNext);
-  $('d-prompt').replaceChildren(pairEl(FIELD_PROMPT[field]));
+  fillPair($('d-next'), blocked === 'mic' ? S.nextMic : S.detailsNext, enFirst());
+  $('d-prompt').replaceChildren(pairEl(FIELD_PROMPT[field], 'div', enFirst()));
   $('d-prompt').after($('d-transcript'));
   showDetailsTranscript();
   const shown = blocked ? (blocked === 'mic' ? S.micDenied : S.sttNoFallback) : message;
   $('d-message').hidden = !shown;
-  $('d-message-text').replaceChildren(...(shown ? [pairEl(shown)] : []));
+  $('d-message-text').replaceChildren(...(shown ? [pairEl(shown, 'div', enFirst())] : []));
   $('d-try-again').hidden = !blocked;
+  placeControls();
+  $('type-box').hidden = false;
   $('d-prompt').scrollIntoView({ block: 'start' });
   if (blocked) {
     cancelSpeech();
     setButton('disabled');
     return;
   }
-  speak(message ? [message.hi, FIELD_PROMPT[field].hi] : [FIELD_PROMPT[field].hi], true);
+  const L = speakLang();
+  speak(message ? [message[L], FIELD_PROMPT[field][L]] : [FIELD_PROMPT[field][L]], true);
 }
 
 function detailsBlocked(kind) { // D-7a, D-7k on S4: the same cards as S1
@@ -684,6 +878,7 @@ function renderDetailsReview() {
   dc.field = null;
   $('s4').classList.remove('capture');
   $('hold-bar').hidden = true;
+  $('type-box').hidden = true;
   $('d-capture').hidden = true;
   $('d-next').hidden = true; // N-4
   $('d-review').hidden = false;
@@ -868,8 +1063,40 @@ function leaveList() {
 
 // ---- start ----
 
+// D-42: a tap selects the language for every later recording; saved in this browser if possible.
+function chooseLang(lang) {
+  if (holding || buttonState === 'listening' || buttonState === 'working') return;
+  const wasMissing = setupMissing();
+  page.lang = lang;
+  saveLang(lang); // on failure it is used for this visit only, with no message
+  setupChanged(wasMissing);
+}
+
+// D-44: asked again on every run; never saved.
+function chooseNumber(answer) {
+  if (holding || buttonState === 'listening' || buttonState === 'working' || session.phase !== 'story') return;
+  const wasMissing = setupMissing();
+  session = setHasNumber(session, answer);
+  setupChanged(wasMissing);
+}
+
+function setupChanged(wasMissing) {
+  updateVoiceNotice();
+  if (blocked) {
+    renderChoices();
+    renderFrame('s1', frameState.s1.step, frameState.s1.kind);
+    placeControls();
+  } else {
+    renderMain(lastView);
+  }
+  setButton(buttonState === 'speaking' ? 'speaking' : 'ready');
+  // design A-3: when the second answer is given, the next-step line comes to the top
+  if (wasMissing && !setupMissing()) $('s1').querySelector('.next-step').scrollIntoView({ block: 'start' });
+}
+
 async function init() {
   page.details = loadDetails(); // a read failure counts as no details (architecture §17.3)
+  page.lang = loadLang(); // D-42: a read failure counts as no choice
   document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
   renderMain(startView());
   setButton('ready');
@@ -893,10 +1120,18 @@ async function init() {
   }
 
   const hold = $('hold');
-  hold.addEventListener('pointerdown', onPress);
+  hold.addEventListener('click', onTap);
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
-  window.addEventListener('pointerup', onRelease);
-  window.addEventListener('pointercancel', onRelease);
+  $('lang-hi').addEventListener('click', () => chooseLang('hi'));
+  $('lang-en').addEventListener('click', () => chooseLang('en'));
+  $('num-yes').addEventListener('click', () => chooseNumber('yes'));
+  $('num-no').addEventListener('click', () => chooseNumber('no'));
+  $('type-field').addEventListener('input', syncControls);
+  $('type-send').addEventListener('click', onTyped);
+  $('panel-toggle').addEventListener('click', () => {
+    page.panelOpen = !page.panelOpen;
+    renderPanel();
+  });
   $('try-again').addEventListener('click', async () => {
     if (blocked === 'wispr') { unblock(); return; }
     try {

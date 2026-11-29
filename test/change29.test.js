@@ -294,7 +294,8 @@ test('AC-88: type box wording; typed text is handled like a transcript', async (
   const app = await read('public/app.js');
   const typed = app.slice(app.indexOf('function onTyped'), app.indexOf('\n}\n', app.indexOf('function onTyped')));
   assert.ok(typed.includes('onDetailsTranscript('), 'typed details answers stay in the browser (AC-69)');
-  assert.ok(typed.indexOf('onDetailsTranscript(') < typed.indexOf('handleTranscript('));
+  assert.ok(typed.indexOf('onDetailsTranscript(') < typed.indexOf('handleText('));
+  assert.ok(!typed.includes('handleTranscript('));
 });
 
 // ---- D-47 panel ----
