@@ -234,8 +234,8 @@ test('AC-86: the "No" path', async () => {
   assert.equal(r.session.phase, 'readback');
   const out = buildOutput({ ...r.session, accepted: true });
   for (const t of [out.hi, out.en]) assert.ok(!t.includes('55555') && !t.includes('संख्या') && !t.includes('number:'));
-  assert.equal(out.summary[2].notGiven, true);
-  assert.deepEqual(out.summary[2].lines, ['नहीं बताया गया', 'Not given']);
+  assert.equal(out.summary[2].notGiven, false); // D-53 (29 Nov walkthrough)
+  assert.deepEqual(out.summary[2].lines, ['नहीं है', "Don't have one"]);
   const fix = await handleTranscript(r.session, 'number badlo, number hai 12345');
   assert.equal(fix.session.number, '12345');
   const fixed = buildOutput({ ...fix.session, accepted: true });
@@ -313,7 +313,7 @@ test('AC-92: "Your case so far" rows follow each answer', async () => {
   ]);
   assert.deepEqual(rows[0].value, { pair: { hi: 'हाँ', en: 'Yes' } });
   assert.deepEqual(rows[1].value, { text: PF_STORY });
-  assert.deepEqual(rows[2].value, { pair: { hi: 'पीएफ / ईपीएस पेंशन', en: 'PF / EPS pension' }, chip: null });
+  assert.deepEqual(rows[2].value, { pair: { hi: 'पीएफ / पेंशन (EPFO)', en: 'PF or pension (EPFO)' }, chip: null });
   assert.deepEqual(rows[3].value, { pair: { hi: 'अभी बाकी', en: 'Still needed' }, chip: 'needed' });
   assert.deepEqual(rows[5].value, { list: [] });
   const r = await handleTranscript(session, 'claim id 123456789 hai, tareekh pata nahi');
@@ -325,7 +325,7 @@ test('AC-92: "Your case so far" rows follow each answer', async () => {
   assert.deepEqual(generic[0].value, { pair: { hi: 'नहीं', en: 'No' } });
   assert.deepEqual(generic[2].value, { pair: { hi: 'अभी बाकी', en: 'Still needed' }, chip: 'needed' });
   assert.deepEqual(generic[3].label, { hi: 'आवेदन या क्लेम नंबर', en: 'application or claim number' });
-  assert.deepEqual(generic[3].value, { pair: { hi: 'नहीं बताया गया', en: 'Not given' }, chip: 'notgiven' });
+  assert.deepEqual(generic[3].value, { pair: { hi: 'नहीं है', en: "Don't have one" }, chip: null }); // D-53
   assert.deepEqual(newSession().answers, []);
 });
 
@@ -340,13 +340,13 @@ test('AC-96: with English chosen, prompts, messages and read-back are spoken in 
   assert.deepEqual(nudge.view.speak, [S.notHeard.en]);
   const rb = await handleTranscript(f.session, 'claim id 123456789 hai, 12 March 2026 ko', en);
   const spoken = rb.view.speak;
-  assert.ok(spoken[0].startsWith('I understood: your case is PF / EPS pension. This RTI will go to '));
+  assert.ok(spoken[0].startsWith('I understood: your case is PF or pension (EPFO). This RTI will go to '));
   assert.equal(spoken[1], 'Your claim ID is 123456789.');
   assert.equal(spoken[2], 'You applied on 12 March 2026.');
   assert.ok(spoken.includes('The RTI will ask these questions.'));
   assert.ok(spoken.includes(`Question 1: ${QUESTIONS.en[1]}`));
   assert.ok(spoken.includes(`Question 4: ${QUESTIONS.en[4]}`));
-  assert.equal(spoken.at(-1), S.readbackClose.en);
+  assert.equal(spoken.at(-1), S.readbackCloseEn.en); // D-54
   assert.ok(spoken.every((l) => !/[ऀ-ॿ]/.test(l)));
   assert.ok(rb.view.draftEn.startsWith('To,'));
   const nd = await run(['mera ration card nahi bana'], yes, en);
@@ -372,14 +372,14 @@ test('AC-93: eight case buttons on "which department", three on the pension prom
   const dept = (await run(['mera kaam bahut dino se atka hai koi jawab nahi'], yes())).session;
   assert.deepEqual(caseButtons(dept).map((b) => b.id), CASE_IDS);
   const pension = (await run(['meri pension teen mahine se nahi aayi'], yes())).session;
-  assert.deepEqual(labels(pension), ['पीएफ / ईपीएस पेंशन / PF / EPS pension', 'केंद्र सरकार की पेंशन / Central government pension',
+  assert.deepEqual(labels(pension), ['पीएफ / पेंशन (EPFO) / PF or pension (EPFO)', 'केंद्र सरकार की पेंशन / Central government pension',
     'एनपीएस (राष्ट्रीय पेंशन प्रणाली) / NPS (National Pension System)']);
   const two = (await run(['mera passport aur PF dono atke hain'], yes())).session;
   assert.deepEqual(caseButtons(two).map((b) => b.id), ['pf', 'passport']);
   assert.deepEqual(caseButtons((await run([PF_STORY], yes())).session), []); // the case is known
 });
 
-test('AC-93: tapping "पीएफ / ईपीएस पेंशन / PF / EPS pension" gives the same next prompt as saying "PF"', async () => {
+test('AC-93: tapping "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" gives the same next prompt as saying "PF"', async () => {
   const pension = (await run(['meri pension teen mahine se nahi aayi'], yes())).session;
   const said = await handleTranscript(pension, 'PF');
   const tapped = pickCase(pension, 'pf');
@@ -387,7 +387,7 @@ test('AC-93: tapping "पीएफ / ईपीएस पेंशन / PF / EPS 
   assert.deepEqual(tapped.view.speak, said.view.speak);
   assert.equal(tapped.session.case_id, 'pf');
   assert.equal(tapped.session.rounds_used, said.session.rounds_used);
-  assert.deepEqual(tapped.session.answers, ['पीएफ / ईपीएस पेंशन / PF / EPS pension']);
+  assert.deepEqual(tapped.session.answers, ['पीएफ / पेंशन (EPFO) / PF or pension (EPFO)']);
   assert.equal(pickCase(pension, 'passport').view, null); // not offered in this round
 });
 

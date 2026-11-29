@@ -2,7 +2,7 @@
 
 import { rowById } from './authorities.js';
 import {
-  S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
+  S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
   leftOutMessage, changeCharsLine,
 } from './strings.js';
 import { toLatinDigits } from './extract.js';
@@ -134,13 +134,14 @@ export function readbackScript(session, lang = 'hi') {
   if (d) facts.push({ hi: `आपने ${d.hi} ${d.postHi} आवेदन किया था।`, en: `You applied ${d.prepEn} ${d.en}.` });
   const qs = remainingQuestions(session);
   const lead = lang === 'en' ? 'Question' : 'सवाल';
+  const close = lang === 'en' ? S.readbackCloseEn : S.readbackClose; // D-54
   const spoken = [
     ...facts.map((p) => p[lang]),
     S.questionsHeader[lang],
     ...qs.map((q, i) => `${lead} ${i + 1}: ${QUESTIONS[lang][q]}`),
-    S.readbackClose[lang],
+    close[lang],
   ];
-  return { pairs: [...facts, S.readbackClose], spoken };
+  return { pairs: [...facts, close], spoken };
 }
 
 // Everything the output screen shows (spec §3.1 step 5).
@@ -149,8 +150,10 @@ export function buildOutput(session, details = null) {
   const draft = renderDraft(session, details);
   const check = readyCheck(session, details);
   const notGiven = [];
-  if (!session.number) notGiven.push({ hi: row.number_label_hi, en: row.number_label_en });
+  const noNumber = !session.number && session.has_number === 'no'; // D-53: never "Not given" after "No"
+  if (!session.number && !noNumber) notGiven.push({ hi: row.number_label_hi, en: row.number_label_en });
   if (!session.date) notGiven.push(DATE_FACT);
+  else if (session.date.month && session.date.year === null) notGiven.push(YEAR_FACT); // D-56
   const d = formatDate(session.date);
   const notGivenRow = (label) => ({ label, lines: [S.notGivenShort.hi, S.notGivenShort.en], notGiven: true });
   const summary = [ // D-37, the same values as in the texts
@@ -158,7 +161,9 @@ export function buildOutput(session, details = null) {
     { label: S.summaryGoesTo, lines: [row.public_authority, row.ministry_department], notGiven: false },
     session.number
       ? { label: { hi: row.number_label_hi, en: row.number_label_en }, lines: [session.number], notGiven: false }
-      : notGivenRow({ hi: row.number_label_hi, en: row.number_label_en }),
+      : noNumber
+        ? { label: { hi: row.number_label_hi, en: row.number_label_en }, lines: [S.dontHaveOne.hi, S.dontHaveOne.en], notGiven: false }
+        : notGivenRow({ hi: row.number_label_hi, en: row.number_label_en }),
     d ? { label: S.summaryDate, lines: [d.hi, d.en], notGiven: false } : notGivenRow(S.summaryDate),
     { label: S.summaryFee, lines: [S.summaryFeeValue.hi, S.summaryFeeValue.en], notGiven: false },
   ];

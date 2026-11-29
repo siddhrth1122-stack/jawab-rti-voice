@@ -238,6 +238,15 @@ export function extractDate(text, asked) {
   return qualified.length === 1 ? qualified[0] : null;
 }
 
+// D-56: a year answer, a 4-digit year from 2000 to the current year; null otherwise.
+export function yearAnswer(text, currentYear) {
+  for (const t of tokenize(text)) {
+    const m = toLatinDigits(t.raw).match(/^(\d{4})$/);
+    if (m && inRange(+m[1], 2000, currentYear)) return +m[1];
+  }
+  return null;
+}
+
 // ---- numbers (assumptions.md Q3) ----
 
 const NUMBER_TOKEN_RE = /^[A-Za-z0-9०-९]+(?:[\/\-][A-Za-z0-9०-९]+)*$/;
@@ -389,4 +398,16 @@ export function cleanMobile(text) {
   if (d.length === 10) return { value: d, reason: null };
   if (d.length === 11 && d.startsWith('0')) return { value: d.slice(1), reason: null };
   return bad;
+}
+
+// ---- D-51 speech output ----
+
+// One utterance per sentence, split after । . ? !
+export function splitSentences(text) {
+  return String(text || '').split(/(?<=[।.?!])\s+/u).map((x) => x.trim()).filter(Boolean);
+}
+
+// The longest an utterance may stay "Speaking" without its onend: characters x 90 ms + 3 s, max 25 s.
+export function speechWatchdogMs(text) {
+  return Math.min([...String(text || '')].length * 90 + 3000, 25000);
 }

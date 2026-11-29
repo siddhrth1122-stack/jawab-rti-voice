@@ -200,7 +200,33 @@ export const S = {
     hi: 'हिंदी टेक्स्ट सिर्फ़ डाक से भेजने या प्रिंट करने के लिए है। RTI Online हिंदी अक्षर नहीं लेता।',
     en: 'The Hindi text is for sending by post or printing only. RTI Online does not accept Hindi letters.',
   },
+  // 29 Nov walkthrough (D-53, D-54, D-56, D-58).
+  dontHaveOne: { hi: 'नहीं है', en: "Don't have one" },
+  readbackCloseEn: { // D-54, English chosen
+    hi: "अगर सब सही है, तो 'हाँ' बोलिए। कुछ बदलना है, तो बताइए।",
+    en: "If everything is right, say 'yes'. If something needs changing, tell me.",
+  },
+  readbackNextEn: { // D-54, English chosen
+    hi: "अब: सही हो तो बटन दबाकर 'हाँ' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'तारीख़ बदलो'।",
+    en: "Now: if it is right, tap the button and say 'yes', or type it. To change something, say or type it, for example 'change the date'.",
+  },
+  yearQuestion: { hi: 'आपने किस साल में आवेदन किया था?', en: 'Which year did you apply in?' },
+  dontHaveYear: { hi: 'मुझे साल याद नहीं', en: "I don't remember the year" },
+  statePortal: { // D-58: shown, not spoken
+    hi: 'राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) आवेदन करें, या उस विभाग के जन सूचना अधिकारी को डाक से RTI आवेदन भेजें, राज्य की तय फ़ीस के साथ।',
+    en: "For state matters, apply on your state's RTI portal if it has one, or post an RTI application to the Public Information Officer of that department with the fee set by your state.",
+  },
 };
+
+// D-54 read-back next-step line: the English-mode line, or the D-43 line with the date example after "No".
+export function readbackNext(lang, numberNo) {
+  if (lang === 'en') return S.readbackNextEn;
+  if (!numberNo) return FRAMES.readback.next;
+  return {
+    hi: FRAMES.readback.next.hi.replace("'नंबर बदलो'", "'तारीख़ बदलो'"),
+    en: FRAMES.readback.next.en.replace("'number badlo'", "'tareekh badlo'"),
+  };
+}
 
 // D-45 "don't have" button for the number; n is the D-17 {N} label pair.
 export function dontHaveNumber(n) {
@@ -356,6 +382,7 @@ export const CHECK_NAMES = {
 };
 
 export const DATE_FACT = { hi: 'आवेदन की तारीख़', en: 'date applied' };
+export const YEAR_FACT = { hi: 'आवेदन का साल', en: 'year applied' }; // D-56 (label not given in D-56)
 export const DEPARTMENT_FACT = { hi: 'विभाग', en: 'department' };
 
 export function notGivenLine(facts) {

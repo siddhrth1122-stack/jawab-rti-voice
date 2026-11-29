@@ -7,11 +7,12 @@ import {
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
-  groundNumber, groundDate,
+  groundNumber, groundDate, yearAnswer, isDontKnow,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
 } from './template.js';
+import { todayKolkata } from './storage.js';
 
 export const LLM_TIMEOUT_MS = 15000; // AC-40, D-7j
 export const MAX_ROUNDS = 3;
@@ -55,8 +56,16 @@ function missingFacts(s) {
   if (!s.case_id) m.push('case');
   if (!s.number && !s.not_given.includes('number')) m.push('number');
   if (!s.date && !s.not_given.includes('date')) m.push('date');
+  if (yearMissing(s)) m.push('year'); // D-56
   return m;
 }
+
+// D-56: a month was given without a year, and the year is not yet marked not remembered.
+function yearMissing(s) {
+  return Boolean(s.date && s.date.month && s.date.year === null && !s.not_given.includes('year'));
+}
+
+const noYear = (facts) => facts.filter((f) => f !== 'year'); // the LLM knows only case, number, date
 
 function withTimeout(promise, ms) {
   return new Promise((resolve, reject) => {
@@ -135,7 +144,14 @@ function noDraft(s, reason, lang = 'hi') {
   const message = reason === 'state' ? S.stateMatter : noMatchMessage(AUTHORITIES);
   return {
     session: s,
-    view: { screen: 'no_draft', reason, message, list: reason === 'unmatched' ? AUTHORITIES : null, speak: [message[lang]] },
+    view: {
+      screen: 'no_draft',
+      reason,
+      message,
+      note: reason === 'state' ? S.statePortal : null, // D-58: shown, not spoken
+      list: reason === 'unmatched' ? AUTHORITIES : null,
+      speak: [message[lang]],
+    },
   };
 }
 
@@ -185,8 +201,8 @@ async function handleFacts(s, t, opts) {
   const llmExt = normaliseExtract(await callLlm(opts.llm, 'extract', t, {
     case_id: s.case_id,
     candidate_case_ids: s.candidate_case_ids,
-    missing: missingFacts(s),
-    last_asked: asked,
+    missing: noYear(missingFacts(s)),
+    last_asked: noYear(asked),
   }, opts.llmTimeoutMs));
   const ext = llmExt || ruleExtract(t, { asked, pendingSpecial: s.pending_special, candidates: s.candidate_case_ids });
 
@@ -220,32 +236,41 @@ async function handleFacts(s, t, opts) {
   for (const f of ['number', 'date']) {
     if (ext.dont_know.includes(f) && asked.includes(f) && !s[f] && !s.not_given.includes(f)) s.not_given.push(f);
   }
+  if (asked.includes('year') && yearMissing(s)) { // D-56: only a year from 2000 to this year completes the date
+    const y = yearAnswer(t, Number(todayKolkata(opts.now).slice(0, 4)));
+    if (y) s.date = { ...s.date, year: y };
+    else if (isDontKnow(t)) s.not_given.push('year');
+  }
   return nextRound(s, opts, llmExt);
 }
 
 // After an answer or a D-45 tap: read-back, no draft, or the next round for the facts still missing.
 function nextRound(s, opts, llmExt) {
-  const missing = missingFacts(s);
+  let missing = missingFacts(s);
   if (!missing.length) return toReadback(s, opts.details, opts.lang);
   if (s.rounds_used >= MAX_ROUNDS) {
-    return missing.includes('case') ? noDraft(s, 'unmatched', opts.lang) : toReadback(s, opts.details, opts.lang);
+    if (missing.includes('case')) return noDraft(s, 'unmatched', opts.lang);
+    if (!missing.includes('year')) return toReadback(s, opts.details, opts.lang);
+    missing = ['year']; // D-56: the year is still asked once the rounds are used
   }
 
   s.rounds_used += 1;
   s.last_asked = missing;
   s.phase = 'followup';
   const pairs = [];
-  if (missing.includes('case') && s.pending_special) {
+  const facts = noYear(missing);
+  if (facts.includes('case') && s.pending_special) {
     pairs.push(s.pending_special === 'pension'
       ? S.pension
       : twoCasePrompt(rowById(s.candidate_case_ids[0]), rowById(s.candidate_case_ids[1])));
-    const rest = missing.filter((f) => f !== 'case');
+    const rest = facts.filter((f) => f !== 'case');
     if (rest.length) pairs.push(followupPrompt(rest, GENERIC_NUMBER_LABEL));
-  } else {
+  } else if (facts.length) {
     const row = rowById(s.case_id);
-    pairs.push(llmPromptFor(llmExt, missing)
-      || followupPrompt(missing, row ? { hi: row.number_label_hi, en: row.number_label_en } : null));
+    pairs.push(llmPromptFor(llmExt, facts)
+      || followupPrompt(facts, row ? { hi: row.number_label_hi, en: row.number_label_en } : null));
   }
+  if (missing.includes('year')) pairs.push(S.yearQuestion);
   pairs.push(S.pataNahiLine); // D-31: always added by the app
   s.last_prompt = pairs;
   return { session: s, view: mainView(s, pairs, pairs.map((p) => p[opts.lang])) };
@@ -253,7 +278,11 @@ function nextRound(s, opts, llmExt) {
 
 // ---- D-45 "don't have" buttons (P1: number and date) ----
 
-const resolved = (s, f) => (f === 'case' ? Boolean(s.case_id) : Boolean(s[f]) || s.not_given.includes(f));
+const resolved = (s, f) => {
+  if (f === 'case') return Boolean(s.case_id);
+  if (f === 'year') return !yearMissing(s);
+  return Boolean(s[f]) || s.not_given.includes(f);
+};
 
 function numberLabel(s) {
   const row = rowById(s.case_id);
@@ -268,6 +297,7 @@ export function dontHaveButtons(session) {
     out.push({ fact: 'number', pair: dontHaveNumber(numberLabel(session)) });
   }
   if (session.last_asked.includes('date') && !resolved(session, 'date')) out.push({ fact: 'date', pair: S.dontHaveDate });
+  if (session.last_asked.includes('year') && !resolved(session, 'year')) out.push({ fact: 'year', pair: S.dontHaveYear });
   return out;
 }
 
@@ -334,7 +364,10 @@ export function casePanel(session) {
     { label: S.panelHasNumber, value: { pair: s.has_number === 'no' ? S.panelNo : S.panelYes } },
     { label: S.panelStory, value: { text: s.story_transcript } },
     { label: S.summaryCase, value: row ? { pair: { hi: row.label_hi, en: row.label_en }, chip: null } : state('case') },
-    { label: numberLabel(s), value: s.number ? { text: s.number } : state('number') },
+    { // D-53: after "No", the number row is "Don't have one" in normal text
+      label: numberLabel(s),
+      value: s.number ? { text: s.number } : (s.has_number === 'no' ? { pair: S.dontHaveOne, chip: null } : state('number')),
+    },
     { label: S.summaryDate, value: d ? { pair: { hi: d.hi, en: d.en }, chip: null } : state('date') },
     { label: S.panelAnswers, value: { list: [...s.answers] } },
   ];
@@ -354,7 +387,7 @@ async function handleReadback(s, t, opts) {
     if (n) { s.number = n; s.not_given = s.not_given.filter((f) => f !== 'number'); result = 'ok'; }
   } else if (r.op === 'set_date') {
     const d = groundDate(r.date, t);
-    if (d) { s.date = d; s.not_given = s.not_given.filter((f) => f !== 'date'); result = 'ok'; }
+    if (d) { s.date = d; s.not_given = s.not_given.filter((f) => f !== 'date' && f !== 'year'); result = 'ok'; }
   } else if (r.op === 'set_case') {
     if (CASE_IDS.includes(r.case_id)) { s.case_id = r.case_id; result = 'ok'; }
   } else if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1) {
@@ -376,7 +409,9 @@ async function handleReadback(s, t, opts) {
 }
 
 export async function handleTranscript(session, transcript, options = {}) {
-  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, details: null, lang: 'hi', ...options };
+  const opts = {
+    llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, details: null, lang: 'hi', now: new Date(), ...options,
+  };
   const s = structuredClone(session);
   const t = String(transcript || '').trim();
   s.latest_transcript = t;

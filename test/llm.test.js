@@ -81,7 +81,7 @@ test('AC-39: LLM mode passes AC-12, AC-14, AC-15, AC-19, AC-20, AC-23 to AC-26 a
     assert.equal(out.ready, true);
     // AC-38: fixed D-7g prompt; draft covers only the chosen case.
     r = await run(['mera PF aur passport dono atke hain'], llm);
-    assert.equal(r.view.promptPairs[0].en, 'You described two cases: PF / EPS pension and Passport. One RTI covers one case. Which first?');
+    assert.equal(r.view.promptPairs[0].en, 'You described two cases: PF or pension (EPFO) and Passport. One RTI covers one case. Which first?');
     r = await run(['mera PF aur passport dono atke hain', 'pehle passport wala'], llm);
     assert.equal(r.session.case_id, 'passport');
 

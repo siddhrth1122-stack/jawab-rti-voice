@@ -77,7 +77,7 @@ test('AC-17: a story with only "pension" asks which pension, in one round', asyn
 test('AC-18: read-back speaks the authority, number, date and each question', async () => {
   const { view } = await run([PF_STORY, 'claim id 123456789 hai', '12 March 2026 ko']);
   const spoken = view.speak.join('\n');
-  assert.ok(spoken.includes('पीएफ / ईपीएस पेंशन'));
+  assert.ok(spoken.includes('पीएफ / पेंशन (EPFO)'));
   assert.ok(spoken.includes('Employees Provident Fund Organisation'));
   assert.ok(spoken.includes('आपका क्लेम आईडी 123456789 है।'));
   assert.ok(spoken.includes('आपने 12 मार्च 2026 को आवेदन किया था।'));
@@ -188,8 +188,8 @@ test('AC-37: letters outside Devanagari and Latin play D-7f and use no round', a
 
 test('AC-38: two cases get the D-7g prompt naming both; the draft covers only the chosen one', async () => {
   const { session, view } = await run(['mera PF aur passport dono atke hain']);
-  assert.equal(view.promptPairs[0].hi, 'आपने दो मामले बताए: पीएफ / ईपीएस पेंशन और पासपोर्ट। एक RTI में एक ही मामला होगा। पहले कौन सा?');
-  assert.equal(view.promptPairs[0].en, 'You described two cases: PF / EPS pension and Passport. One RTI covers one case. Which first?');
+  assert.equal(view.promptPairs[0].hi, 'आपने दो मामले बताए: पीएफ / पेंशन (EPFO) और पासपोर्ट। एक RTI में एक ही मामला होगा। पहले कौन सा?');
+  assert.equal(view.promptPairs[0].en, 'You described two cases: PF or pension (EPFO) and Passport. One RTI covers one case. Which first?');
   assert.equal(session.rounds_used, 1);
   let r = await handleTranscript(session, 'pehle passport wala');
   assert.equal(r.session.case_id, 'passport');

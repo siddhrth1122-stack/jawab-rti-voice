@@ -4,8 +4,8 @@
 export const AUTHORITIES = [
   {
     id: 'pf',
-    label_hi: 'पीएफ / ईपीएस पेंशन',
-    label_en: 'PF / EPS pension',
+    label_hi: 'पीएफ / पेंशन (EPFO)', // D-57
+    label_en: 'PF or pension (EPFO)',
     keywords: ['pf', 'epf', 'epfo', 'provident', 'eps', 'पीएफ', 'भविष्य निधि',
       'provident fund', 'ईपीएफ', 'ईपीएफओ', 'पी एफ', 'ईपीएस', 'प्रोविडेंट फंड'],
     ministry_department: 'Ministry of Labour & Employment',

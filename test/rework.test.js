@@ -120,7 +120,7 @@ test('AC-55: the summary card has five rows with the values used in the texts', 
     { hi: 'मामला', en: 'Case' }, { hi: 'कहाँ जाएगा', en: 'Goes to' }, { hi: 'क्लेम आईडी', en: 'claim ID' },
     { hi: 'आवेदन की तारीख़', en: 'Date applied' }, { hi: 'फ़ीस', en: 'Fee' },
   ]);
-  assert.deepEqual(out.summary[0].lines, ['पीएफ / ईपीएस पेंशन', 'PF / EPS pension']);
+  assert.deepEqual(out.summary[0].lines, ['पीएफ / पेंशन (EPFO)', 'PF or pension (EPFO)']);
   assert.deepEqual(out.summary[1].lines, [out.public_authority, out.ministry_department]);
   assert.deepEqual(out.summary[2].lines, ['123456789']);
   const d = formatDate(date);
