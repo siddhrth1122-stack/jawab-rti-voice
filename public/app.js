@@ -135,7 +135,7 @@ function placeControlsIn(bar, box) {
 function syncControls() {
   const busy = buttonState === 'listening' || buttonState === 'working';
   const field = $('type-field');
-  field.disabled = busy || (!inCapture() && session.phase === 'story' && !session.has_number);
+  field.disabled = busy || setupMissing(); // the same gate as the speak button (D-42, D-44)
   $('type-send').disabled = field.disabled || !field.value.trim();
   for (const id of ['lang-hi', 'lang-en', 'num-yes', 'num-no']) $(id).disabled = busy;
 }
@@ -357,7 +357,7 @@ function showBlocked(kind) {
   }
   $('try-again').hidden = kind === 'nostt';
   $('message-card').hidden = false;
-  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have']) $(id).hidden = true;
+  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have', 'case-buttons', 'accept']) $(id).hidden = true;
   setButton('disabled');
   renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
@@ -463,6 +463,7 @@ function chromeRecorder() {
   let interim = '';
   let fatal = false;
   let stopping = false;
+  let restartFailed = false;
   let resolveEnded;
   const ended = new Promise((r) => { resolveEnded = r; });
   rec.onresult = (e) => {
@@ -482,9 +483,10 @@ function chromeRecorder() {
   rec.onend = () => {
     if (!stopping && !fatal) { // Chrome ended on its own before the second tap: keep listening (AC-83)
       if (interim) { finals.push(interim); interim = ''; } // keep what was heard so far
-      try { rec.start(); return; } catch { /* fall through */ }
+      try { rec.start(); return; } catch { restartFailed = true; }
     }
     resolveEnded();
+    if (restartFailed) onRelease(); // back to ready with the D-7b message
   };
   rec.start();
   return {
@@ -493,6 +495,7 @@ function chromeRecorder() {
       try { rec.stop(); } catch { /* already stopped */ }
       await ended;
       if (fatal) return { kind: 'mic_denied' };
+      if (restartFailed) return { kind: 'text', text: '', lang: null }; // D-7b
       return { kind: 'text', text: [...finals, interim].join(' ').replace(/\s+/g, ' ').trim(), lang: null };
     },
   };
@@ -676,7 +679,7 @@ async function handleText(text, detectedLanguage) {
 async function onTyped() {
   const field = $('type-field');
   const text = field.value.trim();
-  if (!text || field.disabled) return;
+  if (!text || field.disabled || holding) return; // no second reply while a tap is in progress
   field.value = '';
   cancelSpeech();
   if (inCapture()) {

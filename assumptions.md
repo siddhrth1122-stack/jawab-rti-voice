@@ -461,7 +461,7 @@ None of these block the build. Each is decided above and recorded as an assumpti
 
 ## 29 Nov change: plan
 
-Plan approval was delegated to the main session (deadline 30 Nov). Scope: the P1 items only (D-41): AC-82 to AC-92, AC-94 and AC-96, and the changed AC-9, 10, 11, 23, 28, 29, 31, 62, 66, 69 and 80. P2 (AC-93 case and accept buttons, AC-95 keep-ready line) is not built, and none of its wording appears under `public/`.
+Plan approval was delegated to the main session (deadline 30 Nov). Scope: the P1 items only (D-41): AC-82 to AC-92, AC-94 and AC-96, and the changed AC-9, 10, 11, 23, 28, 29, 31, 62, 66, 69 and 80. P2 (AC-93 case and accept buttons, AC-95 keep-ready line) was built later, in 7b9a8ae.
 
 ### A. Assumptions
 
