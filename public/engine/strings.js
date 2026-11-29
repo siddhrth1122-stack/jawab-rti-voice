@@ -89,10 +89,10 @@ export const S = {
   },
   ministryLabel: { hi: 'मंत्रालय/विभाग', en: 'Ministry/Department' },
   authorityLabel: { hi: 'लोक प्राधिकरण', en: 'Public Authority' },
-  holdReady: { hi: 'दबाकर रखें और बोलें', en: 'Hold and speak' },
-  holdListening: { hi: 'बोलिए… छोड़ने पर रुकेगा', en: 'Listening… release to stop' },
+  holdReady: { hi: 'दबाइए और बोलिए', en: 'Tap and speak' }, // D-43
+  holdListening: { hi: 'बोलिए… रोकने के लिए फिर दबाइए', en: 'Listening… tap again to stop' },
   holdWorking: { hi: 'सोच रहा हूँ…', en: 'Working…' },
-  holdSpeaking: { hi: 'बोल रहा हूँ… दबाकर अपनी बात कहें', en: 'Speaking… hold to reply' },
+  holdSpeaking: { hi: 'बोल रहा हूँ… जवाब के लिए दबाइए', en: 'Speaking… tap to reply' },
   copyHi: { hi: 'हिंदी टेक्स्ट कॉपी करें', en: 'Copy Hindi text' },
   copyEn: { hi: 'अंग्रेज़ी टेक्स्ट कॉपी करें', en: 'Copy English text' },
   copied: { hi: 'कॉपी हो गया', en: 'Copied' },
@@ -101,15 +101,16 @@ export const S = {
   tryAgain: { hi: 'फिर कोशिश करें', en: 'Try again' },
   startAgain: { hi: 'फिर से शुरू करें', en: 'Start again' },
   // D-36 "how it works" strip (main screen only, not spoken).
-  strip1: { hi: 'बटन दबाकर रखें और अपनी समस्या बोलें।', en: 'Hold the button and tell your problem.' },
+  strip1: { hi: 'बटन दबाइए और अपनी समस्या बोलिए, या लिखिए।', en: 'Tap the button and tell your problem, or type it.' }, // D-43
   strip2: { hi: 'Jawab के सवालों के जवाब दें।', en: "Answer Jawab's questions." },
   strip3: { hi: 'RTI कॉपी करें और RTI Online पर फ़ाइल करें।', en: 'Copy the RTI and file it on RTI Online.' },
-  // D-36 next-step overrides and the step-6 line.
+  // D-36 next-step overrides (reissued in D-43), the D-43 setup line and the step-6 line.
   nextMic: {
-    hi: "अब: ब्राउज़र में माइक की अनुमति दें, फिर 'फिर कोशिश करें' दबाइए।",
-    en: "Now: allow the microphone in your browser, then press 'Try again'.",
+    hi: "अब: ब्राउज़र में माइक की अनुमति दें और 'फिर कोशिश करें' दबाइए, या नीचे लिखिए।",
+    en: "Now: allow the microphone in your browser and press 'Try again', or type below.",
   },
-  nextNoStt: { hi: 'अब: यह पेज Chrome में खोलें।', en: 'Now: open this page in Chrome.' },
+  nextNoStt: { hi: 'अब: यह पेज Chrome में खोलें, या नीचे लिखिए।', en: 'Now: open this page in Chrome, or type below.' },
+  nextSetup: { hi: 'अब: पहले ऊपर दिए विकल्प चुनिए।', en: 'Now: first choose the options above.' },
   nextOutputDone: {
     hi: 'हो गया। अगर 30 दिन में जवाब न आए, तो रिमाइंडर के अगले दिन से पहली अपील कर सकते हैं।',
     en: 'Done. If no reply comes in 30 days, you can file a first appeal from the day after the reminder.',
@@ -128,7 +129,11 @@ export const S = {
     hi: 'यह जानकारी आपके RTI के अंत में जुड़ेगी। यह सिर्फ़ इसी ब्राउज़र में सेव होगी। ब्राउज़र का डेटा साफ़ करने पर यह मिट जाएगी।',
     en: "These details are added at the end of your RTI. They are saved only in this browser. Clearing this browser's data deletes them.",
   },
-  detailsNext: { hi: "अब: बटन दबाकर रखें और बोलें, या 'छोड़ें' दबाइए।", en: "Now: hold the button and speak, or press 'Skip'." },
+  detailsNext: { hi: "अब: बटन दबाकर बोलिए या लिखिए, या 'छोड़ें' दबाइए।", en: "Now: tap the button and speak or type, or press 'Skip'." }, // D-43
+  detailsEnglishLine: { // D-48
+    hi: "RTI Online के लिए नाम और पता अंग्रेज़ी अक्षरों में दें: 'English' चुनकर बोलिए या अंग्रेज़ी में लिखिए।",
+    en: 'For RTI Online, give your name and address in English letters: choose English and speak, or type in English.',
+  },
   promptName: { hi: 'अपना पूरा नाम बोलिए।', en: 'Say your full name.' },
   promptAddress: { hi: 'अपना पूरा पता बोलिए, पिन कोड के साथ।', en: 'Say your full address, with PIN code.' },
   promptMobile: { hi: 'अपना 10 अंकों का मोबाइल नंबर बोलिए।', en: 'Say your 10-digit mobile number.' },
@@ -168,7 +173,52 @@ export const S = {
     hi: "पिछले RTI में लिखी जानकारी इससे नहीं मिटेगी; उन्हें 'मेरे RTI' में मिटाएँ।",
     en: 'Details already in past RTIs are not removed; delete those in My RTIs.',
   },
+  // 29 Nov (D-42, D-44, D-45, D-46, D-47, D-48).
+  langLabel: { hi: 'बोलने की भाषा', en: 'Speaking language' },
+  langHi: { hi: 'हिंदी', en: 'Hindi' },
+  langEn: { hi: 'English', en: 'English or Hinglish' },
+  numberQuestion: { hi: 'क्या आपके पास आवेदन या रेफ़रेंस नंबर है?', en: 'Do you have an application or reference number?' },
+  numberYes: { hi: 'हाँ, है', en: 'Yes' },
+  numberNo: { hi: 'नहीं है', en: 'No' },
+  dontHaveDate: { hi: 'मुझे तारीख़ याद नहीं', en: "I don't remember the date" },
+  typeLabel: { hi: 'या यहाँ लिखिए', en: 'Or type here' },
+  send: { hi: 'भेजें', en: 'Send' },
+  panelHeading: { hi: 'आपका मामला अब तक', en: 'Your case so far' },
+  panelHasNumber: { hi: 'नंबर है?', en: 'Have a number?' },
+  panelYes: { hi: 'हाँ', en: 'Yes' },
+  panelNo: { hi: 'नहीं', en: 'No' },
+  panelStory: { hi: 'आपकी बात', en: 'Your story' },
+  panelAnswers: { hi: 'आपके जवाब', en: 'Your answers' },
+  stillNeeded: { hi: 'अभी बाकी', en: 'Still needed' },
+  pasteEnglishLine: { hi: 'RTI Online पर यही अंग्रेज़ी टेक्स्ट पेस्ट करें।', en: 'Paste this English text on RTI Online.' },
+  hindiPostLine: {
+    hi: 'हिंदी टेक्स्ट सिर्फ़ डाक से भेजने या प्रिंट करने के लिए है। RTI Online हिंदी अक्षर नहीं लेता।',
+    en: 'The Hindi text is for sending by post or printing only. RTI Online does not accept Hindi letters.',
+  },
 };
+
+// D-45 "don't have" button for the number; n is the D-17 {N} label pair.
+export function dontHaveNumber(n) {
+  return { hi: `मेरे पास ${n.hi} नहीं है`, en: `I don't have the ${n.en}` };
+}
+
+// D-48 left-out message for a name or address field.
+export function leftOutMessage(field) {
+  const w = field === 'name' ? { hi: 'नाम', en: 'name' } : { hi: 'पता', en: 'address' };
+  return {
+    hi: `आपके ${w.hi} में ऐसे अक्षर हैं जो RTI Online नहीं लेता, इसलिए यह अंग्रेज़ी टेक्स्ट में नहीं जोड़ा गया। RTI Online के फ़ॉर्म में इसे अलग से भरें, या 'मेरी जानकारी' में इसे अंग्रेज़ी अक्षरों में लिखें।`,
+    en: `Your ${w.en} has characters RTI Online does not accept, so it was left out of the English text. Fill it in the RTI Online form, or type it in English letters in My details.`,
+  };
+}
+
+// D-48 line under a failed check 6.
+export function changeCharsLine(chars) {
+  const c = chars.join(' ');
+  return {
+    hi: `RTI Online पर पेस्ट करने के बाद ये अक्षर वहीं बदलें: ${c}`,
+    en: `After pasting on RTI Online, change these characters there: ${c}`,
+  };
+}
 
 // D-38 applicant block words, appended to both texts when details are saved.
 export const DETAILS_BLOCK = {
@@ -197,22 +247,25 @@ export const FRAMES = {
   main: {
     heading: { hi: 'अपनी अटकी अर्ज़ी के लिए RTI बनाइए', en: 'Make an RTI for your stuck application' },
     explain: null,
-    next: {
-      hi: 'अब: नीचे का बटन दबाकर रखें और बोलें। बात पूरी होने पर छोड़ दें।',
-      en: 'Now: press and hold the button below and speak. Release it when you finish.',
+    next: { // D-43, once the D-42 and D-44 options are chosen
+      hi: 'अब: बटन दबाइए और अपनी बात बोलिए, फिर रोकने के लिए दोबारा दबाइए। या नीचे लिखिए।',
+      en: 'Now: tap the button and tell your story, then tap again to stop. Or type it below.',
     },
   },
   followup: {
     heading: { hi: 'कुछ और जानकारी चाहिए', en: 'A few more details needed' },
     explain: { hi: 'RTI पूरा करने के लिए Jawab को ये बातें चाहिए।', en: 'Jawab needs these facts to complete the RTI.' },
-    next: { hi: 'अब: बटन दबाकर रखें और जवाब बोलें।', en: 'Now: press and hold the button and say your answer.' },
+    next: { // D-43
+      hi: "अब: बटन दबाकर जवाब बोलिए या लिखिए। जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए।",
+      en: "Now: tap the button and say your answer, or type it. For anything you don't have, tap its 'don't have' button.",
+    },
   },
   readback: {
     heading: { hi: 'अपना RTI जाँचिए', en: 'Check your RTI' },
     explain: { hi: 'Jawab ने आपकी बात से यह ड्राफ़्ट बनाया है।', en: 'Jawab made this draft from what you said.' },
-    next: {
-      hi: "अब: सही हो तो बटन दबाकर 'ठीक है' बोलें। कुछ बदलना हो तो बटन दबाकर बताइए, जैसे 'नंबर बदलो'।",
-      en: "Now: if it is right, hold the button and say 'theek hai'. To change something, hold the button and say it, for example 'number badlo'.",
+    next: { // D-43
+      hi: "अब: सही हो तो बटन दबाकर 'ठीक है' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'नंबर बदलो'।",
+      en: "Now: if it is right, tap the button and say 'theek hai', or type it. To change something, say or type it, for example 'number badlo'.",
     },
   },
   output: {
@@ -287,13 +340,14 @@ export function noMatchMessage(rows) {
   };
 }
 
-// D-6 check display names, numbered 1 to 5.
+// D-6 check display names, numbered 1 to 6.
 export const CHECK_NAMES = {
   1: { hi: 'एक मामला चुना गया', en: 'One case selected' },
   2: { hi: 'आपने ड्राफ़्ट स्वीकार किया', en: 'You accepted the draft' },
   3: { hi: 'टेक्स्ट में कोई खाली जगह नहीं', en: 'No blanks left in the text' },
   4: { hi: '3000 अक्षरों के भीतर', en: 'Within 3000 characters' },
   5: { hi: 'कम से कम एक सवाल', en: 'At least one question' },
+  6: { hi: 'RTI Online के अक्षर', en: 'RTI Online characters' }, // D-48
 };
 
 export const DATE_FACT = { hi: 'आवेदन की तारीख़', en: 'date applied' };
@@ -306,17 +360,18 @@ export function notGivenLine(facts) {
   };
 }
 
-// AC-28 filing steps (D-17).
+// AC-28 filing steps (D-48).
 export function filingSteps(row) {
   return [
     { hi: 'rtionline.gov.in खोलें और "Submit Request" चुनें।', en: 'Open rtionline.gov.in and choose "Submit Request".' },
     { hi: 'दिशानिर्देश पढ़ें, सहमति का बॉक्स टिक करें और आगे बढ़ें।', en: 'Read the guidelines, tick the box to accept them, and continue.' },
+    { hi: 'अपना ईमेल आईडी (ज़रूरी), मोबाइल नंबर और स्क्रीन पर दिखा सुरक्षा कोड भरें, फिर ईमेल पर आया OTP डालें।', en: 'Enter your email ID (required), mobile number and the security code shown, then enter the OTP sent to your email.' },
     {
       hi: `मंत्रालय/विभाग "${row.ministry_department}" चुनें, फिर लोक प्राधिकरण "${row.public_authority}" चुनें।`,
       en: `Choose the Ministry/Department "${row.ministry_department}", then the Public Authority "${row.public_authority}".`,
     },
-    { hi: 'अपना नाम, पता, ईमेल आईडी और मोबाइल नंबर भरें।', en: 'Enter your personal details: name, address, email ID and mobile number.' },
-    { hi: 'कॉपी किया हुआ RTI टेक्स्ट अनुरोध के टेक्स्ट बॉक्स में पेस्ट करें।', en: 'Paste the copied RTI text into the request text box.' },
+    { hi: 'अपना नाम, पता, पिन कोड, नागरिकता और BPL हाँ/नहीं भरें।', en: 'Enter your name, address, PIN code, citizenship and whether you are BPL.' },
+    { hi: 'कॉपी किया हुआ अंग्रेज़ी RTI टेक्स्ट अनुरोध के टेक्स्ट बॉक्स में पेस्ट करें। हिंदी टेक्स्ट वहाँ पेस्ट न करें।', en: 'Paste the copied English RTI text into the request text box. Do not paste the Hindi text there.' },
     { hi: '₹10 नेट बैंकिंग, कार्ड या UPI से भरें, या BPL टिक करें और अपना BPL कार्ड या प्रमाणपत्र अपलोड करें।', en: 'Pay Rs 10 by net banking, card or UPI, or tick BPL and upload your BPL card or certificate.' },
     { hi: 'सबमिट करें और दिखाया गया पंजीकरण नंबर (registration number) लिख लें। पुष्टि ईमेल और SMS से भी आती है।', en: 'Submit, and note the registration number shown. Confirmation also comes by email and SMS.' },
   ];
@@ -327,7 +382,7 @@ export const QUESTIONS = {
   en: {
     1: 'The current status of my above application, and the date-wise progress made on it from the date of receipt to the date of your reply, including the movement of the file.',
     2: 'The names and designations of the officers who handled my application at each stage.',
-    3: "The time limit prescribed for this service under your citizen's charter or the applicable rules, with a copy of the relevant page.",
+    3: 'The time limit prescribed for this service under your Citizens Charter or the applicable rules, with a copy of the relevant page.', // D-48
     4: 'The action taken, if any, on the delay in deciding my application beyond that time limit, and the name and designation of the officer responsible for deciding it.',
   },
   hi: {

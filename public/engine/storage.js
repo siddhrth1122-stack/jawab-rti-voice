@@ -136,3 +136,28 @@ export function toDmy(ymd) {
   const [y, m, d] = ymd.split('-');
   return `${d}-${m}-${y}`;
 }
+
+// ---- D-42 speaking language: key jawab.lang, the plain string "hi" or "en" (§17.1) ----
+
+const LANG_KEY = 'jawab.lang';
+
+// "hi", "en", or null when nothing (or anything else) is stored or the read fails.
+export function loadLang(store) {
+  try {
+    const v = resolve(store).getItem(LANG_KEY);
+    return v === 'hi' || v === 'en' ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+// true when written. On failure the choice is used for this visit only, with no message (D-42).
+export function saveLang(lang, store) {
+  try {
+    if (lang !== 'hi' && lang !== 'en') return false;
+    resolve(store).setItem(LANG_KEY, lang);
+    return true;
+  } catch {
+    return false;
+  }
+}

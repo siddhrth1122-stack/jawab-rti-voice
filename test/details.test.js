@@ -119,7 +119,8 @@ test('AC-66: both texts end with the D-38 block; skipped lines are absent; check
   assert.equal(out.hi, `${plain.hi}\n\n${BLOCK_HI}`);
   assert.ok(plain.en.endsWith('under Section 6(3) of the Act.'));
   const partial = buildOutput(s, { name: 'रमेश कुमार', address: null, phone: '9876543210' });
-  assert.ok(partial.en.endsWith('\n\nYours faithfully,\nApplicant:\nName: रमेश कुमार\nMobile: 9876543210'));
+  // Changed 29 Nov (D-48, AC-89): a Devanagari name is left out of the English block only.
+  assert.ok(partial.en.endsWith('\n\nYours faithfully,\nApplicant:\nMobile: 9876543210'));
   assert.ok(partial.hi.endsWith('\n\nभवदीय,\nआवेदक:\nनाम: रमेश कुमार\nमोबाइल: 9876543210'));
   assert.ok(!/Address:|पता:/.test(partial.en + partial.hi));
   const long = buildOutput(s, { name: null, address: 'Gali '.repeat(600), phone: null });

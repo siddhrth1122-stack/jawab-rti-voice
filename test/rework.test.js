@@ -83,15 +83,17 @@ test('AC-53: every D-36 heading, explanation and next-step line, and both overri
   const strings = await read('public/engine/strings.js');
   const lines = [
     'अपनी अटकी अर्ज़ी के लिए RTI बनाइए', 'Make an RTI for your stuck application',
-    'अब: नीचे का बटन दबाकर रखें और बोलें। बात पूरी होने पर छोड़ दें।',
-    'Now: press and hold the button below and speak. Release it when you finish.',
+    // Next-step lines and overrides as reissued in D-43 (AC-53, 29 Nov note).
+    'अब: बटन दबाइए और अपनी बात बोलिए, फिर रोकने के लिए दोबारा दबाइए। या नीचे लिखिए।',
+    'Now: tap the button and tell your story, then tap again to stop. Or type it below.',
     'कुछ और जानकारी चाहिए', 'A few more details needed',
     'RTI पूरा करने के लिए Jawab को ये बातें चाहिए।', 'Jawab needs these facts to complete the RTI.',
-    'अब: बटन दबाकर रखें और जवाब बोलें।', 'Now: press and hold the button and say your answer.',
+    "अब: बटन दबाकर जवाब बोलिए या लिखिए। जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए।",
+    "Now: tap the button and say your answer, or type it. For anything you don't have, tap its 'don't have' button.",
     'अपना RTI जाँचिए', 'Check your RTI',
     'Jawab ने आपकी बात से यह ड्राफ़्ट बनाया है।', 'Jawab made this draft from what you said.',
-    "अब: सही हो तो बटन दबाकर 'ठीक है' बोलें। कुछ बदलना हो तो बटन दबाकर बताइए, जैसे 'नंबर बदलो'।",
-    "Now: if it is right, hold the button and say 'theek hai'. To change something, hold the button and say it, for example 'number badlo'.",
+    "अब: सही हो तो बटन दबाकर 'ठीक है' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'नंबर बदलो'।",
+    "Now: if it is right, tap the button and say 'theek hai', or type it. To change something, say or type it, for example 'number badlo'.",
     'आपका RTI ड्राफ़्ट', 'Your RTI draft',
     'नीचे RTI का टेक्स्ट, यह कहाँ जाएगा और फ़ाइल करने के कदम हैं।',
     'Below are the RTI text, where it goes and the steps to file it.',
@@ -101,9 +103,9 @@ test('AC-53: every D-36 heading, explanation and next-step line, and both overri
     'Done. If no reply comes in 30 days, you can file a first appeal from the day after the reminder.',
     'यह RTI अभी नहीं बन सकता', 'This RTI cannot be made yet',
     "अब: 'फिर से शुरू करें' दबाइए।", "Now: press 'Start again'.",
-    "अब: ब्राउज़र में माइक की अनुमति दें, फिर 'फिर कोशिश करें' दबाइए।",
-    "Now: allow the microphone in your browser, then press 'Try again'.",
-    'अब: यह पेज Chrome में खोलें।', 'Now: open this page in Chrome.',
+    "अब: ब्राउज़र में माइक की अनुमति दें और 'फिर कोशिश करें' दबाइए, या नीचे लिखिए।",
+    "Now: allow the microphone in your browser and press 'Try again', or type below.",
+    'अब: यह पेज Chrome में खोलें, या नीचे लिखिए।', 'Now: open this page in Chrome, or type below.',
   ];
   for (const l of lines) assert.ok(strings.includes(l), l);
 });
@@ -152,7 +154,7 @@ test('AC-54: the strip is in S1 after the D-27 container, with three items and t
   assert.equal(strip.match(/<svg /g).length, 3);
   for (const k of ['strip1', 'strip2', 'strip3']) assert.match(strip, new RegExp(`data-pair="${k}"`));
   for (const id of ['s2', 's3']) assert.ok(!section(html, id).includes('strip'), id);
-  assert.deepEqual(S.strip1, { hi: 'बटन दबाकर रखें और अपनी समस्या बोलें।', en: 'Hold the button and tell your problem.' });
+  assert.deepEqual(S.strip1, { hi: 'बटन दबाइए और अपनी समस्या बोलिए, या लिखिए।', en: 'Tap the button and tell your problem, or type it.' }); // D-43
   assert.deepEqual(S.strip2, { hi: 'Jawab के सवालों के जवाब दें।', en: "Answer Jawab's questions." });
   assert.deepEqual(S.strip3, { hi: 'RTI कॉपी करें और RTI Online पर फ़ाइल करें।', en: 'Copy the RTI and file it on RTI Online.' });
   const stripLines = [S.strip1, S.strip2, S.strip3].flatMap((p) => [p.hi, p.en]);

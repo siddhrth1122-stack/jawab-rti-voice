@@ -3,7 +3,9 @@
 import { rowById } from './authorities.js';
 import {
   S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
+  leftOutMessage, changeCharsLine,
 } from './strings.js';
+import { toLatinDigits } from './extract.js';
 
 export const MAX_CHARS = 3000; // D-6 check 4 (unverified limit, one constant)
 
@@ -28,15 +30,38 @@ function detailsBlock(details, lang) {
     .filter((f) => details[f] != null).map((f) => `${w[f]} ${details[f]}`)].join('\n');
 }
 
+// D-48: the characters RTI Online accepts, plus space and line break (spaces and line breaks assumed).
+const RTI_ONLINE_CHAR = /[A-Za-z0-9,.\-_()/@:&?\\% \n]/;
+
+// Each character outside the RTI Online set, once, in order of first appearance.
+export function rtiOnlineBadChars(text) {
+  return [...new Set([...String(text || '')].filter((c) => !RTI_ONLINE_CHAR.test(c)))];
+}
+
+// D-48: the details as they go into the English block. Digits become 0-9 first; a name or address
+// still outside the set is left out (never transliterated). leftOut lists those fields.
+function englishDetails(details) {
+  if (!details) return { details: null, leftOut: [] };
+  const out = { ...details };
+  const leftOut = [];
+  for (const f of ['name', 'address', 'phone']) {
+    if (out[f] == null) continue;
+    out[f] = toLatinDigits(out[f]);
+    if (f !== 'phone' && rtiOnlineBadChars(out[f]).length) { out[f] = null; leftOut.push(f); }
+  }
+  return { details: out, leftOut };
+}
+
 export function renderDraft(session, details = null) {
   const row = rowById(session.case_id);
   if (!row) return null;
   const qs = remainingQuestions(session);
   const d = formatDate(session.date);
   const n = session.number;
+  const nEn = n ? toLatinDigits(n) : n; // D-48: digits 0-9 in the English text only
 
   const enIntro = `I applied for ${row.service_en}${d ? ` ${d.prepEn} ${d.en}` : ''}`
-    + `${n ? ` (application/claim number: ${n})` : ''}. It has not been decided yet. Please provide the following information:`;
+    + `${nEn ? ` (application/claim number: ${nEn})` : ''}. It has not been decided yet. Please provide the following information:`;
   const en = [
     'To,',
     'The Central Public Information Officer,',
@@ -70,7 +95,7 @@ export function renderDraft(session, details = null) {
   ].join('\n');
 
   const bHi = detailsBlock(details, 'hi');
-  const bEn = detailsBlock(details, 'en');
+  const bEn = detailsBlock(englishDetails(details).details, 'en');
   return { hi: bHi ? `${hi}\n\n${bHi}` : hi, en: bEn ? `${en}\n\n${bEn}` : en };
 }
 
@@ -86,11 +111,14 @@ export function readyCheck(session, details = null) {
   if (!base || hasBlank(base.hi) || hasBlank(base.en)) failed.push(3);
   if (!draft || [...draft.hi].length > MAX_CHARS || [...draft.en].length > MAX_CHARS) failed.push(4);
   if (remainingQuestions(session).length < 1) failed.push(5);
-  return { ready: failed.length === 0, failed };
+  const badChars = draft ? rtiOnlineBadChars(draft.en) : []; // D-48 check 6: the English text only
+  if (badChars.length) failed.push(6);
+  return { ready: failed.length === 0, failed, badChars };
 }
 
-// D-28 on-screen read-back pairs and the D-17 spoken script.
-export function readbackScript(session) {
+// D-28 on-screen read-back pairs and the D-17 spoken script. With lang 'en' the English halves are
+// spoken, with the D-50 lead-in "Question {n}:". The details are never passed in (AC-68).
+export function readbackScript(session, lang = 'hi') {
   const row = rowById(session.case_id);
   const d = formatDate(session.date);
   const facts = [{
@@ -105,11 +133,12 @@ export function readbackScript(session) {
   }
   if (d) facts.push({ hi: `आपने ${d.hi} ${d.postHi} आवेदन किया था।`, en: `You applied ${d.prepEn} ${d.en}.` });
   const qs = remainingQuestions(session);
+  const lead = lang === 'en' ? 'Question' : 'सवाल';
   const spoken = [
-    ...facts.map((p) => p.hi),
-    S.questionsHeader.hi,
-    ...qs.map((q, i) => `सवाल ${i + 1}: ${QUESTIONS.hi[q]}`),
-    S.readbackClose.hi,
+    ...facts.map((p) => p[lang]),
+    S.questionsHeader[lang],
+    ...qs.map((q, i) => `${lead} ${i + 1}: ${QUESTIONS[lang][q]}`),
+    S.readbackClose[lang],
   ];
   return { pairs: [...facts, S.readbackClose], spoken };
 }
@@ -138,7 +167,11 @@ export function buildOutput(session, details = null) {
     hi: draft.hi,
     en: draft.en,
     ready: check.ready,
-    failedChecks: check.failed.map((n) => CHECK_NAMES[n]),
+    failedChecks: check.failed.map((n) => (n === 6
+      ? { hi: CHECK_NAMES[6].hi, en: `${CHECK_NAMES[6].en} ${check.badChars.join(' ')}` }
+      : CHECK_NAMES[n])),
+    charsLine: check.badChars.length ? changeCharsLine(check.badChars) : null, // D-48
+    leftOut: englishDetails(details).leftOut.map(leftOutMessage), // D-48
     notGiven: notGiven.length ? notGivenLine(notGiven) : null,
     ministry_department: row.ministry_department,
     public_authority: row.public_authority,

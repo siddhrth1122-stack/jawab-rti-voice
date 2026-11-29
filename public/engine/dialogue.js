@@ -3,13 +3,15 @@
 
 import { AUTHORITIES, CASE_IDS, PENSION_CANDIDATES, rowById } from './authorities.js';
 import {
-  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage,
+  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber,
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
   groundNumber, groundDate,
 } from './extract.js';
-import { renderDraft, readbackScript, remainingQuestions, buildOutput } from './template.js';
+import {
+  renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
+} from './template.js';
 
 export const LLM_TIMEOUT_MS = 15000; // AC-40, D-7j
 export const MAX_ROUNDS = 3;
@@ -32,7 +34,20 @@ export function newSession() {
     no_draft_reason: null,
     show_edit_note: false,
     rti_entry_id: null, // D-39: the My RTIs entry for this draft (architecture §17.5)
+    has_number: null, // D-44 answer, 'yes' or 'no'; never saved
+    story_transcript: '', // D-47 panel row 2
+    answers: [], // D-47 panel row 6: each follow-up answer, or the D-45 button label
+    last_prompt: [], // the pairs of the round last asked, shown again after a nudge (design A-6)
   };
+}
+
+// D-44: "No" marks the number not given from the start (as D-7l); "Yes" undoes that.
+export function setHasNumber(session, answer) {
+  const s = structuredClone(session);
+  s.has_number = answer;
+  s.not_given = s.not_given.filter((f) => f !== 'number');
+  if (answer === 'no') s.not_given.push('number');
+  return s;
 }
 
 function missingFacts(s) {
@@ -82,42 +97,53 @@ export function trackerSegments(step) {
 
 function mainView(s, promptPairs, speak, details = null) {
   const inReadback = s.phase === 'readback';
+  const draft = inReadback ? renderDraft(s, details) : null;
   return {
     screen: 'main',
     promptPairs,
     speak,
-    draftHi: inReadback ? renderDraft(s, details).hi : null,
+    draftHi: draft ? draft.hi : null,
+    draftEn: draft ? draft.en : null, // shown instead of draftHi with English chosen (D-50)
     editNote: inReadback && s.show_edit_note,
+    repeatPairs: [], // design A-6: the interrupted question, on screen only
   };
 }
 
 export function startView() {
-  return { screen: 'main', promptPairs: [S.opening], speak: [], draftHi: null, editNote: false };
+  return { screen: 'main', promptPairs: [S.opening], speak: [], draftHi: null, draftEn: null, editNote: false, repeatPairs: [] };
 }
 
-function nudge(s, pair, details = null) {
-  return { session: s, view: mainView(s, [pair], [pair.hi], details) };
+// A non-round message; in a follow-up round the question is shown again under it (A-6), not spoken.
+function nudgeView(s, pair, details, lang) {
+  const view = mainView(s, [pair], [pair[lang]], details);
+  if (s.phase === 'followup') view.repeatPairs = s.last_prompt;
+  return view;
 }
 
-export function sttFailedView(session, details = null) {
-  return mainView(session, [S.sttSpeakAgain], [S.sttSpeakAgain.hi], details);
+function nudge(s, pair, details = null, lang = 'hi') {
+  return { session: s, view: nudgeView(s, pair, details, lang) };
 }
 
-function noDraft(s, reason) {
+export function sttFailedView(session, details = null, lang = 'hi') {
+  return nudgeView(session, S.sttSpeakAgain, details, lang);
+}
+
+function noDraft(s, reason, lang = 'hi') {
   s.phase = 'no_draft';
   s.no_draft_reason = reason;
   s.case_id = null;
   const message = reason === 'state' ? S.stateMatter : noMatchMessage(AUTHORITIES);
   return {
     session: s,
-    view: { screen: 'no_draft', reason, message, list: reason === 'unmatched' ? AUTHORITIES : null, speak: [message.hi] },
+    view: { screen: 'no_draft', reason, message, list: reason === 'unmatched' ? AUTHORITIES : null, speak: [message[lang]] },
   };
 }
 
-function toReadback(s, details = null) {
+function toReadback(s, details = null, lang = 'hi') {
   s.phase = 'readback';
   s.last_asked = [];
-  const script = readbackScript(s);
+  s.last_prompt = [];
+  const script = readbackScript(s, lang);
   return { session: s, view: mainView(s, script.pairs, script.spoken, details) };
 }
 
@@ -175,7 +201,7 @@ async function handleFacts(s, t, opts) {
     } else if (ids.length === 1) {
       setCase(s, ids[0]);
     } else if (ext.state_matter) {
-      return noDraft(s, 'state');
+      return noDraft(s, 'state', opts.lang);
     } else if (ext.pension_unspecified) {
       s.pending_special = 'pension';
       s.candidate_case_ids = [...PENSION_CANDIDATES];
@@ -194,10 +220,16 @@ async function handleFacts(s, t, opts) {
   for (const f of ['number', 'date']) {
     if (ext.dont_know.includes(f) && asked.includes(f) && !s[f] && !s.not_given.includes(f)) s.not_given.push(f);
   }
+  return nextRound(s, opts, llmExt);
+}
 
+// After an answer or a D-45 tap: read-back, no draft, or the next round for the facts still missing.
+function nextRound(s, opts, llmExt) {
   const missing = missingFacts(s);
-  if (!missing.length) return toReadback(s, opts.details);
-  if (s.rounds_used >= MAX_ROUNDS) return missing.includes('case') ? noDraft(s, 'unmatched') : toReadback(s, opts.details);
+  if (!missing.length) return toReadback(s, opts.details, opts.lang);
+  if (s.rounds_used >= MAX_ROUNDS) {
+    return missing.includes('case') ? noDraft(s, 'unmatched', opts.lang) : toReadback(s, opts.details, opts.lang);
+  }
 
   s.rounds_used += 1;
   s.last_asked = missing;
@@ -215,7 +247,59 @@ async function handleFacts(s, t, opts) {
       || followupPrompt(missing, row ? { hi: row.number_label_hi, en: row.number_label_en } : null));
   }
   pairs.push(S.pataNahiLine); // D-31: always added by the app
-  return { session: s, view: mainView(s, pairs, pairs.map((p) => p.hi)) };
+  s.last_prompt = pairs;
+  return { session: s, view: mainView(s, pairs, pairs.map((p) => p[opts.lang])) };
+}
+
+// ---- D-45 "don't have" buttons (P1: number and date) ----
+
+const resolved = (s, f) => (f === 'case' ? Boolean(s.case_id) : Boolean(s[f]) || s.not_given.includes(f));
+
+function numberLabel(s) {
+  const row = rowById(s.case_id);
+  return row ? { hi: row.number_label_hi, en: row.number_label_en } : GENERIC_NUMBER_LABEL;
+}
+
+// One button per number or date fact asked in this round and not yet resolved.
+export function dontHaveButtons(session) {
+  if (session.phase !== 'followup') return [];
+  const out = [];
+  if (session.last_asked.includes('number') && !resolved(session, 'number')) {
+    out.push({ fact: 'number', pair: dontHaveNumber(numberLabel(session)) });
+  }
+  if (session.last_asked.includes('date') && !resolved(session, 'date')) out.push({ fact: 'date', pair: S.dontHaveDate });
+  return out;
+}
+
+// A tap acts as D-7l for that fact only. view is null while a fact asked in the round is still open.
+export function dontHave(session, fact, options = {}) {
+  const opts = { details: null, lang: 'hi', ...options };
+  const s = structuredClone(session);
+  const button = dontHaveButtons(s).find((b) => b.fact === fact);
+  if (!button) return { session: s, view: null };
+  s.not_given.push(fact);
+  s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+  if (!s.last_asked.every((f) => resolved(s, f))) return { session: s, view: null };
+  return nextRound(s, opts, null);
+}
+
+// ---- D-47 "Your case so far" ----
+
+export function casePanel(session) {
+  const s = session;
+  const row = rowById(s.case_id);
+  const state = (f) => (s.not_given.includes(f)
+    ? { pair: S.notGivenShort, chip: 'notgiven' }
+    : { pair: S.stillNeeded, chip: 'needed' });
+  const d = formatDate(s.date);
+  return [
+    { label: S.panelHasNumber, value: { pair: s.has_number === 'no' ? S.panelNo : S.panelYes } },
+    { label: S.panelStory, value: { text: s.story_transcript } },
+    { label: S.summaryCase, value: row ? { pair: { hi: row.label_hi, en: row.label_en }, chip: null } : state('case') },
+    { label: numberLabel(s), value: s.number ? { text: s.number } : state('number') },
+    { label: S.summaryDate, value: d ? { pair: { hi: d.hi, en: d.en }, chip: null } : state('date') },
+    { label: S.panelAnswers, value: { list: [...s.answers] } },
+  ];
 }
 
 // ---- read-back phase ----
@@ -246,25 +330,27 @@ async function handleReadback(s, t, opts) {
 
   if (result === 'ok') {
     s.not_understood_streak = 0;
-    return toReadback(s, opts.details);
+    return toReadback(s, opts.details, opts.lang);
   }
   if (result === 'refused') {
     s.not_understood_streak = 0;
-    return nudge(s, S.refuseLastQuestion, opts.details);
+    return nudge(s, S.refuseLastQuestion, opts.details, opts.lang);
   }
   s.not_understood_streak += 1;
   if (s.not_understood_streak >= 2) s.show_edit_note = true;
-  return nudge(s, S.notUnderstood, opts.details);
+  return nudge(s, S.notUnderstood, opts.details, opts.lang);
 }
 
 export async function handleTranscript(session, transcript, options = {}) {
-  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, details: null, ...options };
+  const opts = { llm: null, detectedLanguage: null, llmTimeoutMs: LLM_TIMEOUT_MS, details: null, lang: 'hi', ...options };
   const s = structuredClone(session);
   const t = String(transcript || '').trim();
   s.latest_transcript = t;
   const words = wordCount(t);
-  if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard, opts.details); // D-7b, Q5
-  if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage, opts.details); // D-7f
+  if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard, opts.details, opts.lang); // D-7b, Q5
+  if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage, opts.details, opts.lang); // D-7f
+  if (s.phase === 'story') s.story_transcript = t; // D-47 panel
+  else if (s.phase === 'followup' || s.phase === 'readback') s.answers.push(t);
   if (s.phase === 'readback') return handleReadback(s, t, opts);
   if (s.phase === 'story' || s.phase === 'followup') return handleFacts(s, t, opts);
   return { session: s, view: null };

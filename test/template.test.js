@@ -80,20 +80,21 @@ test('AC-27: fee Rs 10 and the D-7n BPL line', () => {
   assert.equal(S.bpl.en, 'BPL card holders pay no fee; tick BPL on RTI Online and upload the BPL card or certificate.');
 });
 
-test('AC-28: seven filing steps in the required order', () => {
+test('AC-28 (changed 29 Nov): eight D-48 filing steps in the required order', () => {
   const steps = buildOutput(session({ case_id: 'passport' })).steps.map((s) => s.en);
-  assert.equal(steps.length, 7);
+  assert.equal(steps.length, 8);
   assert.match(steps[0], /rtionline\.gov\.in.*Submit Request/);
   assert.match(steps[1], /guidelines/);
-  assert.equal(steps[2], 'Choose the Ministry/Department "Ministry of External Affairs", then the Public Authority "MEA - Consular, Passport & Visa Division (CPV)".');
-  assert.match(steps[3], /personal details/);
-  assert.match(steps[4], /Paste the copied RTI text/);
-  assert.match(steps[5], /Pay Rs 10.*BPL/);
-  assert.match(steps[6], /Submit, and note the registration number/);
+  assert.match(steps[2], /email ID \(required\).*security code.*OTP/);
+  assert.equal(steps[3], 'Choose the Ministry/Department "Ministry of External Affairs", then the Public Authority "MEA - Consular, Passport & Visa Division (CPV)".');
+  assert.match(steps[4], /name, address, PIN code, citizenship and whether you are BPL/);
+  assert.match(steps[5], /Paste the copied English RTI text.*Do not paste the Hindi text/);
+  assert.match(steps[6], /Pay Rs 10.*BPL/);
+  assert.match(steps[7], /Submit, and note the registration number/);
 });
 
-test('AC-29: Ready to file is Yes only when all five checks pass, otherwise the failed checks are named', () => {
-  assert.deepEqual(readyCheck(session({})), { ready: true, failed: [] });
+test('AC-29: Ready to file is Yes only when all six checks pass, otherwise the failed checks are named', () => {
+  assert.deepEqual(readyCheck(session({})), { ready: true, failed: [], badChars: [] });
   assert.deepEqual(readyCheck(session({ accepted: false })).failed, [2]);
   assert.deepEqual(readyCheck(session({ number: 'x'.repeat(3000) })).failed, [4]);
   const out = buildOutput(session({ accepted: false }));
