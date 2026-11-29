@@ -362,7 +362,7 @@ Decided by the product manager (delegated; Siddharth may overturn any of them):
 - **AC-32:** An empty transcript, or one under 2 words, plays the D-7b message and does not use up a follow-up round.
 - **AC-33:** When no `hi` voice is available, the D-7c message is shown. Every prompt still appears as text, and no prompt is spoken with a non-Hindi voice.
 - **AC-34:** A story that matches no table row and no state keyword, still unmatched after three rounds, produces no draft. The app shows and speaks the D-7d message listing all eight cases, and shows "Start again".
-- **AC-35:** A story containing a D-7e state keyword (for example "ration card") and no central keyword produces no draft. The app shows and speaks the D-7e message.
+- **AC-35:** A story containing a D-7e state keyword (for example "ration card") and no central keyword produces no draft. The app shows and speaks the D-7e message. (29 Nov: plus the D-58 line, AC-104.)
 - **AC-36:** A story in English (for example "My passport application has been stuck since March") matches the `passport` row, and the follow-up prompts are in Hindi.
 - **AC-37:** A transcript with letters outside Devanagari and Latin plays the D-7f message and does not use up a round.
 - **AC-38:** A story that matches two table rows (for example PF and passport) gets the D-7g prompt naming both. The draft covers only the chosen one.
@@ -412,17 +412,17 @@ Decided by the product manager (delegated; Siddharth may overturn any of them):
   - step 4 from that press until the reply is handled, and step 3 again after a correction is read back;
   - step 5 on the output screen;
   - step 6, with all six segments marked done, after the .ics button is pressed.
-- **AC-53:** Each screen in the D-36 table shows its heading, explanation line and next-step line word for word, with Hindi above English. None of these lines is spoken. With D-7a or D-7i, the next-step line is the D-36 override. (29 Nov: the next-step lines and overrides as reissued in D-43, AC-84.)
+- **AC-53:** Each screen in the D-36 table shows its heading, explanation line and next-step line word for word, with Hindi above English. None of these lines is spoken. With D-7a or D-7i, the next-step line is the D-36 override. (29 Nov: the next-step lines and overrides as reissued in D-43, AC-84. With English chosen, English is above Hindi, AC-100.)
 - **AC-54:** The main screen shows the "how it works" strip below the D-27 line (amended 28 Nov, design.md N-1). It has three numbered items with the D-36 wording, each with an inline SVG icon. The strip is not spoken, and it does not appear on any other screen. (29 Nov: item 1 as reissued in D-43.)
 - **AC-55:** The output screen shows the D-37 "सारांश / Summary" card above the RTI texts.
   - The card has five labelled rows: case, goes to, number, date applied, fee.
   - The case, authority, ministry, number and date values are identical to those in the RTI texts and in AC-26.
-  - A missing number or date shows "नहीं बताया गया / Not given".
+  - A missing number or date shows "नहीं बताया गया / Not given". (29 Nov: after "No" to the number question, the number row shows "नहीं है / Don't have one", AC-99.)
   - The fee row shows "₹10 / Rs 10".
 - **AC-56:** The stylesheet defines every D-35 custom property. Each has its D-35 value, or the darker replacement recorded in design.md under the D-35 contrast rule. Each role is used as D-35 states:
   - the hold button background is `--primary` when ready, `--info` when listening, `--thinking` when working, `--speaking` when speaking and `--disabled` when disabled, and each state still shows its D-17 label;
   - "Ready to file: Yes" uses `--success`;
-  - "Ready to file: No" and "Not given" use `--warning`;
+  - "Ready to file: No" and "Not given" use `--warning` (29 Nov: not for the number after "No", AC-99);
   - D-7 error messages use `--error`.
 - **AC-57:** Every text and background pair on every screen, including the hold-button label in each state, has a contrast ratio of at least 4.5:1, measured with a WCAG contrast checker.
 - **AC-58:** At 360 px viewport width, no screen (including the priority 2 and 3 screens if shipped) scrolls sideways.
@@ -506,7 +506,7 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
   - With the recognition object stubbed, results delivered before and after a 5-second gap with no tap both appear in the transcript. If the recogniser ends on its own before the second tap, recording resumes and keeps the earlier text. Recording stops only on the second tap or at 120 s.
   - The ready and speaking labels match D-43 word for word.
 - **AC-84 (P1, D-43):** Reissued lines and removed hold wording.
-  - The main (both variants), follow-up and read-back next-step lines, the D-7a and D-7i overrides, strip item 1 and the details next-step line each show their D-43 wording word for word.
+  - The main (both variants), follow-up and read-back next-step lines, the D-7a and D-7i overrides, strip item 1 and the details next-step line each show their D-43 wording word for word. (29 Nov: the read-back line in English mode, and its example after "No", as D-54, AC-100.)
   - No file served to the browser contains "Hold and speak", "release to stop", "hold to reply", "press and hold" or "दबाकर रखें".
 - **AC-85 (P1, D-44):** The number question.
   - The main screen shows "क्या आपके पास आवेदन या रेफ़रेंस नंबर है? / Do you have an application or reference number?" with "हाँ, है / Yes" and "नहीं है / No".
@@ -515,7 +515,7 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
 - **AC-86 (P1, D-44):** The "No" path. With "No" chosen, the story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi" gives these results.
   - The first follow-up asks only for the date (the D-17 "date" row). No round asks for the number.
   - An answer "12 March 2026 ko aavedan kiya tha, number 55555" sets the date and does not set 55555 as the number.
-  - Neither output text contains an application or claim number part, and the summary card shows the number as "नहीं बताया गया / Not given".
+  - Neither output text contains an application or claim number part, and the summary card shows the number as "नहीं बताया गया / Not given". (Replaced 29 Nov by AC-99: the summary card shows "नहीं है / Don't have one".)
   - At read-back, "number badlo, number hai 12345" still sets the number to 12345 in both texts.
 - **AC-87 (P1, D-45):** "Don't have" buttons. With "Yes" chosen, the PF story above gives these results.
   - The first prompt shows "मेरे पास क्लेम आईडी नहीं है / I don't have the claim ID" and "मुझे तारीख़ याद नहीं / I don't remember the date".
@@ -552,25 +552,25 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
   - "Start again" empties it, and no `localStorage` key holds its contents.
 - **AC-93 (P2, D-45):** Case and accept buttons.
   - A "which department" prompt shows eight case buttons. The AC-17 pension prompt shows three. The D-7g prompt shows the two named cases.
-  - Tapping "पीएफ / ईपीएस पेंशन / PF / EPS pension" gives the same next prompt as saying "PF".
+  - Tapping "पीएफ / ईपीएस पेंशन / PF / EPS pension" (29 Nov: now "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)", AC-103) gives the same next prompt as saying "PF".
   - On read-back, "ठीक है, आगे बढ़ें / Looks right, continue" goes to the output screen, and D-6 check 2 passes.
 - **AC-94 (P1):** After the 29 Nov rework, AC-1 to AC-81 still pass, read as set out at the start of §7 and with the ACs changed on 29 Nov. This replaces AC-60. The LLM-mode criteria (AC-39, AC-40 and the LLM part of AC-69) are checked only when a key is set.
 - **AC-95 (P2, D-49):** The D-49 "keep ready" line is shown word for word, directly above the filing steps.
 
 ### AC added 29 Nov after Siddharth's answer to Open question 38
 
-- **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question and message is spoken (next-step lines stay shown, not spoken, as AC-53) with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50)
+- **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question and message is spoken (next-step lines stay shown, not spoken, as AC-53) with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50) (29 Nov walkthrough: except the D-54 read-back lines, AC-100.)
 
 
 
 ### ACs added 29 Nov from the user walkthrough (all P1; D-51 to D-59)
 
-- **AC-97 (D-51):** With speech that never fires `onend` (stubbed), the hold bar leaves "Speaking" within the watchdog limit and is Ready. Long text is spoken as more than one utterance.
-- **AC-98 (D-52):** The read-back screen shows a working "Start again"; after it, a typed new story starts a fresh session, not a correction.
-- **AC-99 (D-53):** After "No" to the number question, no element anywhere shows the number as "Not given", or as a warning, on the read-back, output, summary or panel, and "Ready to file" is "Yes" when only the number is absent.
-- **AC-100 (D-54):** With English chosen, on S1, the read-back, the output, details and My RTIs, every visible pair shows English first and larger. The English read-back lines match D-54 word for word. With Hindi chosen, the order is unchanged.
-- **AC-101 (D-55):** On every voice step the prompt sits above the type box in DOM order. At 360×740, after focusing the type box, the prompt's top is visible and above the bottom bar.
-- **AC-102 (D-56):** "applied in March" with no year gives March of the current year when the current month is March or later, otherwise the previous year. This is shown in the read-back and in both texts. Unit-tested with a fixed "today".
-- **AC-103 (D-57):** The EPFO case label is "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" wherever it is shown, and the template text is unchanged.
-- **AC-104 (D-58):** The state-matter screen shows the D-58 line word for word.
-- **AC-105 (D-59):** The details capture screen has working language buttons that share `jawab.lang` with the main screen.
+- **AC-97 (D-51):** With `speechSynthesis` stubbed so that `onend` never fires, the speak button leaves the "Speaking" label and shows the D-43 ready label within (that utterance's characters × 90 ms + 3 s, max 25 s) of the utterance starting. A text of two or more sentences (split at । . ? !) is passed to `speechSynthesis.speak` as one utterance per sentence.
+- **AC-98 (D-52):** The read-back screen shows "फिर से शुरू करें / Start again". Tapping it shows the main screen with the D-44 question unanswered and the "Your case so far" panel empty. After "Yes" or "No" is chosen, a typed story is handled as a new story and does not get the D-7h message.
+- **AC-99 (D-53):** After "No" to the number question, with no number added at read-back, no element on the read-back, output (including the summary card and the "Not given" list) or "Your case so far" panel shows the number as "Not given" or uses `--warning` for it. The summary card and panel number rows show "नहीं है / Don't have one". "Ready to file" is "Yes" when the number is the only missing fact.
+- **AC-100 (D-54):** With English chosen, on the main, follow-up, read-back, no-draft, output, details and My RTIs screens, every visible Hindi/English pair shows the English line before the Hindi line in DOM order, with a larger computed font size. The English-mode read-back lines match D-54 word for word. With Hindi chosen and "No" to the number question, the read-back next-step example is 'तारीख़ बदलो' / 'tareekh badlo'. With Hindi chosen, the order is unchanged.
+- **AC-101 (D-55):** On the main, follow-up, read-back and details-capture screens, the prompt comes before the type box in DOM order. At 360×740, after focusing the type box, the prompt's top edge is inside the viewport and above the bottom bar's top edge.
+- **AC-102 (D-56):** A story or answer with a month and no year (e.g. "applied in March") leads to the D-56 year question before the read-back; no year appears in the read-back or texts until the user gives one. Answering "2025" gives "March 2025" in both texts. Tapping "I don't remember the year" proceeds with the month only, lists the year under "Not given", and "Ready to file" stays as it would be otherwise. A year after the current year or before 2000 is asked again. Unit-tested.
+- **AC-103 (D-57):** In a new run, the EPFO case label is "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" wherever it is shown, and the template text is unchanged. My RTIs entries saved before the change keep their saved label.
+- **AC-104 (D-58):** The state-matter (D-7e) screen shows the D-58 line word for word below the D-7e message, and the line is not passed to `speechSynthesis.speak`.
+- **AC-105 (D-59):** The details capture screen shows the हिंदी / English buttons. Tapping one there sets `aria-pressed="true"` on it, saves it to `jawab.lang`, makes the next recognition start with that `lang`, and the main screen then shows the same choice selected.

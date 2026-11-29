@@ -180,6 +180,7 @@ Rows considered and left out:
 ## D-6. The "ready-to-file" check
 
 > 29 Nov: check 6 (RTI Online characters, English text only) is added, and the 3000-character cap is confirmed (D-48).
+> 29 Nov (walkthrough): after "No" to the number question, the number is not listed under "Not given" (D-53).
 
 **Decision.** A draft is ready to file only when all of these hold:
 1. Exactly one table row is selected.
@@ -226,7 +227,7 @@ All messages are shown on screen in Hindi with English underneath. Messages mark
 - The screen shows a "Start again" button.
 - Reason: making up an authority would break the "never invent a fact" rule.
 
-**e. A case that sits with a state body.**
+**e. A case that sits with a state body.** (29 Nov walkthrough: a line on state portals and filing by post is added under the message, D-58.)
 - Applies when no central row matches and the story contains a state keyword:
   - ration / राशन
   - bijli / बिजली / electricity
@@ -519,6 +520,8 @@ D-16 to D-23 were added on 28 Nov 2026 to answer the designer's eight questions.
 
 ## D-18. D-5 label and service values for the eight rows
 
+> 29 Nov (walkthrough): the `pf` label_hi/label_en are replaced by D-57.
+
 **Decision.** `service_hi` is written in the oblique form that fits "{service_hi} के लिए".
 
 | id | label_hi | label_en | service_hi | service_en | number_label_hi | number_label_en |
@@ -579,6 +582,8 @@ D-16 to D-23 were added on 28 Nov 2026 to answer the designer's eight questions.
 ---
 
 ## D-22. When "Start again" appears
+
+> 29 Nov (walkthrough): it is also on the read-back screen (D-52).
 
 **Decision.** "Start again" is always on the output screen, and on the no-draft screens (D-7d, D-7e). Pressing it clears all facts, transcripts and the draft, then returns to the main screen. Nothing persists (D-10).
 
@@ -670,6 +675,8 @@ It is on screen only and is not spoken on page load.
 ---
 
 ## D-28. Read-back: on-screen text vs. AC-33
+
+> 29 Nov (walkthrough): in English mode the accept sentence says 'yes' instead of 'theek hai' (D-54).
 
 **Decision.**
 - The designer may leave out a separate on-screen copy of the spoken question list. The Hindi draft shown on the read-back screen contains each remaining question word for word, under the same numbers.
@@ -941,6 +948,8 @@ Overrides of the next-step line:
 
 ## D-37. Output summary card
 
+> 29 Nov (walkthrough): after "No" to the number question, the number row shows "नहीं है / Don't have one" (D-53).
+
 **Decision.**
 - The output screen shows a card headed "सारांश / Summary", above the RTI texts. It has five labelled rows, Hindi above English:
   - "मामला / Case": `label_hi` / `label_en`;
@@ -957,7 +966,7 @@ Overrides of the next-step line:
 
 ## D-38. My details (replaces D-4). Priority 2
 
-> 29 Nov: the next-step line is reissued in D-43. Answers can be typed (D-46). The English block leaves out a name or address that RTI Online cannot accept, and the screen adds an English-letters line (D-48).
+> 29 Nov: the next-step line is reissued in D-43. Answers can be typed (D-46). The English block leaves out a name or address that RTI Online cannot accept, and the screen adds an English-letters line (D-48). The capture screen also shows the language buttons (D-59).
 
 **Decision.**
 - **What is collected.** Name, address and mobile number. The user speaks them once, and they are saved only in this browser's `localStorage`.
@@ -1141,7 +1150,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
   - "English / English or Hinglish", which sets it to `"en-IN"`.
 - The selected button shows a tick and `aria-pressed="true"`, so the selection is not shown by colour alone.
 - **First visit.** Nothing is selected, and the speak button stays disabled until a language is chosen.
-- **Remembered.** The choice is saved in `localStorage` and preselected on every later visit. It can be changed on the main screen at any time, and it applies to every later recording, including the details screen.
+- **Remembered.** The choice is saved in `localStorage` and preselected on every later visit. It can be changed on the main screen at any time (and, from 29 Nov, on the details capture screen, D-59), and it applies to every later recording, including the details screen.
   - If `localStorage` throws, the choice is used for this visit only. No message is shown.
 - **What it does not change.**
   - The Wispr Flow path still sends `language` `["hi","en"]` (AC-42).
@@ -1174,7 +1183,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
   - Main next-step line, while no language is chosen or D-44 is not answered: "अब: पहले ऊपर दिए विकल्प चुनिए। / Now: first choose the options above."
   - Main next-step line, after both are answered: "अब: बटन दबाइए और अपनी बात बोलिए, फिर रोकने के लिए दोबारा दबाइए। या नीचे लिखिए। / Now: tap the button and tell your story, then tap again to stop. Or type it below."
   - Follow-up next-step line: "अब: बटन दबाकर जवाब बोलिए या लिखिए। जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए। / Now: tap the button and say your answer, or type it. For anything you don't have, tap its 'don't have' button."
-  - Read-back next-step line: "अब: सही हो तो बटन दबाकर 'ठीक है' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'नंबर बदलो'। / Now: if it is right, tap the button and say 'theek hai', or type it. To change something, say or type it, for example 'number badlo'."
+  - Read-back next-step line (29 Nov walkthrough: English mode and the "No" example are changed by D-54): "अब: सही हो तो बटन दबाकर 'ठीक है' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'नंबर बदलो'। / Now: if it is right, tap the button and say 'theek hai', or type it. To change something, say or type it, for example 'number badlo'."
   - D-7a override: "अब: ब्राउज़र में माइक की अनुमति दें और 'फिर कोशिश करें' दबाइए, या नीचे लिखिए। / Now: allow the microphone in your browser and press 'Try again', or type below."
   - D-7i override: "अब: यह पेज Chrome में खोलें, या नीचे लिखिए। / Now: open this page in Chrome, or type below."
   - Strip item 1: "बटन दबाइए और अपनी समस्या बोलिए, या लिखिए। / Tap the button and tell your problem, or type it."
@@ -1194,7 +1203,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
   - The number is marked not given from the start, as in D-7l.
   - No follow-up asks for it. The rule-based prompts use the D-17 rows without a number: "case", "date" and "case + date".
   - The app takes no number from the story or from any answer. A number can still be added at read-back with the D-2 "number" correction.
-  - The summary card and "Not given" list show the number as "Not given", as for any missing fact.
+  - The summary card and "Not given" list show the number as "Not given", as for any missing fact. (Replaced 29 Nov by D-53: the number is not listed as "Not given" after "No".)
 - The same applies in LLM mode, where the number is sent as not given.
 
 **Reason.**
@@ -1228,7 +1237,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
 ## D-46. Type instead of speak. P1
 
 **Decision.**
-- Every screen with the speak button shows a text box labelled "या यहाँ लिखिए / Or type here" and a "भेजें / Send" button. These screens are the main screen, follow-up, read-back and details capture.
+- Every screen with the speak button shows a text box labelled "या यहाँ लिखिए / Or type here" and a "भेजें / Send" button. (29 Nov walkthrough: the prompt comes above the box, D-55.) These screens are the main screen, follow-up, read-back and details capture.
 - **Typed text is handled exactly like a transcript of that step.**
   - It is shown as the transcript.
   - The D-7b and D-7f checks apply.
@@ -1262,7 +1271,7 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
     1. "नंबर है? / Have a number?": हाँ / Yes, or नहीं / No (D-44);
     2. "आपकी बात / Your story": the story transcript;
     3. "मामला / Case": `label_hi / label_en`, or "अभी बाकी / Still needed";
-    4. "{number_label_hi} / {number_label_en}" (generic D-17 label before a case is matched): the value, "नहीं बताया गया / Not given", or "अभी बाकी / Still needed";
+    4. "{number_label_hi} / {number_label_en}" (generic D-17 label before a case is matched): the value, "नहीं बताया गया / Not given", or "अभी बाकी / Still needed" (after "No", "नहीं है / Don't have one", D-53);
     5. "आवेदन की तारीख़ / Date applied": the same three states;
     6. "आपके जवाब / Your answers": each follow-up answer in order and numbered. An answer is the transcript, the typed text or the label of the D-45 button tapped.
   - Rows 3–5 update after each answer or correction is handled.
@@ -1343,26 +1352,26 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
 
 ## D-51 to D-59. Fixes from the 29 Nov user walkthrough (docs/walkthrough-29nov.md). All P1. Decided by the main session for the PM; Siddharth said "fix them".
 
-**D-51 (W1, speaking never ends).** Long spoken text is split into sentence-sized utterances (at । . ? !), each spoken in turn. A watchdog ends the "Speaking" state if `onend` has not fired by (characters × 90 ms + 3 s, max 25 s): it calls `speechSynthesis.cancel()` and goes to Ready. Tapping the button while speaking still cancels speech and starts listening.
+**D-51 (W1, speaking never ends).** Long spoken text is split into sentence-sized utterances (at । . ? !), each spoken in turn. A watchdog runs for each utterance and ends the "Speaking" state if that utterance's `onend` has not fired within (its characters × 90 ms + 3 s, max 25 s) of it starting: it calls `speechSynthesis.cancel()` and goes to Ready. Tapping the button while speaking still cancels speech and starts listening.
 
-**D-52 (W2, no way out at step 3).** The read-back screen shows the existing "फिर से शुरू करें / Start again" button (secondary style, below "Looks right, continue"). It behaves like Start again elsewhere.
+**D-52 (W2, no way out at step 3).** The read-back screen shows the existing "फिर से शुरू करें / Start again" button (secondary style, below "Looks right, continue" if D-45 P2 ships). It behaves like Start again elsewhere (D-22, D-40), so the D-44 number question must be answered again.
 
-**D-53 (W3, contradicting "No").** When the user answered "No" to the number question, the number is never listed as "Not given" anywhere: not in the ready-check notes, the summary card or the case panel, and it is not shown in the warning style. The summary card and panel show the number row as "नहीं है / Don't have one" in normal text, or omit the row. "Ready to file" ignores the number.
+**D-53 (W3, contradicting "No").** When the user answered "No" to the number question, and no number has been added by a read-back correction, the number is never listed as "Not given" anywhere: not in the ready-check notes, the summary card or the case panel, and it is not shown in the warning style. The summary card and panel show the number row as "नहीं है / Don't have one" in normal text. "Ready to file" ignores the number. This overrides, for the "No" path only, D-6 ("Not given" list), D-37 and D-47 row 4, and D-44 ("Not given" for the number).
 
 **D-54 (W4, English mode half Hindi).** With English chosen, every bilingual pair on every screen is shown English first and in the larger style, with Hindi second and smaller. This covers headings, the tracker, buttons, panel labels and values, the hold-bar label, messages and next-step lines. With Hindi chosen, nothing changes. The read-back lines in English mode become:
 - "If everything is right, say 'yes'. If something needs changing, tell me. / अगर सब सही है, तो 'हाँ' बोलिए। कुछ बदलना है, तो बताइए।"
 - the next-step line: "Now: if it is right, tap the button and say 'yes', or type it. To change something, say or type it, for example 'change the date'. / अब: सही हो तो बटन दबाकर 'हाँ' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'तारीख़ बदलो'।"
 
-In Hindi mode, when the number answer was "No", the example 'नंबर बदलो' / 'number badlo' becomes 'तारीख़ बदलो' / 'change the date'. "yes" and "हाँ" are already accept phrases (D-2).
+In Hindi mode, when the number answer was "No", the example 'नंबर बदलो' / 'number badlo' becomes 'तारीख़ बदलो' / 'tareekh badlo'. "yes" and "हाँ" are already accept phrases (D-2), and "date" and "tareekh" are D-2 date keywords. This new wording overrides, for English mode, D-28's accept sentence, the D-43 read-back next-step line, AC-53's "Hindi above English" and AC-96's "no new wording".
 
-**D-55 (W5, question below the type box).** On every voice step the question or prompt comes first, then the "Or type here" box, then Send. At 360×740, focusing the type box scrolls so that the question is visible above it and not covered by the bottom bar.
+**D-55 (W5, question below the type box).** On every voice step (the D-46 screens: main, follow-up, read-back, details capture) the question or prompt comes first, then the "Or type here" box, then Send. At 360×740, focusing the type box scrolls so that the question is visible above it and not covered by the bottom bar.
 
-**D-56 (W6, date without a year).** If a month is given without a year, the app takes the most recent past occurrence of that month: this year if the month is not after the current month (IST), otherwise last year. The read-back and the RTI show the full month and year (for example "March 2026"), so the user can correct it. A day without a month or year still counts as no date.
+**D-56 (W6, date without a year). Decided by Siddharth 29 Nov: ask, do not assume.** If a month is given without a year, the app does not fill in a year. In the same follow-up flow it asks once: "आपने किस साल में आवेदन किया था? / Which year did you apply in?", with a "मुझे साल याद नहीं / I don't remember the year" button (same style as D-45). A spoken or typed 4-digit year from 2000 to the current year completes the date. If the user doesn't remember, the RTI keeps the month only (as today) and the year is listed under "Not given" (this does not block "Ready to file"). A day without a month still counts as no date. This keeps spec §3.2, D-1, D-30 and AC-25.
 
-**D-57 (W7, PF shown as pension).** The display label for the EPFO case becomes "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" everywhere it is shown. Template text and authority are unchanged.
+**D-57 (W7, PF shown as pension).** The display label for the EPFO case becomes "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" everywhere it is shown (replaces the D-18 `pf` label_hi/label_en). Template text and authority are unchanged. My RTIs entries saved before this change keep their saved label, as D-48 does for texts.
 
-**D-58 (W8, dead end for state matters).** Under the existing state-matter message, add: "राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) या उस विभाग के लोक सूचना अधिकारी को डाक से RTI भेजें, राज्य की तय फ़ीस के साथ। / For state matters, file on your state's RTI portal if it has one, or post the RTI to the Public Information Officer of that department with your state's fee."
+**D-58 (W8, dead end for state matters).** Under the existing state-matter message (D-7e), add, shown and not spoken: "राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) आवेदन करें, या उस विभाग के जन सूचना अधिकारी को डाक से RTI आवेदन भेजें, राज्य की तय फ़ीस के साथ। / For state matters, apply on your state's RTI portal if it has one, or post an RTI application to the Public Information Officer of that department with the fee set by your state." **Unverified:** research.md does not cover state portals or state fees. The Hindi is unreviewed, as D-17.
 
-**D-59 (W9, instruction with no switch).** The My details capture screen shows the same हिंदी / English language buttons as the main screen, sharing the saved choice (`jawab.lang`), so "choose English" can be followed there.
+**D-59 (W9, instruction with no switch).** The My details capture screen shows the same हिंदी / English language buttons as the main screen, sharing the saved choice (`jawab.lang`), so "choose English" can be followed there. This extends D-42 ("changed on the main screen") and D-38.
 
 W10 (My RTIs count updating late) is fixed only if it is a one-line change. Otherwise it is left.
