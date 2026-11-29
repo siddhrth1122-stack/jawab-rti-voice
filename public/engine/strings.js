@@ -181,6 +181,11 @@ export const S = {
   numberYes: { hi: 'हाँ, है', en: 'Yes' },
   numberNo: { hi: 'नहीं है', en: 'No' },
   dontHaveDate: { hi: 'मुझे तारीख़ याद नहीं', en: "I don't remember the date" },
+  acceptButton: { hi: 'ठीक है, आगे बढ़ें', en: 'Looks right, continue' }, // D-45 P2
+  keepReady: { // D-49
+    hi: 'शुरू करने से पहले तैयार रखें: ईमेल आईडी (OTP के लिए), मोबाइल नंबर, पिन कोड, और BPL हों तो BPL कार्ड की PDF।',
+    en: 'Before you start, keep ready: your email ID (for the OTP), mobile number, PIN code, and a PDF of your BPL card if you are BPL.',
+  },
   typeLabel: { hi: 'या यहाँ लिखिए', en: 'Or type here' },
   send: { hi: 'भेजें', en: 'Send' },
   panelHeading: { hi: 'आपका मामला अब तक', en: 'Your case so far' },

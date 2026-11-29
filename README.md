@@ -1,6 +1,6 @@
 # Jawab
 
-Jawab helps a person in India write an RTI (Right to Information) application by voice, in Hindi or English. You hold the button and tell your story ("my PF money has been stuck since March"). Jawab works out which central-government case it is, asks for anything missing (application number, date), reads the draft back to you, and lets you change it by voice. At the end you get the RTI text in Hindi and English, ready to copy into RTI Online, with the ministry and public authority to pick, the filing steps, the fee, and a calendar reminder for the first-appeal date.
+Jawab helps a person in India write an RTI (Right to Information) application by voice or by typing, in Hindi or English. You choose your speaking language, tap the button, tell your story and tap again to stop ("my PF money has been stuck since March"). Jawab works out which central-government case it is, asks for anything missing (application number, date), reads the draft back to you, and lets you change it by voice. At the end you get the RTI text in Hindi and English, ready to copy into RTI Online, with the ministry and public authority to pick, the filing steps, the fee, and a calendar reminder for the first-appeal date.
 
 It covers eight central-government cases: PF / EPS pension, passport, income tax refund, central government pension, NPS, ESI, Aadhaar and post office. Jawab drafts your RTI application. It does not give legal advice.
 
@@ -35,9 +35,9 @@ The keys stay on the server. The browser only learns whether each service is ava
 
 With no keys set, the whole flow still works:
 
-- **Speech to text:** Chrome's built-in speech recognition (Hindi, India). Use Google Chrome; other browsers without speech recognition show "Speech to text: key not set." and cannot continue.
+- **Speech to text:** Chrome's built-in speech recognition, in Hindi (hi-IN) or English (en-IN) as you choose on the main screen. You can also type every answer. Use Google Chrome; other browsers without speech recognition show "Speech to text: key not set.", and you can still type your answers.
 - **Understanding and corrections:** rule-based matching of keywords, numbers and dates in Hindi, Hinglish and English, with fixed follow-up questions.
-- **Reading aloud:** the browser's own speech synthesis.
+- **Reading aloud:** the browser's own speech synthesis, in the chosen language: Hindi, or English with an en-IN voice (else any English voice). Next-step lines are shown, not spoken.
 
 If a key is set but the service fails or is slow (Claude: no answer in 15 seconds), Jawab falls back to the same no-key behaviour for that step and the flow continues.
 

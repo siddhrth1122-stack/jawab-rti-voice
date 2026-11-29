@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, readdir } from 'node:fs/promises';
 import {
-  newSession, handleTranscript, setHasNumber, dontHave, dontHaveButtons, casePanel,
+  newSession, handleTranscript, setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
 } from '../public/engine/dialogue.js';
 import { S, FRAMES, QUESTIONS, CHECK_NAMES } from '../public/engine/strings.js';
 import { renderDraft, readyCheck, buildOutput, rtiOnlineBadChars } from '../public/engine/template.js';
@@ -199,9 +199,8 @@ async function servedFiles(dir = 'public') {
   return out;
 }
 
-test('AC-84: no served file has the hold wording; AC-93/AC-95 (P2) wording is absent', async () => {
-  const banned = ['Hold and speak', 'release to stop', 'hold to reply', 'press and hold', 'दबाकर रखें',
-    'ठीक है, आगे बढ़ें', 'Looks right, continue', 'शुरू करने से पहले तैयार रखें', 'keep ready'];
+test('AC-84: no served file has the hold wording', async () => {
+  const banned = ['Hold and speak', 'release to stop', 'hold to reply', 'press and hold', 'दबाकर रखें'];
   for (const f of await servedFiles()) {
     const text = (await read(f)).toLowerCase();
     for (const b of banned) assert.ok(!text.includes(b.toLowerCase()), `${f}: ${b}`);
@@ -362,4 +361,57 @@ test('AC-96: with English chosen, prompts, messages and read-back are spoken in 
 test('AC-80 (29 Nov): README says the speaking-language choice is stored in localStorage', async () => {
   const readme = await read('README.md');
   assert.match(readme, /speaking-language choice[^\n]*`localStorage`|`localStorage`[^\n]*speaking-language choice/i);
+});
+
+// ---- 29 Nov P2: AC-93 case and accept buttons (D-45), AC-95 keep-ready line (D-49) ----
+
+const yes = () => setHasNumber(newSession(), 'yes');
+const labels = (session) => caseButtons(session).map((b) => `${b.pair.hi} / ${b.pair.en}`);
+
+test('AC-93: eight case buttons on "which department", three on the pension prompt, two on the D-7g prompt', async () => {
+  const dept = (await run(['mera kaam bahut dino se atka hai koi jawab nahi'], yes())).session;
+  assert.deepEqual(caseButtons(dept).map((b) => b.id), CASE_IDS);
+  const pension = (await run(['meri pension teen mahine se nahi aayi'], yes())).session;
+  assert.deepEqual(labels(pension), ['पीएफ / ईपीएस पेंशन / PF / EPS pension', 'केंद्र सरकार की पेंशन / Central government pension',
+    'एनपीएस (राष्ट्रीय पेंशन प्रणाली) / NPS (National Pension System)']);
+  const two = (await run(['mera passport aur PF dono atke hain'], yes())).session;
+  assert.deepEqual(caseButtons(two).map((b) => b.id), ['pf', 'passport']);
+  assert.deepEqual(caseButtons((await run([PF_STORY], yes())).session), []); // the case is known
+});
+
+test('AC-93: tapping "पीएफ / ईपीएस पेंशन / PF / EPS pension" gives the same next prompt as saying "PF"', async () => {
+  const pension = (await run(['meri pension teen mahine se nahi aayi'], yes())).session;
+  const said = await handleTranscript(pension, 'PF');
+  const tapped = pickCase(pension, 'pf');
+  assert.deepEqual(tapped.view.promptPairs, said.view.promptPairs);
+  assert.deepEqual(tapped.view.speak, said.view.speak);
+  assert.equal(tapped.session.case_id, 'pf');
+  assert.equal(tapped.session.rounds_used, said.session.rounds_used);
+  assert.deepEqual(tapped.session.answers, ['पीएफ / ईपीएस पेंशन / PF / EPS pension']);
+  assert.equal(pickCase(pension, 'passport').view, null); // not offered in this round
+});
+
+test('AC-93: "ठीक है, आगे बढ़ें / Looks right, continue" goes to the output screen and check 2 passes', async () => {
+  assert.deepEqual(S.acceptButton, { hi: 'ठीक है, आगे बढ़ें', en: 'Looks right, continue' });
+  const { session } = await run([PF_STORY, '12345 aur 5 march 2026'], yes());
+  assert.equal(session.phase, 'readback');
+  const r = acceptDraft(session);
+  assert.equal(r.view.screen, 'output');
+  assert.equal(r.session.accepted, true);
+  assert.equal(r.view.output.ready, true);
+  assert.ok(!readyCheck(r.session).failed.includes(2));
+  assert.ok(readyCheck(session).failed.includes(2));
+  assert.equal(acceptDraft(newSession()).view, null); // only in read-back
+  const html = await read('public/index.html');
+  assert.ok(html.indexOf('id="accept"') > html.indexOf('id="edit-note"'));
+  assert.ok(html.indexOf('id="case-buttons"') < html.indexOf('id="dont-have"'));
+});
+
+test('AC-95: the D-49 keep-ready line, word for word, directly above the filing steps', async () => {
+  assert.deepEqual(S.keepReady, {
+    hi: 'शुरू करने से पहले तैयार रखें: ईमेल आईडी (OTP के लिए), मोबाइल नंबर, पिन कोड, और BPL हों तो BPL कार्ड की PDF।',
+    en: 'Before you start, keep ready: your email ID (for the OTP), mobile number, PIN code, and a PDF of your BPL card if you are BPL.',
+  });
+  const html = await read('public/index.html');
+  assert.match(html, /<div data-pair="keepReady"><\/div>\s*<ol id="steps"/);
 });

@@ -5,7 +5,7 @@
 import { S, FRAMES, trackerText } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
-  setHasNumber, dontHave, dontHaveButtons, casePanel,
+  setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
 } from './engine/dialogue.js';
 import { buildOutput } from './engine/template.js';
 import {
@@ -242,6 +242,8 @@ function renderMain(view) {
   $('draft').lang = page.lang === 'en' ? 'en' : 'hi';
   $('draft').textContent = draft || '';
   $('edit-note').hidden = !view.editNote;
+  $('accept').hidden = session.phase !== 'readback'; // D-45 P2
+  renderCaseButtons();
   renderDontHave();
   $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
   const n = String(listEntries().length); // D-39: n is read from storage each time it is shown
@@ -250,6 +252,35 @@ function renderMain(view) {
   renderFrame('s1', trackerStep(session.phase), S1_KIND[session.phase]);
   renderPanel();
   placeControls();
+}
+
+// D-45 P2: case buttons above the "don't have" buttons when the prompt asks the case.
+function renderCaseButtons() {
+  const buttons = caseButtons(session);
+  $('case-buttons').hidden = !buttons.length;
+  $('case-buttons').replaceChildren(...buttons.map(({ id, pair }) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn secondary compact';
+    fillPair(b, pair);
+    b.addEventListener('click', () => onPickCase(id));
+    return b;
+  }));
+}
+
+// A case tap sets the case as saying its label would; an accept tap acts as an accept phrase.
+function onPickCase(id) {
+  if (holding || buttonState === 'working') return;
+  const r = pickCase(session, id, { details: page.details, lang: speakLang() });
+  session = r.session;
+  present(r.view);
+}
+
+function onAccept() {
+  if (holding || buttonState === 'working') return;
+  const r = acceptDraft(session, { details: page.details });
+  session = r.session;
+  present(r.view);
 }
 
 // D-45: "don't have" buttons under the current follow-up prompt.
@@ -1145,6 +1176,7 @@ async function init() {
   $('num-no').addEventListener('click', () => chooseNumber('no'));
   $('type-field').addEventListener('input', syncControls);
   $('type-send').addEventListener('click', onTyped);
+  $('accept').addEventListener('click', onAccept);
   $('panel-toggle').addEventListener('click', () => {
     page.panelOpen = !page.panelOpen;
     renderPanel();

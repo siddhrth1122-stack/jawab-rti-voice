@@ -283,6 +283,44 @@ export function dontHave(session, fact, options = {}) {
   return nextRound(s, opts, null);
 }
 
+// ---- D-45 P2: case buttons and the read-back accept button ----
+
+// One button per case option when the round asks the case: the pension or two-case options, else all eight.
+export function caseButtons(session) {
+  if (session.phase !== 'followup' || !session.last_asked.includes('case') || session.case_id) return [];
+  const ids = session.pending_special === 'pension' ? PENSION_CANDIDATES
+    : session.pending_special === 'two_case' ? session.candidate_case_ids : CASE_IDS;
+  return ids.map((id) => {
+    const row = rowById(id);
+    return { id, pair: { hi: row.label_hi, en: row.label_en } };
+  });
+}
+
+// A tap sets the case exactly as saying that label would. view is null if the case is not offered.
+export function pickCase(session, caseId, options = {}) {
+  const opts = { details: null, lang: 'hi', ...options };
+  const s = structuredClone(session);
+  const button = caseButtons(s).find((b) => b.id === caseId);
+  if (!button) return { session: s, view: null };
+  setCase(s, caseId);
+  s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+  return nextRound(s, opts, null);
+}
+
+// A tap on "Looks right, continue" acts as a D-2 accept phrase.
+export function acceptDraft(session, options = {}) {
+  const opts = { details: null, ...options };
+  const s = structuredClone(session);
+  if (s.phase !== 'readback') return { session: s, view: null };
+  return accept(s, opts);
+}
+
+function accept(s, opts) {
+  s.accepted = true;
+  s.phase = 'output';
+  return { session: s, view: { screen: 'output', output: buildOutput(s, opts.details) } };
+}
+
 // ---- D-47 "Your case so far" ----
 
 export function casePanel(session) {
@@ -305,11 +343,7 @@ export function casePanel(session) {
 // ---- read-back phase ----
 
 async function handleReadback(s, t, opts) {
-  if (isAccept(t)) {
-    s.accepted = true;
-    s.phase = 'output';
-    return { session: s, view: { screen: 'output', output: buildOutput(s, opts.details) } };
-  }
+  if (isAccept(t)) return accept(s, opts);
   const qs = remainingQuestions(s);
   const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
   const r = llmReply && typeof llmReply === 'object' ? llmReply : ruleCorrection(t);
