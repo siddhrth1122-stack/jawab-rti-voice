@@ -1325,6 +1325,8 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
 - The email OTP is mandatory (research.md, live), and a user without an email at hand would stop there.
 - The BPL PDF is from a third-party source, **unverified** live.
 
+
+**Clarification (29 Nov, review question on dialogue.js:281):** when a round asks case, number and date and both "don't have" buttons are tapped, the same round stays open, still asking only for the case. No new round starts (option (a), as built).
 ---
 
 ## D-50. English prompts when English is chosen (29 Nov, Siddharth's answer to Open question 38). P1

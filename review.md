@@ -1,5 +1,37 @@
 # Code review
 
+## Round 1 (29 Nov change)
+
+Scope: `git diff 92506b1..HEAD -- . ':!*.md'` (public/app.js, public/engine/{dialogue,storage,strings,template}.js, public/index.html, public/styles.css, tests). Checked against spec.md AC-82 to AC-96, docs/decisions.md D-41 to D-50, design.md 4.6 and the 29 Nov design choices, architecture.md 17. `npm test`: 95 pass, 0 fail. No browser run.
+
+Checked and found correct:
+- No-number path: `setHasNumber` (dialogue.js:45) puts `number` in `not_given`; `missingFacts` and the `!s.not_given.includes('number')` gate in `handleFacts` stop any number being asked or taken from the story or answers (also the LLM reply). The read-back `set_number` correction still works and clears `not_given`. Reproduced with a script: "No" + PF story asks only `date`; "12 March 2026 ko aavedan kiya tha, number 55555" sets the date and leaves the number null.
+- "Don't have": `dontHave` resolves one fact, returns no view while another asked fact is open, then moves on through `nextRound` without using a new round. Both taps on the PF story go to read-back with `not_given` [number, date] and Ready to file: Yes. The buttons come back after a nudge in the round (last_asked is unchanged).
+- Also read: public/styles.css, the whole app.js diff, and the four changed existing tests. The test edits only follow the reworded D-43/D-48 lines, the eight filing steps and the new `badChars` field, so no assertion was loosened.
+- RTI Online-safe English: the stored phone cannot hold a bad character, because `loadDetails` accepts only `^[0-9]{10}$` (storage.js:22) and the mobile cleaning produces the same. A script rendered all eight rows with Devanagari digits and Latin, Devanagari and apostrophe/# details. The template adds no disallowed character. A name or address outside the set is left out of the English block only. Devanagari digits become 0-9. Check 6 runs on `draft.en` only and lists each bad character. "Citizens Charter" has no apostrophe.
+- Typed text: goes through `handleText`, so `llm` is passed only when `page.config.llm`. The LLM context has no details. Details-capture text goes to `onDetailsTranscript` only, and unsent text is cleared when the box changes screen (app.js:100).
+- XSS: typed and spoken text, panel answers and LLM prompts are all set with `textContent`. The only HTML sinks are the constant `TICK_SVG` (app.js:148, 169).
+- Tap handling: a second tap during the permission check cancels cleanly (`if (!holding) return`). Taps while "Working..." are ignored. A tap while the app speaks cancels speech and records. The 120 s timer is cleared in `onRelease`. A Chrome self-end keeps the interim text and restarts.
+
+### BLOCKING
+
+None.
+
+### Open question for the main session (not decided here)
+
+Q1. public/engine/dialogue.js:281 (`dontHave`). Take a round that asks the case together with the number and the date: the pension prompt, or "which department". Reproduced with a script: choose Yes, story "Meri pension ka paisa March se atka hai, koi jawab nahi", so last_asked is [case, number, date]. Tap both "don't have" buttons. `view` is null, the same prompt stays, and the case is still asked with its case buttons. The round ends only when the case is given. D-45 says the round ends "when every fact asked in the round has been resolved by buttons" and the app moves on "to the next round for a fact still missing, such as the case". That could mean either (a) the round stays open, as built, or (b) a new case-only round starts and uses one of the three rounds. If the product manager picks (b), this becomes BLOCKING. The user is not stuck either way.
+
+### NON-BLOCKING
+
+1. (Not run: no browser. QA to try.) public/app.js:676 (`onTyped`) with public/app.js:603-614 (`onPress`). Send is not locked while the first-time microphone permission prompt is open. During the prompt `holding` is true but `buttonState` is still `ready`, so the type box stays enabled. Steps to reproduce: (1) use AI mode with a fresh microphone permission; (2) tap the speak button so the permission prompt opens; (3) type a reply and press Send ("Working..."); (4) allow the microphone before the LLM replies. `onPress` then calls `setButton('ready')`, which unlocks the button and the type box while `handleTranscript` is still waiting. A second reply can then run at the same time and overwrite `session`. Suggested fix: in `onTyped`, return early when `holding` is true, or disable the type box while `holding`.
+2. public/app.js:483-486 (`chromeRecorder` `onend`). If `rec.start()` throws on restart, the screen still shows "Listening... tap again to stop" but nothing is recorded until the user taps again. The text heard so far is kept. Suggested fix: show the stt-failed nudge or stop the recording when the restart fails. A repeated `network` error can also restart in a tight loop until 120 s. That loop was there before this change.
+3. public/app.js:153-157 (`syncControls`). The type box is gated only on the D-44 answer, not on the language. Typing before a language is chosen is handled as Hindi (`speakLang()` defaults to `hi`). The spec does not forbid this (AC-82 gates only the speak button), so this is for information only.
+4. public/app.js:360 (`showBlocked`). It hides `dont-have` but not `case-buttons` or `accept`. With D-7a, D-7i or D-7k showing during a follow-up or read-back, those buttons stay visible while the prompt or draft is hidden. Steps (not run): reach read-back, revoke the microphone, then tap the speak button. Suggested fix: add `case-buttons` and `accept` to the hidden list.
+
+VERDICT: APPROVED
+
+---
+
 ## Round 2 (29 Nov, B1/B2 re-check)
 
 Scope: `git diff 24be9d7..HEAD` (commits 6a92de6, 03806d1). Changed files: design.md, docs/decisions.md, qa-report.md (new), review.md (new). No code or test file changed (`git diff --stat`).
