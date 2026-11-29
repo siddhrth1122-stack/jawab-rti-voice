@@ -64,6 +64,9 @@ p { margin: 0; }
 /* Paired strings: Hindi above English. */
 .pair .hi { font-size: var(--fs-body); font-weight: 400; color: var(--text); }
 .pair .en { font-size: var(--fs-small); font-weight: 400; color: var(--text-muted); }
+/* D-54: English first takes the Hindi line's colour; kept low so screen colours below still apply. */
+.en-first > .en { color: var(--text); }
+.en-first > .hi { color: var(--text-muted); }
 .prompt .pair .hi { font-size: var(--fs-prompt); font-weight: 500; }
 .prompt .pair .en { font-size: var(--fs-body); }
 .prompt.explain .pair .hi { font-size: var(--fs-body); font-weight: 400; }
@@ -274,14 +277,29 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 .type-box textarea:disabled { background: var(--disabled); color: var(--text-muted); }
 
 /* D-50: English line first and larger, Hindi second and smaller. */
-.pair.en-first > .en { font-size: var(--fs-body); color: var(--text); }
-.pair.en-first > .hi { font-size: var(--fs-small); color: var(--text-muted); }
+.pair.en-first > .en { font-size: var(--fs-body); }
+.pair.en-first > .hi { font-size: var(--fs-small); }
 .prompt .pair.en-first > .en { font-size: var(--fs-prompt); font-weight: 500; }
 .prompt .pair.en-first > .hi { font-size: var(--fs-small); font-weight: 400; }
 .message .pair.en-first > .en, .message .pair.en-first > .hi { color: var(--error); }
 .warning .pair.en-first > .en, .warning .pair.en-first > .hi { color: var(--warning); }
 
 .muted-line .hi, .muted-line .en { color: var(--text-muted); }
+
+/* D-54: English first on the headings, status, explanation line, titles and panel values. */
+.prompt.explain .pair.en-first > .en { font-size: var(--fs-body); font-weight: 400; }
+.heading.en-first > .en { font-size: var(--fs-heading); font-weight: 700; color: var(--info); }
+.heading.en-first > .hi { font-size: var(--fs-body); font-weight: 400; color: var(--text-muted); }
+.status.en-first > .en { font-size: var(--fs-heading); font-weight: 700; }
+.status.en-first > .hi { font-size: var(--fs-prompt); font-weight: 500; }
+.status.en-first .hi::before { content: none; }
+.status.yes.en-first .en::before { content: "\2713  "; }
+.status.no.en-first .en::before { content: "!  "; }
+.summary-title.en-first > .en, .panel-title.en-first > .en, .panel-toggle .en-first > .en { font-weight: 700; color: var(--info); }
+.summary-title.en-first > .hi, .panel-title.en-first > .hi, .panel-toggle .en-first > .hi { font-weight: 400; color: var(--text-muted); }
+#panel-body dd.en-first > .en { font-weight: 600; }
+#panel-body dd.en-first > .hi { font-weight: 400; }
+.hold-label.muted .en { color: var(--text-muted); }
 
 /* A-3: in the setup state the disabled speak bar sits in the page. */
 .bottom-bar.inline { position: static; border-top: 0; padding: 0; background: transparent; }

@@ -2,7 +2,7 @@
 // Only saved details (D-38) and My RTIs entries (D-39) are stored, only in this browser's localStorage,
 // never on a server (D-40). No user text is logged (D-10, architecture §14).
 
-import { S, FRAMES, trackerText } from './engine/strings.js';
+import { S, FRAMES, trackerText, readbackNext } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
   setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
@@ -48,11 +48,11 @@ const TICK_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="t
 
 // ---- rendering helpers ----
 
-// D-50: with English chosen, prompts, messages and next-step lines show the English line first.
+// D-50, D-54: with English chosen, every pair shows the English line first.
 const enFirst = () => page.lang === 'en';
 const speakLang = () => (page.lang === 'en' ? 'en' : 'hi');
 
-function pairNodes(pair, englishFirst = false) {
+function pairNodes(pair, englishFirst = enFirst()) {
   const hi = document.createElement('p');
   hi.className = 'hi';
   hi.lang = 'hi';
@@ -64,18 +64,25 @@ function pairNodes(pair, englishFirst = false) {
   return englishFirst ? [en, hi] : [hi, en];
 }
 
-function pairEl(pair, tag = 'div', englishFirst = false) {
+function pairEl(pair, tag = 'div', englishFirst = enFirst()) {
   const el = document.createElement(tag);
   el.className = englishFirst ? 'pair en-first' : 'pair';
   el.append(...pairNodes(pair, englishFirst));
   return el;
 }
 
-function fillPair(el, pair, englishFirst = false) {
+function fillPair(el, pair, englishFirst = enFirst()) {
   el.classList.add('pair');
   el.classList.toggle('en-first', englishFirst);
   el.replaceChildren(...pairNodes(pair, englishFirst));
 }
+
+// D-54: the fixed [data-pair] lines are filled again when the language changes.
+function refreshPairs() {
+  document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
+}
+
+const pairClass = (base) => (enFirst() ? `${base} en-first` : base);
 
 function showScreen(id) {
   for (const s of ['s1', 's2', 's3', 's4', 's5', 's6']) $(s).hidden = s !== id;
@@ -119,7 +126,7 @@ function placeControlsIn(bar, box) {
   if ($('s1').hidden) return;
   box.hidden = false;
   if (session.phase === 'story') {
-    $('s1').querySelector('.next-step').after(box);
+    $('prompt-area').after(box); // D-55: the question first, then the type box
     const inline = setupMissing();
     bar.classList.toggle('inline', inline);
     if (inline) box.after(bar);
@@ -146,7 +153,7 @@ function renderChoice(id, pair, selected) {
   b.setAttribute('aria-pressed', String(selected));
   b.classList.toggle('selected', selected);
   fillPair(b, pair);
-  if (selected) b.querySelector('.hi').insertAdjacentHTML('afterbegin', TICK_SVG);
+  if (selected) b.firstElementChild.insertAdjacentHTML('afterbegin', TICK_SVG);
 }
 
 function renderChoices() {
@@ -176,7 +183,7 @@ function renderFrame(screenId, step, kind) {
   const explain = sec.querySelector('.explain');
   explain.hidden = !f.explain;
   if (f.explain) fillPair(explain, f.explain);
-  let next = f.next;
+  let next = kind === 'readback' ? readbackNext(page.lang, session.has_number === 'no') : f.next; // D-54
   if (blocked === 'mic') next = S.nextMic;
   else if (blocked === 'nostt') next = S.nextNoStt;
   else if (step === 6) next = S.nextOutputDone;
@@ -233,7 +240,7 @@ function renderMain(view) {
     // design A-6: after a nudge in a round, its question is shown again (not spoken)
     $('prompt-area').replaceChildren(card, ...(view.repeatPairs || []).map((p) => pairEl(p, 'div', enFirst())));
   } else {
-    $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p, 'div', enFirst() && p !== S.opening)));
+    $('prompt-area').replaceChildren(...view.promptPairs.map((p) => pairEl(p))); // D-54: the D-27 line too
   }
   showTranscript();
   const draft = page.lang === 'en' ? view.draftEn : view.draftHi; // D-50: the draft in the chosen language
@@ -244,6 +251,7 @@ function renderMain(view) {
   $('draft').textContent = draft || '';
   $('edit-note').hidden = !view.editNote;
   $('accept').hidden = session.phase !== 'readback'; // D-45 P2
+  $('start-again-s1').hidden = session.phase !== 'readback'; // D-52
   renderCaseButtons();
   renderDontHave();
   $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
@@ -320,7 +328,7 @@ function renderPanel() {
   $('case-panel').classList.toggle('open', page.panelOpen);
   $('panel-body').replaceChildren(...casePanel(session).flatMap(({ label, value }) => {
     const dt = document.createElement('dt');
-    dt.className = 'pair';
+    dt.className = pairClass('pair');
     dt.append(...pairNodes(label));
     const dd = document.createElement('dd');
     if (value.list) {
@@ -335,7 +343,7 @@ function renderPanel() {
       dd.className = 'value';
       dd.textContent = value.text;
     } else {
-      dd.className = value.chip ? `pair chip ${value.chip}` : 'pair value';
+      dd.className = pairClass(value.chip ? `pair chip ${value.chip}` : 'pair value');
       dd.append(...pairNodes(value.pair));
     }
     return [dt, dd];
@@ -358,7 +366,7 @@ function showBlocked(kind) {
   }
   $('try-again').hidden = kind === 'nostt';
   $('message-card').hidden = false;
-  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have', 'case-buttons', 'accept']) $(id).hidden = true;
+  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have', 'case-buttons', 'accept', 'start-again-s1']) $(id).hidden = true;
   setButton('disabled');
   renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
@@ -402,12 +410,13 @@ function cancelSpeech() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
+// Resolves 'end', or 'timeout' when onend has not fired in time (D-51 watchdog).
 function speakOne(line, voice) {
   return new Promise((resolve) => {
     const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
     u.lang = voice.lang;
-    const timer = setTimeout(() => resolve('timeout'), speechWatchdogMs(line)); // D-51 watchdog
+    const timer = setTimeout(() => resolve('timeout'), speechWatchdogMs(line));
     u.onend = () => { clearTimeout(timer); resolve('end'); };
     u.onerror = u.onend;
     speechSynthesis.speak(u);
@@ -681,6 +690,16 @@ async function handleText(text, detectedLanguage) {
   present(r.view);
 }
 
+// D-55: with the type box focused, its question stays in view above it and above a fixed speak bar.
+function showPromptAboveBox() {
+  const prompt = inCapture() ? $('d-prompt') : $('prompt-area');
+  if (prompt.hidden || (!inCapture() && $('s1').hidden)) return;
+  const bar = $('hold-bar');
+  const limit = !bar.hidden && getComputedStyle(bar).position === 'fixed' ? bar.getBoundingClientRect().top : window.innerHeight;
+  const { top } = prompt.getBoundingClientRect();
+  if (top < 0 || top >= limit) window.scrollBy(0, top - 8);
+}
+
 // D-46 Send. A details answer goes only to the D-38 cleaning, never to handleTranscript (AC-69).
 async function onTyped() {
   const field = $('type-field');
@@ -728,7 +747,7 @@ function renderOutput(o) {
   renderFrame('s3', trackerStep(session.phase), 'output');
   const status = $('status');
   fillPair(status, o.ready ? S.readyYes : S.readyNo);
-  status.className = `status pair ${o.ready ? 'yes' : 'no'}`;
+  status.className = pairClass(`status pair ${o.ready ? 'yes' : 'no'}`);
   $('status-box').className = o.ready ? '' : 'card warning';
   $('failed-checks').hidden = o.ready;
   $('failed-checks').replaceChildren(...o.failedChecks.map((c) => pairEl(c)));
@@ -737,11 +756,15 @@ function renderOutput(o) {
   ng.replaceChildren(...(o.notGiven ? [pairEl(o.notGiven), pairEl(S.notGivenNote)] : []));
   $('summary-rows').replaceChildren(...o.summary.flatMap((r) => { // D-37
     const dt = document.createElement('dt');
-    dt.className = 'pair';
+    dt.className = pairClass('pair');
     dt.append(...pairNodes(r.label));
     const dd = document.createElement('dd');
+    const bilingual = r.lines.length === 2 && r.label !== S.summaryGoesTo; // a Hindi/English value pair
     if (r.notGiven) {
-      dd.className = 'pair chip';
+      dd.className = pairClass('pair chip');
+      dd.append(...pairNodes({ hi: r.lines[0], en: r.lines[1] }));
+    } else if (bilingual && enFirst()) { // D-54: English first; with Hindi chosen the value lines are unchanged
+      dd.className = 'value pair en-first';
       dd.append(...pairNodes({ hi: r.lines[0], en: r.lines[1] }));
     } else {
       dd.className = 'value';
@@ -1028,13 +1051,14 @@ function rtiLines(e, el) {
     return span;
   };
   const l1 = line('line1');
-  l1.textContent = `${toDmy(e.created)} · ${e.label_hi} / ${e.label_en}`;
+  const both = (hi, en) => (enFirst() ? `${en} / ${hi}` : `${hi} / ${en}`); // D-54
+  l1.textContent = `${toDmy(e.created)} · ${both(e.label_hi, e.label_en)}`;
   const l2 = line('line2');
   l2.textContent = e.public_authority;
   const l3 = line('line3');
   const date = document.createElement('strong');
   date.textContent = toDmy(addDays(e.created, 30));
-  l3.append(`${S.appealReminder.hi} / ${S.appealReminder.en}: `, date);
+  l3.append(`${both(S.appealReminder.hi, S.appealReminder.en)}: `, date);
   el.replaceChildren(l1, l2, l3);
 }
 
@@ -1126,6 +1150,7 @@ function chooseLang(lang) {
   const wasMissing = setupMissing();
   page.lang = lang;
   saveLang(lang); // on failure it is used for this visit only, with no message
+  refreshPairs(); // D-54
   setupChanged(wasMissing);
 }
 
@@ -1154,7 +1179,7 @@ function setupChanged(wasMissing) {
 async function init() {
   page.details = loadDetails(); // a read failure counts as no details (architecture §17.3)
   page.lang = loadLang(); // D-42: a read failure counts as no choice
-  document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
+  refreshPairs();
   renderMain(startView());
   setButton('ready');
 
@@ -1185,6 +1210,7 @@ async function init() {
   $('num-no').addEventListener('click', () => chooseNumber('no'));
   $('type-field').addEventListener('input', syncControls);
   $('type-send').addEventListener('click', onTyped);
+  $('type-field').addEventListener('focus', () => setTimeout(showPromptAboveBox, 0)); // after the browser's own focus scroll
   $('accept').addEventListener('click', onAccept);
   $('panel-toggle').addEventListener('click', () => {
     page.panelOpen = !page.panelOpen;
@@ -1202,6 +1228,7 @@ async function init() {
   $('ics').addEventListener('click', () => renderFrame('s3', 6, 'output')); // D-36 step 6; the download goes ahead
   $('start-again-s2').addEventListener('click', startAgain);
   $('start-again-s3').addEventListener('click', startAgain);
+  $('start-again-s1').addEventListener('click', () => { if (!holding && buttonState !== 'working') startAgain(); }); // D-52
   $('my-details').addEventListener('click', () => { if (!holding) openDetails('s1'); });
   $('add-details').addEventListener('click', () => openDetails('s3'));
   $('my-rtis').addEventListener('click', () => { if (!holding) openList(); });
