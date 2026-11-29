@@ -19,8 +19,8 @@ Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished R
 
 ### 3.1 The flow (all six steps work end to end and appear in the demo)
 
-1. **Speak the story.** He holds a button and speaks his story. Recording stops when he releases the button, or after 120 seconds (D-7m).
-2. **Follow-up questions.**
+1. **Speak the story.** He holds a button and speaks his story. Recording stops when he releases the button, or after 120 seconds (D-7m). (Changed 29 Nov: he first chooses a language and answers whether he has a number (D-42, D-44). He then taps to start and taps to stop (D-43), or types (D-46).)
+2. **Follow-up questions.** (29 Nov: on-screen "don't have" buttons, D-45, and the "Your case so far" panel, D-47.)
    - The app asks by voice, in Hindi, only for the facts that are missing:
      - which office or department, which means one row of the authority table;
      - the application or claim number;
@@ -39,7 +39,7 @@ Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished R
    - He says "theek hai" or another accept phrase (D-2) to accept.
    - Or he corrects by voice: change the number, change the date, change the case, or remove a question (D-2).
 5. **Output.** The output screen shows:
-   - the finished RTI text in Hindi and in English, each with a copy button (D-14);
+   - the finished RTI text in Hindi and in English, each with a copy button (D-14) (29 Nov: English first, for RTI Online; Hindi for post or print only; D-48);
    - the public authority and ministry or department it goes to;
    - the Rs 10 fee and the BPL fee-exemption line (D-7n);
    - the ready-to-file status (D-6) and any "Not given" facts;
@@ -50,14 +50,14 @@ Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished R
 
 - Never put a fact in the RTI text that the user did not say. Ask instead.
 - State on screen that the app drafts the RTI and does not give legal advice.
-- Nothing is stored on any server. Only my details (D-38) and My RTIs (D-39) are stored, and only in that browser (D-40). No audio or transcript is stored anywhere (D-10).
+- Nothing is stored on any server. Only my details (D-38) and My RTIs (D-39) are stored, and only in that browser (D-40). No audio or transcript is stored anywhere (D-10). (29 Nov: the speaking-language choice is also stored in that browser, D-42.)
 
 ### 3.3 Inputs and modes
 
-- **Input:** voice through the browser microphone.
+- **Input:** voice through the browser microphone. (29 Nov: or typed text, plus on-screen buttons; D-45, D-46.)
 - **Speech to text:**
   - Uses the Wispr Flow API, from the server, when its key is set.
-  - Otherwise uses Chrome's built-in speech recognition with `lang = "hi-IN"`.
+  - Otherwise uses Chrome's built-in speech recognition with `lang = "hi-IN"`. (Changed 29 Nov: `"hi-IN"` or `"en-IN"`, as chosen by the user, D-42.)
 - **Follow-up questions and corrections:**
   - Use the Claude API (D-8) when `ANTHROPIC_API_KEY` is set.
   - With no keys, rule-based and template mode completes the whole flow.
@@ -128,6 +128,23 @@ Siddharth saw the design and said: "Nothing is understandable in that design. Us
 - **Privacy line and README** are updated to say what is stored and where (D-40).
 - **Cut rule.** If time runs short, priority 3 is dropped first, then priority 2. A dropped priority's ACs are not checked, and none of its screens, buttons or wording appear. With priority 2 dropped, D-4 and the original AC-24 apply. With both dropped, the D-33 privacy line stays.
 
+### 3.8 Change of 29 Nov 2026: rework after Siddharth's no-key test (D-41)
+
+Siddharth tested http://localhost:3000 in no-key mode (Chrome hi-IN, rule-based) and asked for a rework. Product choices were delegated to the product manager. "P1" (must ship) and "P2" (cut first) are 29 Nov labels, separate from the 28 Nov priorities 1–3. Nothing in this change needs an API key.
+
+- **P1:**
+  - a speaking-language choice, हिंदी (hi-IN) or English (en-IN), remembered in this browser (D-42);
+  - tap to start and tap to stop (D-43);
+  - an up-front "do you have a number?" yes/no (D-44);
+  - "don't have" buttons for the number and the date (D-45);
+  - a type-instead-of-speak box on every voice step (D-46);
+  - the two-part layout with "Your case so far" (D-47);
+  - an RTI Online-safe English text with check 6, the Hindi text labelled for post or print only, and revised filing steps (D-48).
+- **P2:**
+  - case buttons and a read-back accept button (D-45);
+  - a "keep ready" line above the filing steps (D-49).
+- **Cut rule.** P2 is dropped first. A dropped P2 item's ACs are not checked, and none of its UI or wording appears. P1 is not dropped.
+
 ## 4. Non-goals
 
 - Automatic filing on RTI Online. The user pastes the text in himself; the portal has no public API.
@@ -140,7 +157,9 @@ Siddharth saw the design and said: "Nothing is understandable in that design. Us
 - First and second appeals, beyond the day-30 reminder.
 - Operator (cyber cafe) mode.
 - A local LLM inside docker (round-1 answer 2).
-- Typed text input or a text editor for the draft (D-7a, D-7h).
+- Typed text input or a text editor for the draft (D-7a, D-7h). (Changed 29 Nov: typed answers are now in scope (D-46). A text editor for the draft is still out of scope.)
+- Transliterating names or addresses between scripts (D-48).
+- English spoken prompts, or an English read-back draft, when English is chosen (D-42).
 - Storing audio or transcripts anywhere (D-10). Storing details or drafts anywhere other than that browser's `localStorage` (D-40).
 - Questions added by the app or the LLM beyond the fixed four (D-1).
 - More than one stuck application per RTI (D-7g).
@@ -157,7 +176,7 @@ Siddharth saw the design and said: "Nothing is understandable in that design. Us
 6. Siddharth dictates all his prompts, answers and instructions to Claude with Wispr Flow (round-2 answer 4). Claude writes the README and deck, and Siddharth reviews them (round-1 answer 5).
 7. The RTI text is produced in both Hindi and English until Siddharth chooses the final language (round-1 answer 1, D-14).
 8. The 8 authority rows were verified on RTI Online on 28 Nov 2026 (research.md §2). They are assumed unchanged during evaluation.
-9. The RTI Online request-text limit is taken as 3000 characters. This is unverified (D-6).
+9. The RTI Online request-text limit is taken as 3000 characters. This is unverified (D-6). (29 Nov: confirmed by the guidelines page, research.md "RTI Online live check"; D-48.)
 10. Claude writes all code in a fresh repo with no Round 1 code. The work is committed locally throughout 28–30 Nov.
 11. Accounts are created and signed into by Siddharth himself, and keys are entered by him into .env or the host's settings, never in chat, code or commits. This covers hosting, YouTube, GitHub, hackathon submission, the Anthropic key and Wispr Flow.
 12. The user test happens 2–13 Dec 2026, only if shortlisted (round-1 answer 6). No test results appear in the deck.
@@ -166,14 +185,20 @@ Siddharth saw the design and said: "Nothing is understandable in that design. Us
 15. The priority order comes from Siddharth's answer "Rework first". Priority 1 must ship. Priority 3 is dropped first, then priority 2 (D-34).
 16. The core build of §3.1–3.5 is complete (39 tests pass, and `docker compose up` works). The change is built on top of it. Its README and privacy line currently say "Jawab saves nothing".
 17. `localStorage` keeps data until the user clears the site's data. In a private or incognito window it is lost when the window closes. The deletion text in D-38/D-39 relies on this. It is general browser behaviour and was not checked in research.md.
-18. Chrome's `hi-IN` recognition may return a name and address in Devanagari. Those values appear in the same script in the English RTI text (D-38).
+18. Chrome's `hi-IN` recognition may return a name and address in Devanagari. Those values appear in the same script in the English RTI text (D-38). (Changed 29 Nov: such a value is now left out of the English text, D-48.)
 19. Nothing in research.md forbids personal details in the RTI Online request text. RTI Online also collects them in its own form fields (research.md §2), so with priority 2 they appear in both places.
+20. (29 Nov) Every detail of the 29 Nov feedback that Siddharth did not specify was delegated to the product manager. His feedback reached the product manager paraphrased by the main session.
+21. (29 Nov) The cause of the garbled transcript (recognition fixed to hi-IN while he spoke English or Hinglish) is a hypothesis. It was not reproduced, because that needs a real microphone (Open question 36).
+22. (29 Nov) "People don't have one" means they have no application or reference number, not that they have no application. The D-1 "I applied for…" sentence stays (Open question 37).
+23. (29 Nov) RTI Online accepts spaces and line breaks in the request text, though the quoted rule does not name them. This is unverified.
+24. (29 Nov) Chrome's `en-IN` recognition returns Latin script for English and Hinglish speech. This is general behaviour, not checked in research.md.
+25. (29 Nov) The 28 Nov priorities 2 and 3 are in the build (public/app.js has the details and My RTIs code).
 
 ## 6. Open questions
 
 ### Siddharth decides (not decided in this spec)
 
-1. **RTI language:** Hindi, English or both. To be decided once a draft exists. Until then the build outputs both (D-14).
+1. **RTI language:** Hindi, English or both. To be decided once a draft exists. Until then the build outputs both (D-14). (29 Nov: RTI Online accepts only the English text. The Hindi text is for post or print only, D-48.)
 2. **Wispr Flow API access.** Will you apply for organisation approval via enterprise@wisprflow.ai? No self-serve sign-up and no developer.wisprflow.com site were found; keys are created at platform.wisprflow.ai after approval (research.md §3). Also unverified:
    - whether Wispr Flow supports Hindi;
    - its pricing and rate limits.
@@ -185,7 +210,7 @@ Siddharth saw the design and said: "Nothing is understandable in that design. Us
 
 ### Unverified research (to check before relying on it)
 
-8. RTI Online request-text character limit (D-6).
+8. RTI Online request-text character limit (D-6). (Resolved 29 Nov: 3000, from the guidelines page; D-48.)
 9. Free-tier sleep and payment terms for Koyeb and Render (D-9).
 10. Market figures that could not be verified are excluded from the deck unless verified from the primary source (D-12):
     - 1.86 lakh first appeals;
@@ -235,9 +260,36 @@ Still unverified:
 
     Check this on the live form, together with the 3000-character limit (item 8).
 
+    (Resolved 29 Nov: RTI Online accepts only A–Z, a–z, 0–9 and `, . - _ ( ) / @ : & ? \ %`. This is handled by D-48.)
+
+### Added by the 29 Nov change
+
+Siddharth decides or checks:
+
+36. **Microphone check of the language fix.** This can only be done with a real microphone.
+    - In Chrome at http://localhost:3000, choose "English", tap, say "My PF claim is stuck since March", then tap again. The expected transcript is these words in Latin letters.
+    - Then choose "हिंदी", and say "मेरा पीएफ का पैसा मार्च से अटका है". The expected transcript is that sentence in Devanagari.
+    - Report what each one shows. If English is still garbled, D-42 is not the fix.
+37. **ANSWERED 29 Nov by Siddharth: no number only (Assumption 22 holds).** **No number, or no application?** The spec assumes "people don't have one" means no number (Assumption 22). If you meant people who never applied for anything, the D-1 template ("I applied for…") does not fit them, and a new template would be needed. That is not in scope now.
+38. **ANSWERED 29 Nov by Siddharth: yes, English prompts (D-50, AC-96).** **English prompts.** When English is chosen, the prompts are still spoken in Hindi and read-back still shows the Hindi draft (D-42). Do you want English voice prompts? They are not in scope now.
+
+Still unverified:
+
+39. Whether RTI Online accepts spaces and line breaks (Assumption 23). Also, the form fields after the OTP (authority, name, address, PIN, citizenship, BPL) come from a third-party source and were not seen live (research.md). Both affect D-48 and D-49.
+
+Decided by the product manager (delegated; Siddharth may overturn any of them):
+
+40. Rework scope, P1/P2 and cut rule: D-41. Language choice: D-42. Tap to talk and the reissued lines: D-43. Up-front number question: D-44. Don't-have, case and accept buttons: D-45. Typing: D-46. Layout: D-47. RTI Online-safe text and filing steps: D-48. Keep-ready line: D-49.
+
 ## 7. Acceptance criteria
 
 "No-key mode" means no .env file and no keys set. "LLM mode" means `ANTHROPIC_API_KEY` is set. Unless stated otherwise, each flow criterion must pass in no-key mode in desktop Chrome on http://localhost:3000.
+
+**Reading AC-1 to AC-81 after 29 Nov (D-41).**
+- "Hold button" and "hold-to-speak button" mean the D-43 tap-to-speak button. "Press and hold" means the first tap, and "release" means the second tap.
+- "Transcript" includes text typed in the D-46 box.
+- A criterion that involves the application number is checked with "हाँ, है / Yes" chosen on the D-44 question.
+- Every D-17 label and every D-36 or D-38 line reissued in D-43 or D-48 is checked against the reissued wording.
 
 ### Startup and packaging
 
@@ -252,20 +304,20 @@ Still unverified:
 - **AC-6:** The main screen and the output screen both show, as text, that Jawab drafts the RTI and does not give legal advice, in Hindi and English.
 - **AC-7 (changed 28 Nov):** The main screen shows the privacy line that names where voice and text are sent. It is the D-33 line if neither priority 2 nor priority 3 ships. Otherwise it is the D-40 line (AC-79).
 - **AC-8:** With no keys, the main screen opens and the full flow completes (AC-10 to AC-30). The text "key not set" does not appear anywhere in Chrome.
-- **AC-9:** In a browser with no `SpeechRecognition`/`webkitSpeechRecognition` and no Wispr Flow key, the hold button is disabled and the screen shows "Speech to text: key not set" and the "open it in Chrome" message from D-7i.
+- **AC-9 (changed 29 Nov):** In a browser with no `SpeechRecognition`/`webkitSpeechRecognition` and no Wispr Flow key, the hold button is disabled and the screen shows "Speech to text: key not set" and the "open it in Chrome" message from D-7i. Once the D-44 question is answered, the D-46 type box is enabled, and the flow completes by typing.
 
 ### Step 1: speak
 
-- **AC-10:** Pressing and holding the button records, and releasing it stops recording. The transcript of what was said is shown on screen.
-- **AC-11:** A recording still held at 120 seconds stops on its own.
+- **AC-10 (changed 29 Nov, D-43):** One tap starts recording, and a second tap stops it. The transcript of what was said is shown on screen.
+- **AC-11 (changed 29 Nov):** A recording not stopped by a second tap stops on its own at 120 seconds.
 
 ### Step 2: follow-up questions
 
-- **AC-12:** For the spoken story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi", the app matches the `pf` row. Its first follow-up prompt asks for the claim number and the application date, and does not ask for the office or department.
+- **AC-12:** For the spoken story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi", the app matches the `pf` row. Its first follow-up prompt asks for the claim number and the application date, and does not ask for the office or department. (29 Nov: checked with "Yes" on D-44; for "No", see AC-86.)
 - **AC-13:** Every follow-up prompt is shown on screen in Devanagari Hindi, and is spoken with a voice whose language tag starts with `hi` when one is available.
 - **AC-14:** A follow-up prompt asks only for facts that are still missing. A fact supplied in an earlier answer is not asked again.
 - **AC-15:** After three follow-up rounds with facts still missing, the app goes to read-back without a fourth question. The output lists the missing facts under "Not given".
-- **AC-16:** An answer of "pata nahi" or "yaad nahi" to a fact marks it "Not given", and the fact is not asked again.
+- **AC-16:** An answer of "pata nahi" or "yaad nahi" to a fact marks it "Not given", and the fact is not asked again. (29 Nov: so does the D-45 button, AC-87.)
 - **AC-17:** For a story that says only "pension" with no other table keyword, the app asks which pension it is, naming the PF/EPS, central government and NPS options. This counts as one round.
 
 ### Steps 3 and 4: read-back, accept, correct
@@ -278,20 +330,21 @@ Still unverified:
 
 ### Step 5: output
 
-- **AC-23:** The output screen shows the RTI text in Hindi and in English, each built from the D-1 template. Each text has its own copy button, which puts exactly that text on the clipboard.
+- **AC-23:** The output screen shows the RTI text in Hindi and in English, each built from the D-1 template. Each text has its own copy button, which puts exactly that text on the clipboard. (29 Nov: the order and labels are set by AC-90, and English question 3 by D-48.)
 - **AC-24 (changed 28 Nov):** When no details are saved, or priority 2 is not shipped, neither text contains the applicant's name, address, phone number or a signature block (D-4). When details are saved, AC-66 applies instead.
 - **AC-25:** Every application number and every date part (day, month, year) in the output text appears in one of the user's transcripts. When a fact was not given, its whole template part is left out and no placeholder or `{`/`}` appears.
 - **AC-26:** The output shows the selected row's `public_authority` and `ministry_department`, exactly as in the D-5 table.
 - **AC-27:** The output shows the fee as Rs 10 and the BPL exemption line from D-7n.
-- **AC-28:** The output shows numbered filing steps for RTI Online that include, in order:
+- **AC-28 (changed 29 Nov):** The output shows the eight D-48 filing steps, word for word and in order:
   1. open rtionline.gov.in and choose Submit Request;
   2. accept the guidelines;
-  3. choose the ministry or department, then the public authority shown;
-  4. enter personal details;
-  5. paste the copied text;
-  6. pay Rs 10, or tick BPL and upload proof;
-  7. submit and note the registration number.
-- **AC-29:** The output shows "Ready to file: Yes" only when all five D-6 checks pass. Otherwise it shows "Ready to file: No" and names each failed check.
+  3. enter the email ID, mobile and security code, then the email OTP;
+  4. choose the ministry or department, then the public authority shown;
+  5. enter name, address, PIN code, citizenship and BPL;
+  6. paste the copied English text, not the Hindi;
+  7. pay Rs 10, or tick BPL and upload proof;
+  8. submit and note the registration number.
+- **AC-29 (changed 29 Nov):** The output shows "Ready to file: Yes" only when all six D-6 checks pass, including D-48 check 6. Otherwise it shows "Ready to file: No" and names each failed check.
 
 ### Step 6: reminder
 
@@ -305,7 +358,7 @@ Still unverified:
 
 ### Edge cases
 
-- **AC-31:** When microphone permission is denied, the D-7a message and a "Try again" button are shown, and the flow does not move on.
+- **AC-31 (changed 29 Nov):** When microphone permission is denied, the D-7a message, a "Try again" button and the D-43 next-step override are shown, and the flow does not move on by voice. Typing in the D-46 box completes the flow.
 - **AC-32:** An empty transcript, or one under 2 words, plays the D-7b message and does not use up a follow-up round.
 - **AC-33:** When no `hi` voice is available, the D-7c message is shown. Every prompt still appears as text, and no prompt is spoken with a non-Hindi voice.
 - **AC-34:** A story that matches no table row and no state keyword, still unmatched after three rounds, produces no draft. The app shows and speaks the D-7d message listing all eight cases, and shows "Start again".
@@ -359,8 +412,8 @@ Still unverified:
   - step 4 from that press until the reply is handled, and step 3 again after a correction is read back;
   - step 5 on the output screen;
   - step 6, with all six segments marked done, after the .ics button is pressed.
-- **AC-53:** Each screen in the D-36 table shows its heading, explanation line and next-step line word for word, with Hindi above English. None of these lines is spoken. With D-7a or D-7i, the next-step line is the D-36 override.
-- **AC-54:** The main screen shows the "how it works" strip below the D-27 line (amended 28 Nov, design.md N-1). It has three numbered items with the D-36 wording, each with an inline SVG icon. The strip is not spoken, and it does not appear on any other screen.
+- **AC-53:** Each screen in the D-36 table shows its heading, explanation line and next-step line word for word, with Hindi above English. None of these lines is spoken. With D-7a or D-7i, the next-step line is the D-36 override. (29 Nov: the next-step lines and overrides as reissued in D-43, AC-84.)
+- **AC-54:** The main screen shows the "how it works" strip below the D-27 line (amended 28 Nov, design.md N-1). It has three numbered items with the D-36 wording, each with an inline SVG icon. The strip is not spoken, and it does not appear on any other screen. (29 Nov: item 1 as reissued in D-43.)
 - **AC-55:** The output screen shows the D-37 "सारांश / Summary" card above the RTI texts.
   - The card has five labelled rows: case, goes to, number, date applied, fee.
   - The case, authority, ministry, number and date values are identical to those in the RTI texts and in AC-26.
@@ -374,13 +427,13 @@ Still unverified:
 - **AC-57:** Every text and background pair on every screen, including the hold-button label in each state, has a contrast ratio of at least 4.5:1, measured with a WCAG contrast checker.
 - **AC-58:** At 360 px viewport width, no screen (including the priority 2 and 3 screens if shipped) scrolls sideways.
 - **AC-59:** Loading and using the app makes no request to any origin other than the app's own origin for styles, fonts, icons or scripts.
-- **AC-60:** After the priority 1 rework, AC-1 to AC-50 still pass, with AC-7 and AC-24 as changed.
+- **AC-60:** After the priority 1 rework, AC-1 to AC-50 still pass, with AC-7 and AC-24 as changed. (Superseded 29 Nov by AC-94.)
 
 ### Change of 28 Nov: priority 2, my details
 
 - **AC-61:** The main screen shows a "मेरी जानकारी / My details" button. When no details are saved, the output screen shows an "अपनी जानकारी RTI में जोड़ें / Add my details to the RTI" button. Both open the D-38 details screen, which has no step tracker.
 - **AC-62:** The details screen asks for name, then address, then mobile.
-  - Each prompt is shown with its D-38 wording and spoken in Hindi, and each answer uses the hold button.
+  - Each prompt is shown with its D-38 wording and spoken in Hindi, and each answer uses the hold button (29 Nov: or the D-46 type box).
   - Each transcript is shown.
   - "छोड़ें / Skip", or a D-7l phrase, skips the field.
   - The review lists the three fields with their values, or "नहीं दिया / Skipped", each with "फिर से बोलें / Speak again", plus "सेव करें / Save".
@@ -398,10 +451,11 @@ Still unverified:
   - The values are exactly as saved, with no transliteration.
   - A skipped field's line is absent.
   - D-6 check 4 counts the block's characters.
+  - (Changed 29 Nov) In the English text, a name or address line that RTI Online cannot accept is left out (AC-89).
 - **AC-67:** From the output screen, "Add my details", Save, and the return to the output screen leave both texts containing the block. The ready-to-file result is recomputed, and both copy buttons copy the updated texts.
 - **AC-68:** With `speechSynthesis.speak` wrapped to record its text, a full run with saved details (including read-back) never passes the saved name, address or mobile number to it.
 - **AC-69:** In a full run with saved details, in both no-key and LLM mode:
-  - no request body from the browser contains the D-38 applicant block, or any answer transcript from the details screen;
+  - no request body from the browser contains the D-38 applicant block, or any answer transcript (29 Nov: or typed answer) from the details screen;
   - server logs contain neither of these.
 
   Audio sent for speech-to-text, and the user's own story and follow-up transcripts, are excluded from this check.
@@ -428,9 +482,82 @@ Still unverified:
   - states which of priority 2 and 3 are in the build;
   - states what is stored, that it is stored only in the browser's `localStorage` and never on a server;
   - explains how to delete it (the delete buttons, or clearing the browser's site data);
-  - states that spoken details still go through speech-to-text.
+  - states that spoken details still go through speech-to-text;
+  - (added 29 Nov) states that the speaking-language choice (D-42) is also stored in `localStorage`.
 
   README.md does not contain "saves nothing", and neither does the pitch deck's extracted text.
 - **AC-81:** Each shipped screen shows its D-38 or D-39 line, which says that the data is saved only in this browser and that clearing browser data deletes it:
   - (a) priority 2: the details screen shows the D-38 explanation line;
   - (b) priority 3: the My RTIs list shows the D-39 line.
+
+### Change of 29 Nov: rework after the no-key test (D-41)
+
+Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in no-key mode.
+
+- **AC-82 (P1, D-42):** Speaking language.
+  - The main screen shows "बोलने की भाषा / Speaking language" with the buttons "हिंदी / Hindi" and "English / English or Hinglish".
+  - With empty `localStorage`, neither button is selected and the speak button is disabled.
+  - Choosing हिंदी makes the next recognition start with `lang` `"hi-IN"`, and choosing English makes it start with `"en-IN"`. This is checked by inspecting the recognition object when it starts.
+  - The selected button shows a tick and `aria-pressed="true"`.
+  - After a reload, the last choice is still selected.
+  - With `localStorage` made to throw, the choice works for the visit and the flow completes.
+- **AC-83 (P1, D-43):** Tap to talk.
+  - The first tap starts recording and shows "बोलिए… रोकने के लिए फिर दबाइए / Listening… tap again to stop". The second tap stops it.
+  - With the recognition object stubbed, results delivered before and after a 5-second gap with no tap both appear in the transcript. If the recogniser ends on its own before the second tap, recording resumes and keeps the earlier text. Recording stops only on the second tap or at 120 s.
+  - The ready and speaking labels match D-43 word for word.
+- **AC-84 (P1, D-43):** Reissued lines and removed hold wording.
+  - The main (both variants), follow-up and read-back next-step lines, the D-7a and D-7i overrides, strip item 1 and the details next-step line each show their D-43 wording word for word.
+  - No file served to the browser contains "Hold and speak", "release to stop", "hold to reply", "press and hold" or "दबाकर रखें".
+- **AC-85 (P1, D-44):** The number question.
+  - The main screen shows "क्या आपके पास आवेदन या रेफ़रेंस नंबर है? / Do you have an application or reference number?" with "हाँ, है / Yes" and "नहीं है / No".
+  - The speak button and the type box stay disabled until one is chosen.
+  - Neither is selected after "Start again" or after a reload.
+- **AC-86 (P1, D-44):** The "No" path. With "No" chosen, the story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi" gives these results.
+  - The first follow-up asks only for the date (the D-17 "date" row). No round asks for the number.
+  - An answer "12 March 2026 ko aavedan kiya tha, number 55555" sets the date and does not set 55555 as the number.
+  - Neither output text contains an application or claim number part, and the summary card shows the number as "नहीं बताया गया / Not given".
+  - At read-back, "number badlo, number hai 12345" still sets the number to 12345 in both texts.
+- **AC-87 (P1, D-45):** "Don't have" buttons. With "Yes" chosen, the PF story above gives these results.
+  - The first prompt shows "मेरे पास क्लेम आईडी नहीं है / I don't have the claim ID" and "मुझे तारीख़ याद नहीं / I don't remember the date".
+  - Tapping both, with nothing spoken or typed, goes to read-back. The output lists both facts under "Not given" and shows "Ready to file: Yes".
+  - Neither fact is asked again.
+  - After a typed Tamil answer to that prompt, the D-7f message is shown and both buttons are still shown.
+  - The buttons also appear on an AC-17 pension round that asks for the number or the date.
+- **AC-88 (P1, D-46):** Typing.
+  - The main, follow-up, read-back and details-capture screens each show "या यहाँ लिखिए / Or type here" with "भेजें / Send".
+  - With microphone permission denied and "Yes" chosen on D-44, a run completes with typing only, and the typed text is shown as each transcript. The run types "My passport application has been stuck since March", then "pata nahi" to the follow-up, then "theek hai".
+  - A typed one-word story gets the D-7b message.
+  - A typed Tamil sentence gets the D-7f message.
+  - Typed details answers are covered by AC-69.
+- **AC-89 (P1, D-48):** RTI Online-safe English. The run uses saved details with the name "रमेश कुमार", a Devanagari address, mobile 9876543210, and the number given as "१२३४५".
+  - Every character of the English text matches `[A-Za-z0-9,.\-_()/@:&?\\% \n]`.
+  - Question 3 reads "Citizens Charter".
+  - The English text contains "12345".
+  - The English block has no name or address line, but the Hindi block has both.
+  - The D-48 left-out message is shown for the name and for the address.
+  - The details screen shows the D-48 English-letters line.
+  - For AC-25, a digit converted under D-48 counts as appearing in the transcript.
+- **AC-90 (P1, D-48):** Output order. The English text and its copy button come before the Hindi text, and each text has its D-48 line above it word for word. The My RTIs entry screen shows the same two lines.
+- **AC-91 (P1, D-48):** Check 6. Given an English text containing "#", either in a unit test of the ready-to-file check or in a run where the number keeps "#", the output shows:
+  - "Ready to file: No";
+  - the check name "RTI Online के अक्षर / RTI Online characters", with "#" listed;
+  - the D-48 "change these characters there" line.
+
+  Nothing in the Hindi text affects check 6.
+- **AC-92 (P1, D-47):** Layout, checked on the follow-up and read-back screens.
+  - At 1280 px viewport width, the "आपका मामला अब तक / Your case so far" panel sits to the right of the current-question part, and the two do not overlap.
+  - At 360 px, the panel is below the current-question part, collapsed when the screen first opens, and opens and closes when its heading is tapped. AC-58 still passes.
+  - The panel shows the six D-47 rows. After each answer is handled, the case, number and date rows and the answers list show the new values.
+  - The output screen has no panel.
+  - "Start again" empties it, and no `localStorage` key holds its contents.
+- **AC-93 (P2, D-45):** Case and accept buttons.
+  - A "which department" prompt shows eight case buttons. The AC-17 pension prompt shows three. The D-7g prompt shows the two named cases.
+  - Tapping "पीएफ / ईपीएस पेंशन / PF / EPS pension" gives the same next prompt as saying "PF".
+  - On read-back, "ठीक है, आगे बढ़ें / Looks right, continue" goes to the output screen, and D-6 check 2 passes.
+- **AC-94 (P1):** After the 29 Nov rework, AC-1 to AC-81 still pass, read as set out at the start of §7 and with the ACs changed on 29 Nov. This replaces AC-60. The LLM-mode criteria (AC-39, AC-40 and the LLM part of AC-69) are checked only when a key is set.
+- **AC-95 (P2, D-49):** The D-49 "keep ready" line is shown word for word, directly above the filing steps.
+
+### AC added 29 Nov after Siddharth's answer to Open question 38
+
+- **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question, message and next-step line is spoken with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50)
+

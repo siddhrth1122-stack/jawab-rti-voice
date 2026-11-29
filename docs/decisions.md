@@ -6,6 +6,8 @@ Written by the product manager on 28 Nov 2026. Siddharth's prompt gives the prod
 
 ## D-1. RTI question wording, and whether the set is fixed or adapted
 
+> 29 Nov: the wording of English question 3 is changed by D-48 ("Citizens Charter", no apostrophe).
+
 **Decision.** The set is fixed: the same four questions for every case. Only these parts change per case:
 - the slots: public authority, ministry or department, service name, application or claim number, application date;
 - any question the user removes during correction (D-2). At least one question must remain.
@@ -71,6 +73,8 @@ The Hindi wording is the product manager's own draft and has not been reviewed b
 ---
 
 ## D-2. Confirmation phrases and the correction flow
+
+> 29 Nov: a read-back accept button (P2) acts as an accept phrase (D-45). Replies can also be typed (D-46).
 
 **Decision.**
 
@@ -175,6 +179,8 @@ Rows considered and left out:
 
 ## D-6. The "ready-to-file" check
 
+> 29 Nov: check 6 (RTI Online characters, English text only) is added, and the 3000-character cap is confirmed (D-48).
+
 **Decision.** A draft is ready to file only when all of these hold:
 1. Exactly one table row is selected.
 2. The user has accepted the draft with an accept phrase (D-2).
@@ -196,7 +202,7 @@ If the number or the date is missing, the draft can still be ready to file. The 
 
 All messages are shown on screen in Hindi with English underneath. Messages marked "spoken" are also read aloud in Hindi when a Hindi voice is available.
 
-**a. Microphone permission denied.**
+**a. Microphone permission denied.** (29 Nov: the flow can now continue by typing, D-46. The next-step override is reissued in D-43.)
 - The app shows: "माइक की अनुमति नहीं मिली। ब्राउज़र की सेटिंग में इस साइट के लिए माइक चालू करें, फिर दोबारा कोशिश करें। / Microphone permission was denied. Allow the microphone for this site in your browser settings, then try again."
 - A "Try again" button re-requests permission.
 - The flow does not continue without the microphone. There is no typed input.
@@ -254,7 +260,7 @@ All messages are shown on screen in Hindi with English underneath. Messages mark
 - The draft stays unchanged. After two such replies in a row, the screen also says the text can be edited in the RTI Online text box after pasting.
 - Reason: D-2 has only four correction operations, and saying them out loud helps the user.
 
-**i. (Unlisted) Browser has no speech recognition and no Wispr Flow key is set.**
+**i. (Unlisted) Browser has no speech recognition and no Wispr Flow key is set.** (29 Nov: the type box stays enabled, D-46. The next-step override is reissued in D-43.)
 - The hold button is disabled and the screen shows: "Speech to text: key not set. इस ब्राउज़र में आवाज़ पहचानने की सुविधा नहीं है, Chrome में खोलें। / This browser cannot recognise speech; open it in Chrome."
 - Reason: this is the only case where speech input stops working for lack of a key. Siddharth asked for "key not set" to appear only where a feature stops working (round-2 answer 3).
 
@@ -267,7 +273,7 @@ All messages are shown on screen in Hindi with English underneath. Messages mark
 - The app asks the user to speak again. If Chrome speech recognition is available, that attempt and the rest of the session use it. If not, the error message is shown with "Try again".
 - Reason: Wispr Flow access is approval-only and its limits are not published (research.md §3, **unverified** behaviour).
 
-**l. (Unlisted) The user says he doesn't know a fact.**
+**l. (Unlisted) The user says he doesn't know a fact.** (29 Nov: the same result can also come from an on-screen button, D-45, or from answering "No" up front for the number, D-44.)
 - Covers "pata nahi", "yaad nahi", पता नहीं, याद नहीं, "don't know" and "don't remember".
 - The fact is marked not given and is not asked again.
 - Reason: the user should not be asked again for something he has said he doesn't have.
@@ -376,6 +382,8 @@ None of them was verified (research.md §7). The 3.85 lakh pending figure may be
 
 ## D-14. Language of the RTI text (interim position for the build)
 
+> 29 Nov: both texts stay. The English text is the one for RTI Online, and the Hindi text is labelled for post or printing only (D-48).
+
 **Decision.** The output screen shows the finished RTI text in both Hindi and English, each with its own copy button.
 
 **Reason.**
@@ -400,6 +408,8 @@ D-16 to D-23 were added on 28 Nov 2026 to answer the designer's eight questions.
 
 ## D-16. Design system and styling approach
 
+> 29 Nov: the 480 px one-column rule no longer applies to the follow-up and read-back screens at 768 px and wider (D-47). The button is tap-to-speak (D-43).
+
 **Decision.**
 - **Stack.** Plain HTML, one hand-written CSS file and vanilla JavaScript. No CSS or UI framework, no build step for styles, and no fonts, icons or scripts loaded from a CDN. Icons, such as the microphone, are inline SVG.
 - **Principles for the designer to define:**
@@ -420,6 +430,8 @@ D-16 to D-23 were added on 28 Nov 2026 to answer the designer's eight questions.
 ---
 
 ## D-17. Word-for-word wording
+
+> 29 Nov: the hold-button labels are replaced by D-43, and the AC-28 filing steps by D-48.
 
 **Decision.** The strings below are final for the build. Where a string appears on screen, Hindi goes on top and English underneath. Only the Hindi line is spoken. Strings already fixed in D-7 or D-10 are not repeated. All Hindi here is the product manager's draft and has not been reviewed by a native legal-Hindi reader, the same status as D-1 (spec.md Open question 7).
 
@@ -544,6 +556,8 @@ D-16 to D-23 were added on 28 Nov 2026 to answer the designer's eight questions.
 
 ## D-20. Hold-to-speak for every reply, and pressing it while the app speaks
 
+> 29 Nov: (a) is replaced. Speaking is tap to start and tap to stop (D-43), and typing (D-46) and on-screen buttons (D-45) are also inputs. (b) still applies, with "pressing" read as "tapping".
+
 **Decision.**
 - **(a)** Yes. The story, every follow-up answer and every accept or correct reply all use the same single hold-to-speak button. There is no other input control in the voice flow.
 - **(b)** While the app is speaking, the button stays enabled. Pressing it stops the speech (`speechSynthesis.cancel()`) and starts recording at once. While the app is waiting for the server, the button is disabled and shows the "Working…" label (D-17).
@@ -605,6 +619,8 @@ The date itself is still written at the precision the user gave (D-1).
 ---
 
 ## D-25. Pension (AC-17) and two-case (D-7g) prompts: the "पता नहीं" line, and asking the other facts in the same round
+
+> 29 Nov: these prompts also show the D-45 number and date buttons (P1) and the case buttons (P2).
 
 **Decision.**
 - **(b) Same round.** When a round includes the pension prompt or the two-case prompt, the same prompt also asks for any other missing facts, in one spoken prompt:
@@ -812,6 +828,8 @@ D-34 to D-40 were added on 28 Nov 2026 for Siddharth's change request after he s
 
 ## D-35. Colour palette and visual style (replaces the D-16 colour, decoration and type-size rules)
 
+> 29 Nov: the 480 px width is relaxed by D-47 on the follow-up and read-back screens at 768 px and wider. "Hold button" means the D-43 tap-to-speak button.
+
 **Decision.**
 - **Still in force from D-16:** the stack (plain HTML, one CSS file, vanilla JS, no CDN); phone first (at most 480 px wide, works at 360 px); the hold button as the largest element (a circle of at least 160 px); Devanagari type and line height; the 8 px spacing scale; 48 × 48 px touch targets.
 - **Palette.** These values are final for the build. Each is a CSS custom property in the stylesheet.
@@ -848,6 +866,8 @@ D-34 to D-40 were added on 28 Nov 2026 for Siddharth's change request after he s
 ---
 
 ## D-36. Step tracker, screen headings, next-step lines and the "how it works" strip (replaces D-16 "one screen, one task")
+
+> 29 Nov: D-43 reissues the main, follow-up and read-back next-step lines, the D-7a and D-7i overrides and strip item 1. D-47 replaces "no chat log" and adds the two-part layout on the follow-up and read-back screens. The main screen also shows the D-42 and D-44 choices.
 
 **Decision.**
 
@@ -937,6 +957,8 @@ Overrides of the next-step line:
 
 ## D-38. My details (replaces D-4). Priority 2
 
+> 29 Nov: the next-step line is reissued in D-43. Answers can be typed (D-46). The English block leaves out a name or address that RTI Online cannot accept, and the screen adds an English-letters line (D-48).
+
 **Decision.**
 - **What is collected.** Name, address and mobile number. The user speaks them once, and they are saved only in this browser's `localStorage`.
 - **Entry points.**
@@ -1013,6 +1035,8 @@ Overrides of the next-step line:
 
 ## D-39. My RTIs (replaces D-10 "nothing is stored" for drafts). Priority 3
 
+> 29 Nov: new entries hold the D-48 texts, and the entry screen shows the D-48 lines (D-48, "My RTIs").
+
 **Decision.**
 - **What is saved.**
   - An entry is saved to `localStorage` the first time the output screen is shown for an accepted draft.
@@ -1069,3 +1093,243 @@ Overrides of the next-step line:
 **Reason.**
 - "Stored only on the phone" is not the same as "never leaves the phone". The line has to say "stored", not "not sent".
 - The current build, README and privacy line say "Jawab saves nothing", which would become false.
+
+**Forward pointer (29 Nov):** the speaking-language choice is also stored (D-42). The privacy line is unchanged. The README lists it (AC-80).
+
+---
+
+D-41 to D-49 were added on 29 Nov 2026 after Siddharth tested the build at http://localhost:3000 in no-key mode (Chrome speech hi-IN, rule-based drafting) and asked for a rework. His feedback, paraphrased by the main session, was:
+1. the transcript is garbled ("comma RTI jawab and basic");
+2. use tap to start and tap to stop, not hold;
+3. he could not get past step 2 because it kept asking for the number, and he wants an on-screen "I don't have it" option;
+4. ask up front whether he has a number;
+5. one side for the current question, the other for the case so far, stacked on a phone with the summary collapsible;
+6. better UX, including typing instead of speaking.
+
+The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is also used. Product choices were delegated to the product manager. Nothing here depends on an API key.
+
+## D-41. The 29 Nov rework: scope, priorities, cut rule and what it overrides
+
+**Decision.**
+- **Labels.** "P1" and "P2" are 29 Nov labels only. They are separate from the 28 Nov "priority 1–3" (D-34), which stay as they are.
+  - **P1 (must ship 29–30 Nov):** D-42, D-43, D-44, D-45 (number and date buttons), D-46, D-47, D-48.
+  - **P2 (cut first):** D-45 (case buttons and read-back accept button), D-49.
+- **Cut rule.**
+  - A dropped P2 item's ACs are not checked, and none of its buttons or wording appear.
+  - P1 is not dropped.
+- **What it overrides.**
+  - D-7a and D-7i, which allowed no typed input: replaced by D-46.
+  - D-16/D-35, one column of at most 480 px, on the follow-up and read-back screens at 768 px and wider: replaced by D-47.
+  - D-17: the button labels and filing steps are replaced by D-43 and D-48.
+  - D-20: hold-to-speak and "no other input control" are replaced by D-43, D-45 and D-46.
+  - D-36: the next-step lines, strip item 1 and "no chat log" are replaced by D-43 and D-47.
+  - D-38: the next-step line and the English block are changed by D-43 and D-48.
+  - D-1: English question 3 wording, changed by D-48.
+  - D-6: a sixth check is added (D-48).
+  - The spec non-goal on typed input.
+  - spec §3.3 `lang = "hi-IN"`.
+
+**Reason.**
+- Items 1–4 of the feedback stop the flow, and so does the portal's character rule (research.md), so they are P1.
+- The language fix cannot be verified without a real microphone, so typing (D-46) is the fallback that can be verified, and it is also P1.
+
+## D-42. Speaking language (hi-IN or en-IN), remembered in this browser. P1
+
+**Decision.**
+- The main screen shows "बोलने की भाषा / Speaking language" with two buttons:
+  - "हिंदी / Hindi", which sets Chrome recognition `lang` to `"hi-IN"`;
+  - "English / English or Hinglish", which sets it to `"en-IN"`.
+- The selected button shows a tick and `aria-pressed="true"`, so the selection is not shown by colour alone.
+- **First visit.** Nothing is selected, and the speak button stays disabled until a language is chosen.
+- **Remembered.** The choice is saved in `localStorage` and preselected on every later visit. It can be changed on the main screen at any time, and it applies to every later recording, including the details screen.
+  - If `localStorage` throws, the choice is used for this visit only. No message is shown.
+- **What it does not change.**
+  - The Wispr Flow path still sends `language` `["hi","en"]` (AC-42).
+  - Spoken prompts stay in Hindi (AC-13).
+  - The D-7f check is unchanged.
+
+**Reason.**
+- The likely cause of the garbled transcript is that recognition is fixed to hi-IN (public/app.js:258) while he spoke English or Hinglish. This is **not reproduced**: it needs a real microphone (spec Open question 36).
+- en-IN returns Latin script. The D-5 keywords and the D-2 phrases already have Roman forms. Latin details also suit RTI Online (D-48).
+- Mapping Hinglish to en-IN is a product manager choice, **unverified**.
+
+## D-43. Tap to start, tap to stop. P1
+
+**Decision.**
+- **Recording.**
+  - The first tap starts recording. A second tap stops it.
+  - It also stops at 120 s (D-7m).
+  - A pause in speech does not stop it, so in Chrome recognition keeps running through a 5-second silence.
+- **Tapping while the app speaks** stops the speech and starts recording (D-20b, kept).
+- **While "Working…"** the button is disabled, as before.
+- **Button labels** (replace the D-17 hold labels; "Working…" is unchanged):
+
+| State | Hindi | English |
+|---|---|---|
+| ready | दबाइए और बोलिए | Tap and speak |
+| recording | बोलिए… रोकने के लिए फिर दबाइए | Listening… tap again to stop |
+| app speaking | बोल रहा हूँ… जवाब के लिए दबाइए | Speaking… tap to reply |
+
+- **Reissued lines.** These are final, word for word, and include the D-45 and D-46 options:
+  - Main next-step line, while no language is chosen or D-44 is not answered: "अब: पहले ऊपर दिए विकल्प चुनिए। / Now: first choose the options above."
+  - Main next-step line, after both are answered: "अब: बटन दबाइए और अपनी बात बोलिए, फिर रोकने के लिए दोबारा दबाइए। या नीचे लिखिए। / Now: tap the button and tell your story, then tap again to stop. Or type it below."
+  - Follow-up next-step line: "अब: बटन दबाकर जवाब बोलिए या लिखिए। जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए। / Now: tap the button and say your answer, or type it. For anything you don't have, tap its 'don't have' button."
+  - Read-back next-step line: "अब: सही हो तो बटन दबाकर 'ठीक है' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'नंबर बदलो'। / Now: if it is right, tap the button and say 'theek hai', or type it. To change something, say or type it, for example 'number badlo'."
+  - D-7a override: "अब: ब्राउज़र में माइक की अनुमति दें और 'फिर कोशिश करें' दबाइए, या नीचे लिखिए। / Now: allow the microphone in your browser and press 'Try again', or type below."
+  - D-7i override: "अब: यह पेज Chrome में खोलें, या नीचे लिखिए। / Now: open this page in Chrome, or type below."
+  - Strip item 1: "बटन दबाइए और अपनी समस्या बोलिए, या लिखिए। / Tap the button and tell your problem, or type it."
+  - D-38 next-step line: "अब: बटन दबाकर बोलिए या लिखिए, या 'छोड़ें' दबाइए। / Now: tap the button and speak or type, or press 'Skip'."
+- In earlier ACs, "hold button" means this button, "press and hold" means the first tap, and "release" means the second tap.
+
+**Reason.** Siddharth asked for tap to start and tap to stop. Holding a button for a long story is hard on a phone.
+
+## D-44. Up-front question: do you have a number? P1
+
+**Decision.**
+- The main screen shows, below the language choice: "क्या आपके पास आवेदन या रेफ़रेंस नंबर है? / Do you have an application or reference number?" There are two buttons, "हाँ, है / Yes" and "नहीं है / No".
+- The question is asked again on every run. Nothing is preselected, it is not saved, and "Start again" and a reload clear it.
+- The speak button and the type box (D-46) stay disabled until it is answered.
+- **Yes:** the flow is as before. The number is asked if it is missing, and the D-45 button is offered.
+- **No:**
+  - The number is marked not given from the start, as in D-7l.
+  - No follow-up asks for it. The rule-based prompts use the D-17 rows without a number: "case", "date" and "case + date".
+  - The app takes no number from the story or from any answer. A number can still be added at read-back with the D-2 "number" correction.
+  - The summary card and "Not given" list show the number as "Not given", as for any missing fact.
+- The same applies in LLM mode, where the number is sent as not given.
+
+**Reason.**
+- research.md (RTI Online live check): an RTI needs no application or claim number.
+- Ignoring digits after "No" stops amounts or counts being taken as a number, so no fact is invented.
+
+## D-45. On-screen "don't have" buttons, case buttons and an accept button
+
+**Decision.**
+- **P1: number and date buttons.**
+  - Every follow-up prompt that asks for the number shows "मेरे पास {N_hi} नहीं है / I don't have the {N_en}". Every prompt that asks for the date shows "मुझे तारीख़ याद नहीं / I don't remember the date". `{N}` is as in D-17.
+  - This includes the D-25 pension and two-case rounds, and the prompt shown again after a D-7b, D-7f or D-7k message.
+  - **A tap acts as D-7l for that fact only.**
+    - The fact is marked not given and is never asked again.
+    - The button disappears.
+    - Nothing is spoken.
+  - When every fact asked in the round has been resolved by buttons, the round ends and the app moves on: to the next round for a fact still missing, such as the case, or to read-back. No speech is needed.
+  - The round counts as one of the three, the same as a spoken "pata nahi".
+- **P2: case buttons.**
+  - A prompt that asks the case shows one button per option. These are the eight `label_hi / label_en` values for the "which department" prompt, the three options of the AC-17 pension prompt, or the two named cases of the D-7g prompt.
+  - A tap sets the case exactly as saying that label would.
+  - There is no "don't have" button for the case (D-25). Without P2, the case is given by voice or by typing (D-46).
+- **P2: accept button.**
+  - Read-back shows "ठीक है, आगे बढ़ें / Looks right, continue".
+  - A tap acts as a D-2 accept phrase, so D-6 check 2 passes.
+
+**Reason.**
+- Siddharth could not get past step 2, and "don't know" worked only by voice.
+- A voice-only path can loop: D-7b, D-7f and D-7k do not use up a round.
+
+## D-46. Type instead of speak. P1
+
+**Decision.**
+- Every screen with the speak button shows a text box labelled "या यहाँ लिखिए / Or type here" and a "भेजें / Send" button. These screens are the main screen, follow-up, read-back and details capture.
+- **Typed text is handled exactly like a transcript of that step.**
+  - It is shown as the transcript.
+  - The D-7b and D-7f checks apply.
+  - It goes through the same extraction, the same D-2 matching and the same D-38 cleaning.
+  - It goes only where a transcript of that step would go.
+- Typed details answers are never sent from the browser (AC-69).
+- The box and Send are disabled while recording or "Working…".
+- **Without a microphone.**
+  - Typing works without microphone permission and without speech recognition.
+  - D-7a and D-7i still show their messages, with the D-43 overrides, but the flow can be completed by typing.
+- A text editor for the draft itself is still out of scope (D-7h).
+
+**Reason.**
+- It is the fix that can be verified today if the language fix (D-42) does not cure garbled transcripts.
+- It also lets details be typed in English letters (D-48).
+
+## D-47. Two-part layout: current question and "Your case so far". P1
+
+**Decision.**
+- It applies to the follow-up and read-back screens only. The output screen has the D-37 card instead, and the main and details screens are unchanged.
+- **At 768 px and wider:**
+  - The content width is at most 960 px.
+  - The top bar and tracker span the full width.
+  - Below them are two columns: on the left, the current question (heading, explanation, prompt, latest transcript, D-45 buttons, next-step line, speak button, type box); on the right, the panel.
+- **Below 768 px:**
+  - One column, with the current question first and the panel below it.
+  - The panel is collapsible, with its heading as the toggle. It is collapsed when the screen first opens and keeps the user's open or closed state for the rest of the run.
+- **The panel.**
+  - Heading: "आपका मामला अब तक / Your case so far".
+  - Rows, Hindi label above English, in this order:
+    1. "नंबर है? / Have a number?": हाँ / Yes, or नहीं / No (D-44);
+    2. "आपकी बात / Your story": the story transcript;
+    3. "मामला / Case": `label_hi / label_en`, or "अभी बाकी / Still needed";
+    4. "{number_label_hi} / {number_label_en}" (generic D-17 label before a case is matched): the value, "नहीं बताया गया / Not given", or "अभी बाकी / Still needed";
+    5. "आवेदन की तारीख़ / Date applied": the same three states;
+    6. "आपके जवाब / Your answers": each follow-up answer in order and numbered. An answer is the transcript, the typed text or the label of the D-45 button tapped.
+  - Rows 3–5 update after each answer or correction is handled.
+  - The panel is not spoken and not stored. "Start again" empties it.
+- D-36 "earlier turns are not shown as a chat log" no longer applies to these two screens.
+- AC-58 (no sideways scrolling at 360 px) still applies.
+
+**Reason.** This is Siddharth's layout request (feedback 5). On a phone, collapsing the panel keeps the prompt and the button in view.
+
+## D-48. RTI Online-safe English text; the Hindi text for post or print only. P1
+
+**Decision.**
+- **Allowed set.** A–Z, a–z, 0–9 and `, . - _ ( ) / @ : & ? \ %`, plus space and line break (research.md, RTI Online live check). Spaces and line breaks are **assumed** to be allowed: they are not named in the quoted rule.
+- **The English text is the one for RTI Online.**
+  - The output screen shows it first, under "RTI Online पर यही अंग्रेज़ी टेक्स्ट पेस्ट करें। / Paste this English text on RTI Online."
+  - The Hindi text follows, under "हिंदी टेक्स्ट सिर्फ़ डाक से भेजने या प्रिंट करने के लिए है। RTI Online हिंदी अक्षर नहीं लेता। / The Hindi text is for sending by post or printing only. RTI Online does not accept Hindi letters."
+  - The copy labels are unchanged (D-17).
+- **Template.** English question 3 becomes "The time limit prescribed for this service under your Citizens Charter or the applicable rules, with a copy of the relevant page." This removes the apostrophe in "citizen's" (current strings.js:330). The Hindi text is unchanged.
+- **Building the English text.**
+  - **Digits.** Devanagari digits ०–९ in any value become 0–9 in the English text only.
+  - **Name and address (D-38).**
+    - A saved name or address with any character outside the set is left out of the English block only. The Hindi block keeps it.
+    - The output then shows, for each field left out: "आपके {नाम/पता} में ऐसे अक्षर हैं जो RTI Online नहीं लेता, इसलिए यह अंग्रेज़ी टेक्स्ट में नहीं जोड़ा गया। RTI Online के फ़ॉर्म में इसे अलग से भरें, या 'मेरी जानकारी' में इसे अंग्रेज़ी अक्षरों में लिखें। / Your {name/address} has characters RTI Online does not accept, so it was left out of the English text. Fill it in the RTI Online form, or type it in English letters in My details."
+    - If no applicant line is left in the English block, the whole English block is left out.
+    - The app never transliterates (D-38).
+  - **Date.** The English date is already built from parsed parts: the day and year as digits and the month from `MONTHS_EN` (public/engine/template.js). So it uses only allowed characters, and no new rule is needed.
+  - **Other values.** The app does not change any other value. A number with a character outside the set fails check 6.
+- **D-6 check 6.**
+  - The check is "the English text contains only characters in the allowed set". Its display name is "RTI Online के अक्षर / RTI Online characters".
+  - When it fails, "Ready to file: No" names it and lists each character found outside the set. Below it the output shows: "RTI Online पर पेस्ट करने के बाद ये अक्षर वहीं बदलें: {chars} / After pasting on RTI Online, change these characters there: {chars}".
+  - Checks 3 and 4 still apply to both texts. Check 6 applies to the English text only.
+- **My RTIs (D-39).**
+  - New entries save the D-48 texts.
+  - Entries saved before this change keep their saved texts, which may contain "citizen's". There is no editing (D-39).
+  - The entry screen shows the two D-48 lines above the saved English and Hindi texts.
+- **The 3000-character cap** (D-6 check 4) is now confirmed by the guidelines page (research.md, RTI Online live check).
+- **Details screen line.** The details screen adds this line under the D-38 explanation: "RTI Online के लिए नाम और पता अंग्रेज़ी अक्षरों में दें: 'English' चुनकर बोलिए या अंग्रेज़ी में लिखिए। / For RTI Online, give your name and address in English letters: choose English and speak, or type in English."
+- **Filing steps (replace AC-28 / D-17).** English is exact, with Hindi above each line:
+  1. rtionline.gov.in खोलें और "Submit Request" चुनें। / Open rtionline.gov.in and choose "Submit Request".
+  2. दिशानिर्देश पढ़ें, सहमति का बॉक्स टिक करें और आगे बढ़ें। / Read the guidelines, tick the box to accept them, and continue.
+  3. अपना ईमेल आईडी (ज़रूरी), मोबाइल नंबर और स्क्रीन पर दिखा सुरक्षा कोड भरें, फिर ईमेल पर आया OTP डालें। / Enter your email ID (required), mobile number and the security code shown, then enter the OTP sent to your email.
+  4. मंत्रालय/विभाग "{ministry_department}" चुनें, फिर लोक प्राधिकरण "{public_authority}" चुनें। / Choose the Ministry/Department "{ministry_department}", then the Public Authority "{public_authority}".
+  5. अपना नाम, पता, पिन कोड, नागरिकता और BPL हाँ/नहीं भरें। / Enter your name, address, PIN code, citizenship and whether you are BPL.
+  6. कॉपी किया हुआ अंग्रेज़ी RTI टेक्स्ट अनुरोध के टेक्स्ट बॉक्स में पेस्ट करें। हिंदी टेक्स्ट वहाँ पेस्ट न करें। / Paste the copied English RTI text into the request text box. Do not paste the Hindi text there.
+  7. ₹10 नेट बैंकिंग, कार्ड या UPI से भरें, या BPL टिक करें और अपना BPL कार्ड या प्रमाणपत्र अपलोड करें। / Pay Rs 10 by net banking, card or UPI, or tick BPL and upload your BPL card or certificate.
+  8. सबमिट करें और दिखाया गया पंजीकरण नंबर (registration number) लिख लें। पुष्टि ईमेल और SMS से भी आती है। / Submit, and note the registration number shown. Confirmation also comes by email and SMS.
+
+**Reason.**
+- The portal rejects Devanagari and symbols (research.md, live), so the Hindi text cannot be filed there and the English text must be clean.
+- Leaving a field out is better than transliterating it, because the app adds nothing the user did not say. The portal collects the name and address in its own fields anyway.
+- Steps 1–3 were seen live. The step 5 fields come from a third-party source, **unverified** live (research.md).
+
+## D-49. "Keep ready" line above the filing steps. P2
+
+**Decision.**
+- There is no separate checklist, because a second list could disagree with the D-48 steps.
+- One line is shown directly above the filing steps: "शुरू करने से पहले तैयार रखें: ईमेल आईडी (OTP के लिए), मोबाइल नंबर, पिन कोड, और BPL हों तो BPL कार्ड की PDF। / Before you start, keep ready: your email ID (for the OTP), mobile number, PIN code, and a PDF of your BPL card if you are BPL."
+
+**Reason.**
+- The email OTP is mandatory (research.md, live), and a user without an email at hand would stop there.
+- The BPL PDF is from a third-party source, **unverified** live.
+
+---
+
+## D-50. English prompts when English is chosen (29 Nov, Siddharth's answer to Open question 38). P1
+
+- With English chosen (D-42), the app speaks and shows prompts, follow-ups, messages and next-step lines in English, using the English half of each existing pair; the Hindi line becomes the smaller second line. The read-back speaks the English draft.
+- Voice: the first en-IN voice, else any voice whose lang starts with "en".
+- Overrides the part of D-42 that kept Hindi voice prompts for English. Open question 37 also answered: "No" means no number only (Assumption 22).
+
