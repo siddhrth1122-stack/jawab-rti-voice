@@ -97,6 +97,18 @@ function setupMissing() {
 function placeControls() {
   const bar = $('hold-bar');
   const box = $('type-box');
+  const from = box.closest('.screen');
+  placeControlsIn(bar, box);
+  // unsent text never follows the box to another screen (a details answer must not reach S1, AC-69)
+  if (box.closest('.screen') !== from) clearTyped();
+}
+
+function clearTyped() {
+  $('type-field').value = '';
+  syncControls();
+}
+
+function placeControlsIn(bar, box) {
   if (!$('s4').hidden) {
     bar.classList.remove('inline');
     if (bar.parentElement !== $('s4')) $('s4').append(bar);
@@ -225,6 +237,7 @@ function renderMain(view) {
   showTranscript();
   const draft = page.lang === 'en' ? view.draftEn : view.draftHi; // D-50: the draft in the chosen language
   $('questions-header').hidden = !draft;
+  fillPair($('questions-header'), S.questionsHeader, enFirst()); // spoken in the read-back (D-50)
   $('draft').hidden = !draft;
   $('draft').lang = page.lang === 'en' ? 'en' : 'hi';
   $('draft').textContent = draft || '';
@@ -259,7 +272,10 @@ function onDontHave(fact) {
   const r = dontHave(session, fact, { details: page.details, lang: speakLang() });
   session = r.session;
   if (r.view) present(r.view);
-  else renderMain(lastView);
+  else {
+    renderMain(lastView);
+    $('prompt-area').scrollIntoView({ block: 'start' }); // keep the question and its buttons in view
+  }
 }
 
 // D-47 "Your case so far": follow-up and read-back only. Not spoken, not stored.
@@ -758,6 +774,7 @@ function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
   savedOnS3 = false; // the details themselves are kept (D-40)
   session = newSession(); // also clears the D-44 answer and the D-47 panel
   page.panelOpen = false;
+  clearTyped();
   renderMain(startView());
   setButton('ready');
 }
