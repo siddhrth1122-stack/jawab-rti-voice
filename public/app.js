@@ -10,6 +10,7 @@ import {
 import { buildOutput } from './engine/template.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isDontKnow, cleanName, cleanAddress, cleanMobile,
+  splitSentences, speechWatchdogMs,
 } from './engine/extract.js';
 import {
   loadDetails, saveDetails, deleteDetails, listEntries, upsertEntry, deleteEntry, deleteAllEntries, todayKolkata, addDays, toDmy,
@@ -406,8 +407,9 @@ function speakOne(line, voice) {
     const u = new SpeechSynthesisUtterance(line);
     u.voice = voice;
     u.lang = voice.lang;
-    u.onend = resolve;
-    u.onerror = resolve;
+    const timer = setTimeout(() => resolve('timeout'), speechWatchdogMs(line)); // D-51 watchdog
+    u.onend = () => { clearTimeout(timer); resolve('end'); };
+    u.onerror = u.onend;
     speechSynthesis.speak(u);
   });
 }
@@ -423,9 +425,13 @@ async function speak(lines, useButton) {
   }
   const token = speakToken;
   if (useButton) setButton('speaking');
-  for (const line of lines) {
-    await speakOne(line, voice);
+  for (const line of lines.flatMap(splitSentences)) { // D-51: one utterance per sentence
+    const r = await speakOne(line, voice);
     if (token !== speakToken) return;
+    if (r === 'timeout') { // D-51: the engine hung; stop and go to Ready
+      cancelSpeech();
+      break;
+    }
   }
   if (useButton) setButton('ready');
 }
