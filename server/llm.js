@@ -186,6 +186,8 @@ export async function handleLlm(body, config, timeoutMs = LLM_SERVER_TIMEOUT_MS)
     : null;
   if (!block) return fail('no_tool');
   const input = block.input;
+  // The model sometimes writes "null", "None", "N/A" or "" for an absent number (seen 29 Nov): treat as no number.
+  if (input && typeof input.number === 'string' && /^\s*(null|none|n\/?a)?\s*$/i.test(input.number)) input.number = null;
   const ok = task === 'extract' ? validExtract(input) : validCorrect(input, body.context.question_count);
   if (!ok) return fail('invalid');
   return done(200, input, 'ok');
