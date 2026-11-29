@@ -458,3 +458,61 @@ None of these block the build. Each is decided above and recorded as an assumpti
 
 1. The design.md §4.1 note saying AC-54 needs rewording is out of date. AC-54 and D-36 were already amended.
 2. design.md §4.3A row M-WE says D-36 gives no next-step override. That is correct; T1 keeps that screen's own line.
+
+## 29 Nov change: plan
+
+Plan approval was delegated to the main session (deadline 30 Nov). Scope: the P1 items only (D-41): AC-82 to AC-92, AC-94 and AC-96, and the changed AC-9, 10, 11, 23, 28, 29, 31, 62, 66, 69 and 80. P2 (AC-93 case and accept buttons, AC-95 keep-ready line) is not built, and none of its wording appears under `public/`.
+
+### A. Assumptions
+
+1. **No `lang` hint exists.** Checked: the `/api/llm` body is `{ task, transcript, context }` (app.js `callLlm`), `/api/transcribe` gets a raw WAV, and server/wispr.js always sends `language: ['hi','en']`. So, unlike the architecture §17 `jawab.lang` row, no hint is added. The choice stays in the browser, and `server/` is not changed.
+2. **D-50 overrides stale design.md text.** design.md §0 item 6, §4.2 item 6, §4.3A and A-2 say next-step lines are spoken in English. §4.4.4 and O-2 say the English read-back has no lead-in. D-50 and AC-96 settle both: next-step lines are never spoken, and the English read-back speaks "Question {n}:" before each question. Everything else in the English mode follows design.md.
+3. **English read-back** speaks the English halves of `readbackScript` (facts, the questions header, "Question {n}: …", the closing line). It never speaks `renderDraft().en`, so the applicant block is never spoken (AC-68). The read-back draft card shows the English draft when English is chosen.
+4. **Default language for speech** is Hindi when none is chosen, which is the current behaviour. The speak button stays disabled until a language is chosen (D-42), on the main screen and on details capture (O-3). Typing needs only the D-44 answer (D-44, D-46).
+5. **Voices.** Hindi: as now. English: the first voice whose lang is en-IN, else the first that starts with "en". With English and no English voice, nothing is spoken. The D-7c notice shows only with Hindi (or no choice) and no `hi` voice (O-1).
+6. **D-44 "No"** puts `number` in `not_given` at the start of the run. The existing code then never asks for or takes a number, and the read-back "number badlo" correction still sets one. "Yes" removes it again if the answer is changed before the story.
+7. **D-45 tap.** A tap marks the fact not given, records the button label as an answer, and shows nothing new and speaks nothing. If every fact asked in the round is then resolved (the case is resolved only by being matched), the app moves on as after a spoken answer: read-back is shown and spoken as usual. Edge case: if a pension or two-case round asked case + number + date and both buttons are tapped, the round stays open until the case is given. D-45 does not cover this.
+8. **A-6 nudges.** After a D-7b, D-7f or D-7k nudge in a follow-up round, the interrupted question is shown again under the nudge card (not spoken), through a new view field. `promptPairs` and `speak` keep their current shapes.
+9. **D-48 digits** are converted to 0–9 before the name and address character check, so a Devanagari digit alone never drops a field. Only the English text changes.
+10. **Check 6** in the failed list shows "RTI Online के अक्षर" over "RTI Online characters" followed by the characters, separated by spaces (design 6.2 item 1.6). The D-48 "change these characters" line sits under the list, in the same card.
+11. **Typing while blocked** (M-MIC, M-I, M-WE). The message card stays and the speak button stays disabled, but each typed answer is handled and its next prompt is rendered under the card, so the flow can finish by typing (AC-9, AC-31, AC-88).
+12. **Panel data** (has-number answer, story transcript, answers list, the question last asked) is held in `Session`, so "Start again" (`newSession`) empties it and nothing is stored.
+13. **Layout.** The speak bar is moved in the DOM: in the setup state it sits after the type box (static, A-3). On steps 2 to 4 it sits in the left column after the next-step line, fixed below 768 px and static from 768 px (A-4). The single type box is moved the same way between S1 step 1, S1 steps 2 to 4, and S4 capture.
+14. **Recorder.** Tap to talk uses `click` on `#hold`, and the window pointerup listeners are removed. Recognition `lang` is `hi-IN` or `en-IN` from the choice. When Chrome ends recognition on its own, any interim text is kept as final before it restarts (AC-83).
+15. **Reachability.** app.js cannot be imported in node, and architecture §15 keeps the recorder there. So AC-82 (recognition lang), AC-83 and the DOM parts of AC-85, AC-88 and AC-92 are reproduced by exact browser steps on a port other than 3000, with `webkitSpeechRecognition` stubbed. Static checks cover what they can.
+
+### B. Files and functions to touch
+
+- `public/engine/strings.js`: D-43 labels and lines (`holdReady`, `holdListening`, `holdSpeaking`, `FRAMES.*.next`, `nextMic`, `nextNoStt`, `strip1`, `detailsNext`, plus a new setup line); `QUESTIONS.en[3]` (D-48); `filingSteps` (8 D-48 steps); `CHECK_NAMES[6]`; new D-42, D-44, D-45, D-46, D-47 and D-48 strings.
+- `public/engine/template.js`: `renderDraft` (English digits, name and address left out of the English block), a new exported `rtiOnlineBadChars`, `readyCheck` (check 6), `readbackScript(session, lang)`, `buildOutput` (check-6 entry and line, left-out messages).
+- `public/engine/dialogue.js`: `newSession` (has_number, story, answers, last prompt), new `setHasNumber`, `dontHave`, `dontHaveButtons` and `casePanel`, the `lang` option for spoken lines, and the `handleFacts` tail shared with `dontHave`.
+- `public/engine/storage.js`: `loadLang` and `saveLang` (`jawab.lang`).
+- `public/app.js`: the choice groups, setup gating, tap to talk, recorder lang and interim keep, the type box, don't-have buttons, the panel, English display and voice, the output and entry order with the D-48 lines, and the details English-letters line.
+- `public/index.html` and `public/styles.css`: the new elements, the two-column layout, the choice, type box, panel and en-first styles, and the hold aria-label.
+- `README.md`: one line saying the language choice is stored in `localStorage` (AC-80). `S.privacy` is not changed (AC-79).
+- Tests: a new `test/change29.test.js`. Existing assertions on the replaced wording are updated after they are seen to fail (`rework.test.js` AC-53 and AC-54, `server.test.js` hold aria-label, `template.test.js` AC-28).
+
+### C. Tests mapped to ACs (node:test; B = browser steps)
+
+| AC | Test |
+|---|---|
+| AC-82 | `loadLang`/`saveLang` with fake and throwing stores; group wording in strings; static: no fixed `'hi-IN'` in app.js. B: lang `hi-IN`/`en-IN` at `start()`, tick, `aria-pressed`, reload. |
+| AC-83, AC-10, AC-11 | D-43 labels word for word. B: tap, 5 s gap, self-end resumes, 120 s timer kept. |
+| AC-84 | D-43 lines word for word; no served file contains the five banned phrases. |
+| AC-85 | wording; `newSession().has_number === null`. B: disabled until chosen. |
+| AC-86 | engine run with "No": date-only prompt, 55555 not taken, no number part, summary Not given, "number badlo" sets 12345. |
+| AC-87 | engine: the two button labels, both taps go to read-back, output Ready Yes with both under Not given, not asked again, Tamil keeps the buttons, pension round shows them. |
+| AC-88, AC-9, AC-31 | wording; typed one-word story D-7b and Tamil D-7f through `handleTranscript`. B: mic denied, typed run. |
+| AC-89, AC-66 | template: allowed-set regex, "Citizens Charter", "12345", English block without name or address, Hindi block with both, left-out messages, D-48 details line in strings. Guard: all eight base English texts pass. |
+| AC-90, AC-23 | index.html order and D-48 lines on S3 and S6. |
+| AC-91, AC-29 | `readyCheck` with "#": check 6 fails and lists "#"; Hindi-only characters never fail it. |
+| AC-92 | `casePanel` rows and their updates; no storage. B: 1280 px and 360 px layout. |
+| AC-96 | engine with `lang: 'en'`: follow-up, nudge, no-draft and read-back spoken in English, with "Question {n}:". |
+| AC-28 | eight steps word for word. |
+| AC-62, AC-69 | typed details go only to `onDetailsTranscript` (static check). |
+| AC-80 | README names the language choice and `localStorage`. |
+| AC-94 | full `npm test`. |
+
+### D. Questions
+
+None blocking. Assumptions 1, 2, 7 and 11 are readings of gaps or conflicts and are reported back.
