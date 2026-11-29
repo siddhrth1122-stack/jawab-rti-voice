@@ -80,3 +80,10 @@ Also listed: separate Railway Recruitment Boards (by city), many Income Tax CCA 
 Additional context found:
 - CIC 2024-25: about 58,500 RTI applications were rejected by central authorities, and applications rose 2.52% year on year. The Ministries of Finance, Education, Railways, Defence and Home accounted for 51.85% of first appeals ([Counterview](https://www.counterview.in/2026/06/rti-at-21-study-flags-data-gaps-rising.html)).
 - SNS 2024-25: 18 of 29 commissions would take more than a year to dispose of an appeal.
+
+## RTI Online live check (29 Nov 2026, Claude in Chrome)
+
+- Guidelines page (rtionline.gov.in/guidelines.php?request), read live: "Only alphabets A-Z a-z number 0-9 and special characters , . - _ ( ) / @ : & ? \ % are allowed in Text for RTI Request application." So **Devanagari text cannot be pasted**, and the English text must not contain ₹, quotes, apostrophes, semicolons, "#", "+" or other symbols. This answers spec Open question 35. Text over 3000 characters must go as a PDF "Supporting document" (no spaces in the file name; do not upload Aadhaar/PAN, except a BPL card).
+- Flow seen live: Submit Request → guidelines + "I have read and understood" tick → page asking Email (mandatory, for OTP), Mobile (optional) and a security code (CAPTCHA) → OTP → form. Stopped there (CAPTCHA and personal email).
+- From righttoinformation.wiki (third party, updated 26 Nov 2026), not verified live: pick public authority from a drop-down or search; name, address, PIN, email, mobile; citizenship India; BPL tick + BPL card PDF; request text ≤3000 chars, plain text, numbered points; supporting PDF ≤1 MB; pay Rs 10 by UPI/net banking/card; registration number like DOPTD/E/2026/XXXXX. Common mistakes: wrong similar-sounding authority, smart quotes, >3000 chars, PDF >1 MB, closing the browser mid-payment.
+- An RTI does not need any application or claim number: it can ask for information about anything held by the authority. The number only helps the PIO find a specific file.
