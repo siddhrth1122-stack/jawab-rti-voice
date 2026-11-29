@@ -252,6 +252,7 @@ function renderMain(view) {
   $('edit-note').hidden = !view.editNote;
   $('accept').hidden = session.phase !== 'readback'; // D-45 P2
   $('start-again-s1').hidden = session.phase !== 'readback'; // D-52
+  $('number-group').before($('lang-group')); // back from the details screen (D-59)
   renderCaseButtons();
   renderDontHave();
   $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
@@ -736,6 +737,8 @@ function renderNoDraft(view) {
   showScreen('s2');
   renderFrame('s2', trackerStep(session.phase), 'nodraft');
   $('nodraft-message').replaceChildren(pairEl(view.message, 'div', enFirst()));
+  $('nodraft-note').hidden = !view.note; // D-58: shown, not spoken
+  if (view.note) fillPair($('nodraft-note'), view.note);
   const list = $('case-list');
   list.hidden = !view.list;
   list.replaceChildren(...(view.list || []).map((r) => pairEl({ hi: r.label_hi, en: r.label_en }, 'li')));
@@ -884,6 +887,8 @@ function renderDetailsCapture(field, message = null) {
   $('d-review').hidden = true;
   $('d-saved').hidden = true;
   $('d-next').hidden = false;
+  $('s4').querySelector('[data-pair="detailsEnglishLine"]').after($('lang-group')); // D-59
+  $('lang-group').hidden = false;
   fillPair($('d-next'), blocked === 'mic' ? S.nextMic : S.detailsNext, enFirst());
   $('d-prompt').replaceChildren(pairEl(FIELD_PROMPT[field], 'div', enFirst()));
   $('d-prompt').after($('d-transcript'));
@@ -960,6 +965,7 @@ function renderDetailsReview() {
   $('hold-bar').hidden = true;
   $('type-box').hidden = true;
   $('d-capture').hidden = true;
+  $('lang-group').hidden = true; // D-59: capture only
   $('d-next').hidden = true; // N-4
   $('d-review').hidden = false;
   $('d-saved').hidden = !dc.saved;
@@ -1151,6 +1157,12 @@ function chooseLang(lang) {
   page.lang = lang;
   saveLang(lang); // on failure it is used for this visit only, with no message
   refreshPairs(); // D-54
+  if (inCapture()) { // D-59: chosen on the details screen, which stays shown
+    renderChoices();
+    updateVoiceNotice();
+    renderDetailsCapture(dc.field);
+    return;
+  }
   setupChanged(wasMissing);
 }
 
