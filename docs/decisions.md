@@ -1337,3 +1337,32 @@ The RTI Online live check of 29 Nov (research.md, "RTI Online live check") is al
 - English follow-up lead-in, spoken and shown: "Question {n}:" (mirrors the Hindi "सवाल {n}:"; resolves design O-2).
 - Overrides the part of D-42 that kept Hindi voice prompts for English. Open question 37 also answered: "No" means no number only (Assumption 22).
 
+
+
+---
+
+## D-51 to D-59. Fixes from the 29 Nov user walkthrough (docs/walkthrough-29nov.md). All P1. Decided by the main session for the PM; Siddharth said "fix them".
+
+**D-51 (W1, speaking never ends).** Long spoken text is split into sentence-sized utterances (at । . ? !), each spoken in turn. A watchdog ends the "Speaking" state if `onend` has not fired by (characters × 90 ms + 3 s, max 25 s): it calls `speechSynthesis.cancel()` and goes to Ready. Tapping the button while speaking still cancels speech and starts listening.
+
+**D-52 (W2, no way out at step 3).** The read-back screen shows the existing "फिर से शुरू करें / Start again" button (secondary style, below "Looks right, continue"). It behaves like Start again elsewhere.
+
+**D-53 (W3, contradicting "No").** When the user answered "No" to the number question, the number is never listed as "Not given" anywhere: not in the ready-check notes, the summary card or the case panel, and it is not shown in the warning style. The summary card and panel show the number row as "नहीं है / Don't have one" in normal text, or omit the row. "Ready to file" ignores the number.
+
+**D-54 (W4, English mode half Hindi).** With English chosen, every bilingual pair on every screen is shown English first and in the larger style, with Hindi second and smaller. This covers headings, the tracker, buttons, panel labels and values, the hold-bar label, messages and next-step lines. With Hindi chosen, nothing changes. The read-back lines in English mode become:
+- "If everything is right, say 'yes'. If something needs changing, tell me. / अगर सब सही है, तो 'हाँ' बोलिए। कुछ बदलना है, तो बताइए।"
+- the next-step line: "Now: if it is right, tap the button and say 'yes', or type it. To change something, say or type it, for example 'change the date'. / अब: सही हो तो बटन दबाकर 'हाँ' बोलिए या लिखिए। कुछ बदलना हो तो बोलिए या लिखिए, जैसे 'तारीख़ बदलो'।"
+
+In Hindi mode, when the number answer was "No", the example 'नंबर बदलो' / 'number badlo' becomes 'तारीख़ बदलो' / 'change the date'. "yes" and "हाँ" are already accept phrases (D-2).
+
+**D-55 (W5, question below the type box).** On every voice step the question or prompt comes first, then the "Or type here" box, then Send. At 360×740, focusing the type box scrolls so that the question is visible above it and not covered by the bottom bar.
+
+**D-56 (W6, date without a year).** If a month is given without a year, the app takes the most recent past occurrence of that month: this year if the month is not after the current month (IST), otherwise last year. The read-back and the RTI show the full month and year (for example "March 2026"), so the user can correct it. A day without a month or year still counts as no date.
+
+**D-57 (W7, PF shown as pension).** The display label for the EPFO case becomes "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" everywhere it is shown. Template text and authority are unchanged.
+
+**D-58 (W8, dead end for state matters).** Under the existing state-matter message, add: "राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) या उस विभाग के लोक सूचना अधिकारी को डाक से RTI भेजें, राज्य की तय फ़ीस के साथ। / For state matters, file on your state's RTI portal if it has one, or post the RTI to the Public Information Officer of that department with your state's fee."
+
+**D-59 (W9, instruction with no switch).** The My details capture screen shows the same हिंदी / English language buttons as the main screen, sharing the saved choice (`jawab.lang`), so "choose English" can be followed there.
+
+W10 (My RTIs count updating late) is fixed only if it is a one-line change. Otherwise it is left.

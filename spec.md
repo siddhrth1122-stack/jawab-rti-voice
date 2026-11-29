@@ -561,3 +561,16 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
 
 - **AC-96 (P1):** When English is chosen (D-42), every prompt, follow-up question and message is spoken (next-step lines stay shown, not spoken, as AC-53) with an English (en-IN, else any en) voice using the existing English half of each D-17/D-36 pair, and the English line is shown first and larger. The read-back speaks the English draft. With Hindi chosen, behaviour is as before. No new wording is invented: the English halves already exist. (D-50)
 
+
+
+### ACs added 29 Nov from the user walkthrough (all P1; D-51 to D-59)
+
+- **AC-97 (D-51):** With speech that never fires `onend` (stubbed), the hold bar leaves "Speaking" within the watchdog limit and is Ready. Long text is spoken as more than one utterance.
+- **AC-98 (D-52):** The read-back screen shows a working "Start again"; after it, a typed new story starts a fresh session, not a correction.
+- **AC-99 (D-53):** After "No" to the number question, no element anywhere shows the number as "Not given", or as a warning, on the read-back, output, summary or panel, and "Ready to file" is "Yes" when only the number is absent.
+- **AC-100 (D-54):** With English chosen, on S1, the read-back, the output, details and My RTIs, every visible pair shows English first and larger. The English read-back lines match D-54 word for word. With Hindi chosen, the order is unchanged.
+- **AC-101 (D-55):** On every voice step the prompt sits above the type box in DOM order. At 360×740, after focusing the type box, the prompt's top is visible and above the bottom bar.
+- **AC-102 (D-56):** "applied in March" with no year gives March of the current year when the current month is March or later, otherwise the previous year. This is shown in the read-back and in both texts. Unit-tested with a fixed "today".
+- **AC-103 (D-57):** The EPFO case label is "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" wherever it is shown, and the template text is unchanged.
+- **AC-104 (D-58):** The state-matter screen shows the D-58 line word for word.
+- **AC-105 (D-59):** The details capture screen has working language buttons that share `jawab.lang` with the main screen.
