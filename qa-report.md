@@ -1,5 +1,70 @@
 # QA report
 
+## Round 1 (29 Nov change)
+
+Build: branch `build/jawab`, code at 7b9a8ae (HEAD is now 1593374, which only adds docs/decisions.md and review.md). Spec: spec.md AC-82 to AC-96, changed AC-9, 10, 11, 23, 28, 29, 31, 62, 66, 69, 80, and AC-94 (regression).
+
+### Assumptions
+- spec.md is the authority. Where the spec's AC-28 gives a short English list, the word-for-word D-48 steps in docs/decisions.md are used.
+- Headless Chrome (`/Applications/Google Chrome.app`) driven over the DevTools protocol at 360x740 and 1024x768 (also 768 and 1280 for AC-92) against `PORT=3123 node server/index.js` (started and stopped by me; port 3000 untouched, still answering 200). Server config in this run: `{"wispr":false,"llm":false}` (no-key mode).
+- `webkitSpeechRecognition`, `speechSynthesis` (hi-IN and en-IN voices), `getUserMedia`, `permissions.query` and `clipboard.writeText` were stubbed. Typing in the D-46 box was the main input path. No real microphone, real voice, real recogniser or real clipboard was used.
+- No source or test file was edited. Scripts are in the scratchpad `/private/tmp/claude-501/qa/`.
+
+### Test suite
+Command: `cd /Users/siddharthprakash/Desktop/RTI && npm test`
+Result: `tests 95, pass 95, fail 0, cancelled 0, skipped 0` (about 20.5 s). Tests changed since 24be9d7: new `test/change29.test.js`; edits to `rework.test.js`, `server.test.js`, `template.test.js` (listed in the plan) and `details.test.js` (3 lines, not listed in the plan, but it is the AC-89 change: the Devanagari name is left out of the English block).
+
+### End-to-end flows
+1. English, "No", typed "My passport application has been stuck since March", button "I don't remember the date", accept (typed "theek hai" in other runs; here the accept step was the typed phrase). Run at 360 and 1024. First prompt asked only the date, shown English first (20 px) over Hindi, spoken en-IN. Output "Ready to file: Yes", number and date under Not given. English text: 1009 characters, **0 characters outside the allowed set** (`BADCHARS []`), "Citizens Charter" present.
+2. Hindi, "Yes", story "Mera PF ka paisa March se atka hai, claim number 55555, do baar office gaya". Prompt asked only the date, spoken hi-IN; tapping the date button went to read-back (claim ID 55555 read back), output shows 55555 in both texts, English first.
+
+### Verdicts
+
+| AC | Verdict | Evidence |
+|---|---|---|
+| AC-82 | PASS (real Chrome recognition UNVERIFIABLE) | Empty storage: both buttons `aria-pressed=false`, hold and type box disabled. Choice shows an SVG tick and `aria-pressed=true`. Stub `start()` saw `hi-IN` after Hindi and `en-IN` after English. After reload English is still selected. With the `localStorage` getter throwing, the choice works and the flow reached the output screen. `jawab.lang` is the only choice key. app.js:459 sets `rec.lang` from the choice; no other `hi-IN` in app.js. |
+| AC-83 | PASS (stub only; real recogniser UNVERIFIABLE) | Labels "दबाइए और बोलिए / Tap and speak", "बोलिए… रोकने के लिए फिर दबाइए / Listening… tap again to stop", "बोल रहा हूँ… जवाब के लिए दबाइए / Speaking… tap to reply" seen. Result, 5.2 s gap, self-end (recognition restarted, interim text kept), more results, second tap: transcript "Mera PF ka paisa March se atka hai claim number 55555" at 360 and 1024. |
+| AC-84 | PASS | Main (both variants), follow-up, read-back, D-7a, D-7i, strip item 1 and details next-step lines match D-43 (DOM). `grep` of public/, server/, README.md and each served file (`curl`) for the five banned phrases: 0 hits. |
+| AC-85 | PASS | Question and Yes/No wording present; hold and type box disabled until both choices made; after reload the number answer is unselected and hold disabled; after "Start again" both unselected, hold disabled, language kept. |
+| AC-86 | PASS | "No": first prompt date only, one button. "12 March 2026 ko aavedan kiya tha, number 55555": date set, 55555 appears in neither text, no number part, summary "नहीं बताया गया / Not given". "number badlo, number hai 12345" sets 12345 in both texts. 360 and 1024. |
+| AC-87 | PASS | Both buttons with the exact labels. Tapping both goes to read-back with no typing; output "Ready to file: Yes", "Not given: क्लेम आईडी, आवेदन की तारीख़"; not asked again. Typed Tamil: D-7f message and both buttons stay. Pension prompt shows the number and date buttons plus 3 case buttons. |
+| AC-88 | PASS | Type box with "या यहाँ लिखिए / Or type here" and "भेजें / Send" on main, follow-up, read-back and details capture. Mic denied + "Yes": typed "My passport application has been stuck since March", "pata nahi", "theek hai" reaches the output; transcript shown. Typed "PF" gives D-7b ("Sorry, I didn't catch that"); Tamil gives D-7f. |
+| AC-89 | PASS | Saved name "रमेश कुमार", address "१२ गांधी नगर, दिल्ली", mobile 9876543210, number "१२३४५": English text has 0 disallowed characters, "Citizens Charter", "12345", ends "Applicant:\nMobile: 9876543210" with no name or address; Hindi block has both. Left-out messages shown for name and address. Details screen shows the D-48 English-letters line. |
+| AC-90 | PASS | English paste line and text above the Hindi post/print line and text (text-en top 1641, text-hi top 3091 at 360). The My RTIs entry screen (s6) shows the English line first. Wording matches D-48. |
+| AC-91 | PASS (by unit test) | The UI strips "#" from a typed number ("claim number #55555" gave 55555 and "Ready: Yes"), so the browser route was not available. `test/change29.test.js:83` passes: check 6 fails on "#", lists "#", shows the D-48 line; Hindi never affects it. |
+| AC-92 | PASS | 1280: prompt x 160-722, panel x 746-1120. 1024 and 768 also side by side, no overlap. 360: panel below the prompt, collapsed at first, opens and closes on its heading (`aria-expanded`). Rows update after each answer (date "12 मार्च 2026", answers list). No panel on the output screen. `localStorage` holds only `jawab.lang` (plus details after save). After "Start again" the panel is hidden and rebuilt from the new session. |
+| AC-96 | PASS (real en-IN voice UNVERIFIABLE) | English chosen: follow-up, D-7b, D-7f and read-back all spoken with lang en-IN; read-back speaks "Question 1:" to "Question 4:", never the applicant block. English shown first, 20 px vs 16 px. Hindi chosen: spoken hi-IN as before. Next-step lines are not spoken. |
+| AC-9 | PASS | No recogniser, no key: hold disabled, "Speech to text: key not set", "This browser cannot recognise speech; open it in Chrome", D-7i next-step line. Type box disabled until both choices, then enabled; typed run reached output "Ready to file: Yes". |
+| AC-10 | PASS (stub) | One tap starts, second stops, transcript shown (see AC-83). |
+| AC-11 | PASS (stub, timer shortened) | A 120000 ms `setTimeout` is armed on start. Shortened to 1.5 s for the test: recording stopped by itself and the story was handled. A real 120 s run was not done. |
+| AC-23 | PASS | Each text has its own copy button; the clipboard stub received text equal to the displayed English text, then the Hindi text. English Q3 "Citizens Charter". |
+| AC-28 | PASS | Eight D-48 steps shown in order with the ministry and authority filled in; suite test "AC-28 (changed 29 Nov)" passes. Note: spec AC-28 lists a short English paraphrase; the build follows the word-for-word D-48 text. |
+| AC-29 | PASS | "Ready to file: Yes" in the runs above; `readyCheck` with "#" returns failed [6] (test at change29.test.js:83). |
+| AC-31 | PASS | Permission denied: D-7a message, "फिर कोशिश करें / Try again" visible, D-43 override line, hold disabled, typing completes the flow to the output. |
+| AC-62 | PASS | Details screen asks name, then address, then mobile; typed answers shown; typed details made only `/api/config` requests. |
+| AC-66 | PASS | With details saved both texts end with the D-38 block after a blank line following the Section 6(3) line (English without the left-out lines, per AC-89). |
+| AC-69 | PASS for no-key; LLM part UNVERIFIABLE | Request log of a full run with typed details: only `GET /api/config`; no body carried the name, address or mobile. LLM mode needs a key, not set. |
+| AC-80 | PARTIAL: README PASS, deck clause UNVERIFIABLE | README.md line 50 names the language choice and `localStorage`; deletion, spoken-details and priority 2 and 3 text kept; no "saves nothing" in README. No pitch deck file exists in the project, so that clause cannot be checked (same as Round 1, 28 Nov). |
+| AC-94 | PASS for what can be checked; see the UNVERIFIABLE list | `npm test` 95/95. Old tests changed only as listed above. Browser runs above exercise AC-6 to AC-38 style flows (story, follow-up, "pata nahi", read-back and correction, accept, output, copy, My details, My RTIs entry) with no regression. Not re-run in a browser: AC-1 and AC-2 (docker compose was not run; the packaging tests pass), AC-39 and AC-40 (need a key), AC-48 to AC-50 (UNVERIFIABLE already in the 28 Nov round). |
+| AC-93, AC-95 (P2, not in the task list) | not assessed | See observation 2. |
+
+### UNVERIFIABLE (need a real microphone, voice or key)
+Real Chrome `hi-IN` and `en-IN` recognition and a real 5 s pause (AC-82, AC-83); a real 120 s recording (AC-11); real en-IN and hi-IN voices (AC-96); LLM mode (AC-39, AC-40, AC-69 LLM part); pitch-deck clause of AC-80; AC-48 to AC-50.
+
+### Observations (not FAIL)
+1. The first tap on the speak button in a fresh browser only asks for microphone permission (existing `ensureMic` behaviour); recording starts on the next tap. Not changed by this build; AC-83 does not describe it.
+2. Commit 7b9a8ae builds the P2 items (AC-93 case buttons, AC-95 keep-ready line), but the "29 Nov change: plan" section in assumptions.md says P2 is not built. They are in spec.md, so this is not a spec breach, but the plan text is out of date.
+3. The story extractor ignores short numbers: "claim number 77777" is taken, "claim number 777" and "#55" are not. Not covered by any AC in this change.
+4. `.env` exists in the project folder (git-ignored). Server config shows both keys off, so the runs are no-key mode.
+5. After "Start again" the hidden panel's DOM still holds the previous text until the next follow-up screen rebuilds it. It is hidden and not stored, so AC-92 is met in effect.
+
+No FAIL found.
+
+QA RESULT: ALL PASS (no FAIL; the UNVERIFIABLE items above need a real microphone, a key or the deck, and AC-80's deck clause and AC-48 to AC-50 stay open)
+
+---
+
+
 ## Round 1 (28 Nov change)
 
 Build: branch `build/jawab`, HEAD 24be9d7 (before the change: 7de4b00). Spec: spec.md AC-51 to AC-81, changed AC-7, AC-24, AC-54, and AC-60.
