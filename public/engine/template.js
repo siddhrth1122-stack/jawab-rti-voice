@@ -170,12 +170,19 @@ export function renderDraft(session, details = null) {
 
 const hasBlank = (t) => /[{}]|undefined|null/.test(t);
 
+// The information path with his values replaced, so check 3 looks at the template text only (K1).
+function templateOnly(s) {
+  const v = (x) => (x ? { first: 'x', en: 'x' } : x);
+  const q = s.questions ? { en: s.questions.en.map(() => 'x'), hi: s.questions.hi.map(() => 'x') } : null;
+  return { ...s, department: v(s.department), info_text: v(s.info_text), questions: q };
+}
+
 // D-6: { ready, failed: [check numbers] }
 export function readyCheck(session, details = null) {
   const failed = [];
   const draft = renderDraft(session, details);
-  const base = renderDraft(session); // K1: blanks are checked in the template text only, before the D-38 block
   const info = session.path === 'info';
+  const base = renderDraft(info ? templateOnly(session) : session); // K1: blanks are checked in the template text only, before the D-38 block
   if (info ? !(session.department && session.department.en) : !rowById(session.case_id)) failed.push(1); // D-61: a department
   if (!session.accepted) failed.push(2);
   if (!base || hasBlank(base.hi) || hasBlank(base.en)) failed.push(3);

@@ -47,6 +47,7 @@ export function newSession() {
     llm_questions: 'none', // 'none' | 'pending' | 'ok' | 'rejected'
     info_prompts: 0, // D-60: follow-up prompts used, at most 3
     info_asking: null, // 'department' | 'department_en' | 'info_en'
+    info_latin_asked: [], // D-60: each English-letters prompt is asked once
   };
 }
 
@@ -396,6 +397,7 @@ export function casePanel(session) {
 function infoAsk(s, field, opts) {
   s.info_prompts += 1;
   s.info_asking = field;
+  if (field !== 'department') s.info_latin_asked.push(field);
   s.phase = 'followup';
   s.last_asked = [];
   const pairs = field === 'department' ? [INFO.department]
@@ -412,14 +414,14 @@ function infoTooLongView(s, max, opts) { // D-62: does not use up a prompt
 async function infoNext(s, opts) {
   const canAsk = s.info_prompts < MAX_ROUNDS;
   if (!s.department) return canAsk ? infoAsk(s, 'department', opts) : noDraft(s, 'no_department', opts.lang);
-  if (needsLatin(s.department.en) && canAsk) return infoAsk(s, 'department_en', opts);
+  if (needsLatin(s.department.en) && canAsk && !s.info_latin_asked.includes('department_en')) return infoAsk(s, 'department_en', opts);
   if (s.llm_questions === 'pending') { // D-61: the reply, or its failure, is awaited here
     let reply = null;
     try { reply = await opts.questionsReply; } catch { reply = null; }
     s.questions = gateQuestions(reply, s.info_text.first);
     s.llm_questions = s.questions ? 'ok' : 'rejected';
   }
-  if (!s.questions && needsLatin(s.info_text.en) && canAsk) return infoAsk(s, 'info_en', opts);
+  if (!s.questions && needsLatin(s.info_text.en) && canAsk && !s.info_latin_asked.includes('info_en')) return infoAsk(s, 'info_en', opts);
   s.info_asking = null;
   return toReadback(s, opts.details, opts.lang);
 }

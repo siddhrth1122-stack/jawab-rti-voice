@@ -149,12 +149,13 @@ test('AC-109: English letters', async () => {
     assert.deepEqual(views[1].promptPairs, [INFO.fieldDepartment, INFO.latin]);
   }
   // Devanagari to every prompt: the draft is still made, check 6 fails, nothing transliterated
-  ({ s } = await run([hiInfo, 'जल शक्ति मंत्रालय', 'जल शक्ति', 'जल']));
+  ({ s } = await run([hiInfo, 'जल शक्ति मंत्रालय', 'जल शक्ति', 'वाराणसी खर्च']));
   assert.equal(s.phase, 'readback');
   out = acceptDraft(s).view.output;
   assert.equal(out.ready, false);
   assert.ok(out.failedChecks.some((c) => c.en.startsWith('RTI Online characters ज')));
-  assert.ok(out.en.includes('जल') && out.en.includes(hiInfo));
+  assert.ok(out.en.includes('\nजल शक्ति\n') && out.en.includes('1. वाराणसी खर्च'));
+  assert.ok(out.hi.includes('\nजल शक्ति मंत्रालय\n') && out.hi.includes(`1. ${hiInfo}`));
 });
 
 test('AC-110: lengths', async () => {
@@ -304,4 +305,16 @@ test('AC-117: at most three follow-up prompts, no "don\'t have" button, and the 
   assert.deepEqual(dontHaveButtons(mid.s), []);
   const app = await read('public/app.js');
   assert.match(app, /if \(info\) next = \{ main: INFO\.nextMain, followup: INFO\.nextFollowup, readback: infoReadbackNext\(page\.lang\) \}\[kind\] \|\| next;/);
+});
+
+test('Bug: words like "nullahs" in his own text do not fail check 3 (blanks are checked in the template only)', async () => {
+  const { s } = await run(['How many nullahs were cleaned in 2023', DEPT]);
+  const out = acceptDraft(s).view.output;
+  assert.equal(out.ready, true, JSON.stringify(out.failedChecks));
+});
+
+test('Bug: each English-letters prompt is asked once, so the information prompt is reached (D-60 order)', async () => {
+  const hiInfo = 'वाराणसी में नमामि गंगे पर कितना खर्च हुआ';
+  const { views } = await run([hiInfo, 'जल शक्ति मंत्रालय', 'जल शक्ति']);
+  assert.deepEqual(views.map((v) => v.promptPairs), [[INFO.department], [INFO.fieldDepartment, INFO.latin], [INFO.fieldInfo, INFO.latin]]);
 });
