@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readConfig } from './config.js';
 import { transcribe } from './wispr.js';
+import { sarvamTranscribe, sttConfigured } from './sarvam.js';
 import { handleLlm } from './llm.js';
 import { buildIcs } from './ics.js';
 import { rowById } from '../public/engine/authorities.js';
@@ -67,7 +68,10 @@ async function route(req, res, config) {
 
   if (API_METHODS[pathname]) {
     if (req.method !== API_METHODS[pathname]) return sendJson(res, 405, { error: 'method_not_allowed' });
-    if (pathname === '/api/config') return sendJson(res, 200, { wispr: Boolean(config.wisprKey), llm: Boolean(config.anthropicKey) });
+    if (pathname === '/api/config') {
+      const stt = sttConfigured(config);
+      return sendJson(res, 200, { wispr: Boolean(config.wisprKey), llm: Boolean(config.anthropicKey), stt });
+    }
     if (pathname === '/api/reminder.ics') {
       const row = rowById(new URL(req.url, 'http://localhost').searchParams.get('case'));
       if (!row) return sendJson(res, 400, { error: 'unknown_case' });
@@ -78,7 +82,9 @@ async function route(req, res, config) {
     if (pathname === '/api/transcribe') {
       const { tooLarge, buf } = await readBody(req, TRANSCRIBE_LIMIT);
       if (tooLarge) return sendJson(res, 413, { error: 'too_large' });
-      const r = await transcribe(buf || Buffer.alloc(0), config);
+      const r = sttConfigured(config) // D-64: Sarvam when configured, else Wispr Flow
+        ? await sarvamTranscribe(buf || Buffer.alloc(0), new URL(req.url, 'http://localhost').searchParams.get('lang'), config)
+        : await transcribe(buf || Buffer.alloc(0), config);
       res.locals.extra = r.log;
       return sendJson(res, r.status, r.body);
     }

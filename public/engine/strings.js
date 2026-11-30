@@ -427,3 +427,14 @@ export const QUESTIONS = {
 
 export const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
 export const MONTHS_EN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+// D-40 privacy line with the D-64 substitution (D-67 Q-17: the provider is written "Sarvam AI").
+export const PROVIDER_NAME = 'Sarvam AI';
+export function privacyPair(config = {}) {
+  let { hi, en } = S.privacy;
+  if (config.stt) {
+    hi = hi.replace('Google (Chrome) या Wispr Flow', `Google (Chrome), Wispr Flow या ${PROVIDER_NAME}`);
+    en = en.replace('Google (Chrome) or Wispr Flow', `Google (Chrome), Wispr Flow or ${PROVIDER_NAME}`);
+  }
+  return { hi, en };
+}

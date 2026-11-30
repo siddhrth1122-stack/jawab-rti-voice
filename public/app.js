@@ -2,7 +2,7 @@
 // Only saved details (D-38) and My RTIs entries (D-39) are stored, only in this browser's localStorage,
 // never on a server (D-40). No user text is logged (D-10, architecture §14).
 
-import { S, FRAMES, trackerText, readbackNext } from './engine/strings.js';
+import { S, FRAMES, trackerText, readbackNext, privacyPair } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
   setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
@@ -22,12 +22,13 @@ const $ = (id) => document.getElementById(id);
 const MAX_RECORD_MS = 120000; // D-7m
 const LLM_CLIENT_TIMEOUT_MS = 15000; // AC-40
 const STT_CLIENT_TIMEOUT_MS = 25000; // architecture §9.3
+const SERVER_STT_CLIENT_TIMEOUT_MS = 35000; // D-64: one 30 s provider call (pieces in parallel, D-68) + 5 s
 const VOICE_WAIT_MS = 3000; // assumptions.md Q11
 const MIC_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture'];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
 const page = {
-  config: { wispr: false, llm: false }, stt: 'none', voice: null, voiceEn: null, voiceDecided: false, details: null,
+  config: { wispr: false, llm: false, stt: false }, stt: 'none', voice: null, voiceEn: null, voiceDecided: false, details: null,
   lang: null, // D-42: 'hi' or 'en', remembered in this browser
   panelOpen: false, // D-47: the panel's open state below 768 px, for this run
 };
@@ -79,7 +80,7 @@ function fillPair(el, pair, englishFirst = enFirst()) {
 
 // D-54: the fixed [data-pair] lines are filled again when the language changes.
 function refreshPairs() {
-  document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, S[el.dataset.pair]));
+  document.querySelectorAll('[data-pair]').forEach((el) => fillPair(el, el.dataset.pair === 'privacy' ? privacyPair(page.config) : S[el.dataset.pair]));
 }
 
 const pairClass = (base) => (enFirst() ? `${base} en-first` : base);
@@ -579,9 +580,9 @@ function wisprRecorder() {
         return { kind: 'text', text: '', lang: null }; // nothing usable recorded: D-7b
       }
       try {
-        const r = await fetchWithTimeout('/api/transcribe', {
+        const r = await fetchWithTimeout(`/api/transcribe?lang=${page.lang === 'en' ? 'en-IN' : 'hi-IN'}`, {
           method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav,
-        }, STT_CLIENT_TIMEOUT_MS);
+        }, page.stt === 'server' ? SERVER_STT_CLIENT_TIMEOUT_MS : STT_CLIENT_TIMEOUT_MS);
         if (!r.ok) return { kind: 'stt_failed' };
         const j = await r.json();
         if (typeof j.text !== 'string') return { kind: 'stt_failed' };
@@ -642,7 +643,7 @@ async function onPress() {
     showTranscript();
   }
   setButton('listening');
-  recorder = page.stt === 'wispr' ? wisprRecorder() : chromeRecorder();
+  recorder = page.stt === 'wispr' || page.stt === 'server' ? wisprRecorder() : chromeRecorder(); // D-64: same recorder
   recordTimer = setTimeout(onRelease, MAX_RECORD_MS);
 }
 
@@ -666,7 +667,9 @@ async function onRelease() {
     return;
   }
   if (result.kind === 'stt_failed') { // D-7k, D-23
-    if (SR) {
+    if (page.stt === 'server') { // D-64: D-7k with the type box; the next recording uses the provider again
+      present(sttFailedView(session, page.details, speakLang()));
+    } else if (SR) {
       page.stt = 'chrome';
       present(sttFailedView(session, page.details, speakLang()));
     } else {
@@ -929,7 +932,9 @@ function onDetailsResult(result) {
     return;
   }
   if (result.kind === 'stt_failed') {
-    if (SR) {
+    if (page.stt === 'server') { // D-64: stays on the provider
+      renderDetailsCapture(dc.field, S.sttSpeakAgain);
+    } else if (SR) {
       page.stt = 'chrome';
       renderDetailsCapture(dc.field, S.sttSpeakAgain);
     } else {
@@ -1199,10 +1204,11 @@ async function init() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      page.config = { wispr: c.wispr === true, llm: c.llm === true };
+      page.config = { wispr: c.wispr === true, llm: c.llm === true, stt: c.stt === true };
     }
   } catch { /* defaults: no keys */ }
-  page.stt = page.config.wispr ? 'wispr' : (SR ? 'chrome' : 'none');
+  refreshPairs(); // D-64: the privacy line names the provider when STT is configured
+  page.stt = page.config.stt ? 'server' : (page.config.wispr ? 'wispr' : (SR ? 'chrome' : 'none')); // D-64 order
   if (page.stt === 'none') showBlocked('nostt'); // D-7i, AC-9
 
   if ('speechSynthesis' in window) {

@@ -14,7 +14,7 @@ test('AC-42: the server sends Wispr Flow a bearer header, base64 16 kHz mono 16-
   const app = await startApp({ WISPR_FLOW_API_KEY: key, WISPR_FLOW_API_URL: `${stub.url}/api/v1/dash/api` });
   try {
     const cfg = await (await fetch(`${app.base}/api/config`)).json();
-    assert.deepEqual(cfg, { wispr: true, llm: false });
+    assert.deepEqual(cfg, { wispr: true, llm: false, stt: false });
     const wav = makeWav();
     const res = await post(app.base, wav);
     assert.equal(res.status, 200);

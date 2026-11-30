@@ -516,3 +516,33 @@ Plan approval was delegated to the main session (deadline 30 Nov). Scope: the P1
 ### D. Questions
 
 None blocking. Assumptions 1, 2, 7 and 11 are readings of gaps or conflicts and are reported back.
+
+## 30 Nov change: plan
+
+Sources: spec.md §3.9, AC-106 to AC-130; decisions.md D-60 to D-68 (D-67 and D-68 override earlier wording); design.md §11; architecture.md §19; research.md "Sarvam AI API check" and "Live check".
+
+### A. Assumptions
+
+1. **Splitting (D-68 Q-S1 overrides architecture §19.3).** n = ceil(pcmBytes / 928000) equal pieces on sample boundaries, transcribed in parallel, joined in order with one space; an empty piece is skipped; any HTTP error, timeout, network error or bad JSON fails the whole request (502 `stt_failed`).
+2. **All pieces empty (D-68 Q-S1 vs AC-120).** D-68 says the result is the empty transcript, shown as D-7b. AC-120 says empty text gives an error status. D-68 is the later decision and says it overrides D-64, so `/api/transcribe` returns 200 `{ text: "" }` and the browser shows D-7b. Reported back.
+3. **Browser timeout on the server path** is 35 s (one 30 s provider call, pieces in parallel, plus 5 s), not architecture's sequential formula, which D-68 made obsolete. Wispr keeps 25 s.
+4. **Sarvam base URL** is a code constant `https://api.sarvam.ai` in `ServerConfig.sarvamBaseUrl`; tests override it through the config object (`startApp(env, overrides)`), no new variable (D-68 Q-S3).
+5. **.env.example** has `STT_PROVIDER=sarvam` and an empty `STT_API_KEY=` (D-68 Q-S6 overrides §19.1).
+6. **TTS speaker** `priya` for both languages (D-68 Q-S2), `bulbul:v3`, `speech_sample_rate` 22050, `output_audio_codec` wav, text limit 2500 (parameter), 9 s server deadline, 10 s browser wait, response `audio/wav` with `Cache-Control: no-store`. The en-IN live call confirms the speaker; `ritu` is used only if it fails.
+7. **TTS fallback** needs a browser voice as before; with no browser voice the fallback speaks nothing (existing rule). With `tts: true` the D-7c notice is hidden (D-67 Q-16) and speaking does not need a browser voice.
+8. **Vercel (D-68 Q-S5).** `maxDuration` 60 for `api/transcribe.js` and `api/speak.js`; 20 for `api/llm.js` (architecture §19.10). `engines.node` becomes `"24.x"` (§19.10 table). Dockerfile is not changed.
+9. **Client tests** follow the existing pattern: pure functions in `public/engine/` are unit-tested, and `public/app.js` wiring is checked by source-text assertions. There is no browser in `npm test`; the desktop-Chrome parts of AC-119, AC-126 to AC-128 need a manual check.
+10. **Existing test `test/wispr.test.js` AC-42** compares `/api/config` to `{ wispr, llm }`; it is updated to include `stt: false, tts: false`, because AC-118/AC-125 change that body.
+
+### B. Task order and files
+
+1. **Change B (Sarvam STT):** `server/sarvam.js` (new), `server/config.js`, `server/index.js`, `public/app.js`, `public/engine/strings.js` (privacy line substitution), `.env.example`, `docker-compose.yml`, `README.md`, `test/helpers.js` (raw stub body, config overrides), `test/sarvam.test.js` (new), `test/wispr.test.js` (config body).
+2. **Change C (Sarvam TTS):** `server/sarvam.js`, `server/index.js`, `public/app.js`, `public/engine/strings.js`, `README.md`, `test/sarvam.test.js`.
+3. **Vercel:** `server/index.js` (export `handleRequest`), `api/config.js`, `api/transcribe.js`, `api/llm.js`, `api/speak.js`, `api/reminder.js`, `vercel.json`, `package.json` (engines), a test that Docker still starts with no keys.
+4. **Change A (information path):** `public/engine/dialogue.js`, `public/engine/strings.js`, `public/engine/template.js`, `public/engine/extract.js`, `public/app.js`, `public/index.html`, `server/llm.js`, `server/ics.js`, `server/index.js`, `test/info.test.js` (new). Cut whole if it cannot be finished (D-65).
+
+Live calls after 1 and 2: a scratchpad script run with `node --env-file=.env`; results go to docs/research.md. The key is never printed or committed.
+
+### C. Questions
+
+None blocking. Assumption 2 is a conflict resolved by the later decision and reported back.

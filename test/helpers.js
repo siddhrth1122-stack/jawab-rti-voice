@@ -14,9 +14,9 @@ function closer(server) {
   });
 }
 
-export async function startApp(env = {}) {
+export async function startApp(env = {}, overrides = {}) {
   const logs = [];
-  const server = createServer(readConfig(env), (line) => logs.push(line));
+  const server = createServer({ ...readConfig(env), ...overrides }, (line) => logs.push(line));
   await listen(server);
   return { base: `http://127.0.0.1:${server.address().port}`, logs, close: closer(server) };
 }
@@ -27,7 +27,7 @@ export async function startStub(handler) {
   const server = http.createServer(async (req, res) => {
     const chunks = [];
     for await (const c of req) chunks.push(c);
-    const info = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString('utf8') };
+    const info = { method: req.method, url: req.url, headers: req.headers, body: Buffer.concat(chunks).toString('utf8'), raw: Buffer.concat(chunks) };
     requests.push(info);
     const out = await handler(info);
     res.writeHead(out.status, { 'content-type': 'application/json' });

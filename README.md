@@ -27,9 +27,13 @@ Every variable is optional. They are listed in `.env.example`.
 | `ANTHROPIC_BASE_URL` | Claude API base URL. Blank means `https://api.anthropic.com`. Only change it to point at a test stub. |
 | `WISPR_FLOW_API_KEY` | Wispr Flow organisation API key. When set, speech is turned into text by Wispr Flow instead of Chrome's built-in speech recognition. |
 | `WISPR_FLOW_API_URL` | Wispr Flow REST endpoint. Blank means `https://platform-api.wisprflow.ai/api/v1/dash/api`. |
+| `STT_PROVIDER` | Speech-to-text provider. The only supported value is `sarvam` (Sarvam AI). |
+| `STT_API_KEY` | Sarvam AI API key. With `STT_PROVIDER=sarvam` and this key set, the browser records your voice and the server sends the audio to Sarvam AI for speech to text, on every browser. Blank means not set. |
 | `PORT` | Listening port when run without Docker. Blank means 3000. With Docker the port is always 3000. |
 
-The keys stay on the server. The browser only learns whether each service is available (`GET /api/config` returns `{"wispr": true/false, "llm": true/false}`).
+The keys stay on the server. The browser only learns whether each service is available (`GET /api/config` returns `{"wispr": true/false, "llm": true/false, "stt": true/false}`).
+
+Speech to text uses the first of these that is available: Sarvam AI (when `STT_PROVIDER` and `STT_API_KEY` are set), then Wispr Flow (when its key is set), then the browser's own speech recognition where it exists, then typing.
 
 ## No-key mode
 
@@ -55,7 +59,7 @@ No audio and no transcript is stored. There is no database, no login and no cook
 
 To delete them, use "Delete my details" on the My details screen, or "Delete this RTI" and "Delete all" on the My RTIs screen, or clear this site's data in your browser. "Start again" deletes neither.
 
-Your voice goes to Google (Chrome) or Wispr Flow, the text read aloud may go to Google's voice service, and in AI mode the text of your story and answers goes to Anthropic. Details you speak on the My details screen still go through speech-to-text in the same way (with Wispr Flow, the audio passes through this app's server), but they are never sent to Anthropic.
+Your voice goes to Google (Chrome), Wispr Flow or Sarvam AI (when its key is set, the audio goes through this app's server to Sarvam AI and is not stored), the text read aloud may go to Google's voice service, and in AI mode the text of your story and answers goes to Anthropic. Details you speak on the My details screen still go through speech-to-text in the same way (with Wispr Flow, the audio passes through this app's server), but they are never sent to Anthropic.
 
 ## Live link
 
