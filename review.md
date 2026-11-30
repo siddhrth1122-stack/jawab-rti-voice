@@ -1,5 +1,31 @@
 # Code review
 
+## 30 Nov night: D-71/D-72
+
+Scope: `git diff e2f17e4..e3c8202 -- server public test` (574c167, e3c8202) against docs/decisions.md D-71 and D-72. `node --test test/`: 158 pass, 0 fail. No browser run.
+
+Checked and found correct:
+- Server (server/llm.js:72-73, 161-167, 230-234): `department_suggestion` is nullable, maxLength 100 in the schema; "null"/"None"/"N/A"/"" become null; anything not matching `^[A-Za-z0-9 ,.\-_()/@:&?\\%]{1,100}$` (the D-48 set without line breaks) becomes null and does not fail the reply; absent key still allowed. Only the `questions` task is touched; extract/correct (stuck path) unchanged.
+- Prompt injection / D-1: the information text stays the only input; the suggestion is bounded to 100 chars of the D-48 set on both sides, is shown in the confirm prompt, and is written only to `session.department` (the slot his own answer uses), only after "Yes", an accept phrase, or not at all. The prompt tells the model not to put the office into the questions; the questions go through the unchanged `gateQuestions`. No LLM-written fixed RTI text.
+- Client re-check (public/engine/dialogue.js:418-423): cleanValue, length <= DEPARTMENT_MAX, `rtiOnlineBadChars`, `needsLatin` (Devanagari), D-63/D-69 state check with central markers; any failure gives null and today's flow.
+- No key: `opts.llm` null skips the block. Failure/timeout: `callLlm` returns null, so `suggestionOf(null)` is null and `infoNext` runs as before. The only change is that the department prompt now waits for the questions reply (accepted by D-72 item 3).
+- Confirm prompt does not touch `info_prompts` (D-72 item 1). "No" button and bare no/nahi/nahin/नहीं (punctuation and case ignored) show `INFO.department` and store nothing (D-72 item 2).
+- Double tap (public/app.js:305-317): `pickingSuggestion` guard plus `suggestionButtons` returning [] once `info_asking` leaves 'suggestion', so a later tap is a no-op (D-72 item 4).
+- Stuck path: `handleInfo` is info-path only; the shared case-button area only adds the confirm buttons when `info_asking === 'suggestion'`, and the click picks `onPickCase` otherwise.
+
+### Issues
+
+1. NON-BLOCKING (needs a main-session ruling). public/engine/dialogue.js:490-493. An accept word followed by an office name takes the LLM's office, not his.
+   Repro (scratchpad script, LLM stub suggesting "Ministry of Jal Shakti"): at the confirm, type "Haan, Ministry of Finance" or "ok Ministry of Finance". The result is phase readback, department "Ministry of Jal Shakti". `isAccept` matches a D-2 word at the start of the reply, so this is the literal D-2 rule. But D-71 also says "Saying or typing an office name instead is treated as his own department answer". The two rules conflict for this input. On the info path the read-back cannot correct the department.
+   Suggested fix (if ruled): at the confirm, count it as "Yes" only when the whole reply is an accept phrase, the same way D-72 treats a bare "no".
+2. NON-BLOCKING. public/engine/dialogue.js:494. "no, Ministry of Finance" is stored as the department "no, Ministry of Finance", and "नही" (no chandrabindu, a common way to type it) is stored as the department "नही" and then gets the English-letters prompt. Both follow D-72 as written ("alone", four listed forms). Suggested fix (if wanted): strip a leading no-word before an office name, and add "नही" to the list.
+3. NON-BLOCKING. public/app.js:309-316. If `pickSuggestion` throws, `r` is undefined and `session = r.session` throws. Today nothing inside throws (`callLlm` and the questionsReply await both catch), so this cannot be reproduced. Suggested fix: `if (!r) return;`.
+4. NON-BLOCKING. server/llm.js:162 and public/engine/dialogue.js:420. A suggestion made only of punctuation (for example "." or "-") passes both checks and would be shown as the office. Suggested fix: require at least one letter A-Z/a-z.
+
+No BLOCKING issues. No change beyond D-71/D-72, no secret, no auth/DB/migration in scope.
+
+VERDICT: APPROVED
+
 ## 30 Nov evening: D-70
 
 Scope: `git diff cbe1345..f91cfee` (1f93eb8, 3a71574, 466a839, f91cfee) against spec.md AC-131 to AC-145 and docs/decisions.md D-70. `npm test`: 149 pass, 0 fail. No browser run, so the pixel criteria (AC-131 heights and overflow, AC-132, AC-133 bar at most 128 px, AC-134, AC-141, AC-143) were not measured in review.

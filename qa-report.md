@@ -1,5 +1,39 @@
 # QA report
 
+## 30 Nov night: D-71/D-72
+
+Build: branch `build/jawab`, commits 574c167 and e3c8202. Spec: `docs/decisions.md` D-71 and D-72.
+
+### Assumptions
+- No built-in browser tools were available. I used headless Chrome over CDP (scripts in `/private/tmp/claude-501/qa/d71b.mjs`, `d71c.mjs`), with speech stubbed as in earlier runs. Every walk was typed. Each browser profile was temporary and `localStorage` was cleared at the start, so none remains.
+- Real mode: the server already running on http://localhost:3000. No-key mode: `PORT=3099 node server/index.js` (the shell has no Anthropic key), stopped afterwards (port 3099 now refuses connections).
+- The information story was: "I want to know how many sanctioned posts of teachers are vacant in Kendriya Vidyalayas across India in 2025", English language, no number. The suggestion text comes from the live LLM and varied between runs (see (e)).
+- No source or test file was edited.
+
+### Test suite
+`cd /Users/siddharthprakash/Desktop/RTI && npm test` gives `tests 158, pass 158, fail 0, cancelled 0, skipped 0` (about 21 s).
+
+### Results
+| Check | Result | Evidence |
+|---|---|---|
+| (a) Suggestion shown, D-71 wording, two buttons | PASS | Prompt: "Is this the right office? Ministry of Education, Department of School Education and Literacy (Kendriya Vidyalaya Sangathan) / क्या यह सही दफ़्तर है? <same>". Buttons: "Yes, this one / हाँ, यही" and "No, I'll name it / नहीं, दूसरा बताऊँगा". No department prompt shown. |
+| (a) Accept by button, read-back, output with department | PASS | After "Yes, this one": "I understood: you are asking Ministry of Education, Department of School Education and Literacy (Kendriya Vidyalaya Sangathan) for information." Then "Looks right" gives s3 with "Department (as you said it): <suggestion>. Jawab has not checked this name on RTI Online." (D-63 note unchanged). English text: "To, The Central Public Information Officer, <suggestion> ...". My RTIs entry saved with `public_authority` = the suggestion. |
+| (a) English text has only RTI Online characters | PASS | Characters outside `A-Za-z0-9 , . - _ ( ) / @ : & ? \ %` and newline: none (`BAD []`) on the accepted-suggestion text. The typed-office text (d) is plain ASCII too. |
+| (b) "No, I'll name it" gives today's department prompt | PASS | Prompt: "Which central government department or office should give this information? / यह जानकारी केंद्र सरकार के किस विभाग या दफ़्तर से चाहिए?". No buttons. |
+| (c) Typed "nahi" at the confirm | PASS | Same department prompt as (b); no read-back, so "nahi" was not stored as a department. Typed "नहीं।" also gave the department prompt (not stored). Note: typing "NO." at the department prompt afterwards is stored as the department ("you are asking NO. for information"). That is today's behaviour for a typed answer at the department prompt and is outside D-72 item 2. |
+| (d) Typed other office name at the confirm | PASS | Typed "Ministry of Education": read-back "you are asking Ministry of Education for information"; English text addressed to "Ministry of Education", not the suggestion. |
+| (d2) Typed accept word at the confirm ("yes") | PASS | Read-back uses the suggestion ("Ministry of Education, Department of School Education and Literacy"). The LLM suggestion differed from the run in (a), which is expected. |
+| (e) Stuck path unchanged | PASS | Stuck story ("My pension has been stuck since March...") gave the usual date question; no confirm prompt, no suggestion buttons. One quick run only. |
+| No-key server, information path | PASS | After the information text: department prompt "Which central government department or office should give this information?", no buttons, no confirm. |
+| D-72 item 4 double tap | PASS (partial evidence) | Two synchronous `click()` calls on "Yes, this one": one read-back, one "Looks right" button, read-back spoken once. Not a real double tap by a finger; same-tick clicks only. |
+| D-72 item 1 (confirm prompt not counted in the three-prompt budget) and item 3 | UNVERIFIABLE | Not walked in the browser (task did not ask for it); `test/suggest.test.js` is part of the 158 passing tests but I did not read it for these two items. |
+| Cut rule, D-1 | PASS | The LLM wrote no RTI text; the department appears only where a typed department would go, after the button or accept word. |
+
+### Unrequested items
+None seen. `git status` also shows `docs/deck/*` and `review.md` modified; these are not from this build and I did not touch them.
+
+QA RESULT: ALL PASS
+
 ## 30 Nov evening: D-70
 
 Build: branch `build/jawab`, commits 1f93eb8..f91cfee. Spec: AC-131 to AC-145 and D-70. Ruling applied: AC-132's prompt top of -0.23 px (sub-pixel from `scrollIntoView`) counts as PASS; the same value showed on every `scrollIntoView` screen (-0.03 to -0.23).
