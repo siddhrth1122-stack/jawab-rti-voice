@@ -47,7 +47,7 @@ export function foldLine(line) {
 export const SUMMARY = 'RTI: पहली अपील का रिमाइंडर / RTI: first appeal reminder';
 
 export function description(row, day0) {
-  const authority = `RTI: ${row.public_authority}, ${row.ministry_department}`;
+  const authority = `RTI: ${row.public_authority}${row.ministry_department ? `, ${row.ministry_department}` : ''}`; // D-67 Q-12
   return [
     `आज आपके RTI के 30 दिन पूरे हुए, अगर आपने इसे ${day0} को RTI Online पर फ़ाइल किया था।`,
     authority,

@@ -442,3 +442,72 @@ export function privacyPair(config = {}) {
   }
   return { hi, en };
 }
+
+// ---- Change A: the information path (D-60 to D-63, D-67) ----
+export const INFO = {
+  pathStuck: { hi: 'मेरा आवेदन अटका है', en: 'My application is stuck' },
+  pathInfo: { hi: 'मुझे सरकारी दफ़्तर से जानकारी चाहिए', en: 'I want information from a government office' },
+  heading: { hi: 'सरकारी जानकारी के लिए RTI बनाइए', en: 'Make an RTI to get government information' },
+  opening: { hi: 'आपको कौन-सी जानकारी चाहिए? अपने शब्दों में बताइए।', en: 'What information do you want? Tell me in your own words.' },
+  department: {
+    hi: 'यह जानकारी केंद्र सरकार के किस विभाग या दफ़्तर से चाहिए?',
+    en: 'Which central government department or office should give this information?',
+  },
+  noDepartment: { hi: 'विभाग का नाम बताए बिना RTI नहीं बन सकता।', en: 'An RTI cannot be made without the name of the department.' },
+  latin: { // D-62 without "or choose English and speak" (D-67 Q-7)
+    hi: 'RTI Online सिर्फ़ अंग्रेज़ी अक्षर लेता है। कृपया इसे अंग्रेज़ी अक्षरों में लिखिए।',
+    en: 'RTI Online accepts only English letters. Please type it in English letters.',
+  },
+  fieldDepartment: { hi: 'विभाग', en: 'Department' },
+  fieldInfo: { hi: 'आपको चाहिए जानकारी', en: 'Information you want' },
+  startAgain: {
+    hi: "विभाग या आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।",
+    en: "To change the department or the information you asked for, press 'Start again'.",
+  },
+  caseLabel: { hi: 'सूचना हेतु आवेदन', en: 'Information request' },
+  central: { hi: 'यह सिर्फ़ केंद्र सरकार के विभागों और दफ़्तरों के लिए है।', en: 'This is for central government departments and offices only.' },
+  summaryDepartment: { hi: 'विभाग (जैसा आपने बताया)', en: 'Department (as you said it)' }, // D-67 Q-11
+  panelOffice: { hi: 'विभाग', en: 'Office' }, // D-67 Q-8
+  panelInfo: { hi: 'माँगी गई जानकारी', en: 'Information wanted' },
+  nextMain: { // D-67 Q-3
+    hi: 'अब माइक दबाइए और बताइए कि किस दफ़्तर से कौन-सी जानकारी चाहिए।',
+    en: 'Now tap the mic and say which office you want information from, and what information you want.',
+  },
+  nextFollowup: { hi: 'माइक दबाकर या लिखकर ऊपर दिए सवाल का जवाब दीजिए।', en: 'Answer the question above by tapping the mic or typing.' }, // D-67 Q-18
+};
+
+export function infoTooLong(max) {
+  return {
+    hi: `यह बहुत लंबा है। कृपया इसे छोटा करके, ज़्यादा से ज़्यादा ${max} अक्षरों में बताइए।`,
+    en: `This is too long. Please say it more briefly, in at most ${max} characters.`,
+  };
+}
+
+export function infoReadbackFact(depHi, depEn) {
+  return { hi: `मैंने यह समझा: आप ${depHi} से जानकारी माँग रहे हैं।`, en: `I understood: you are asking ${depEn} for information.` };
+}
+
+export function infoDepartmentNote(depHi, depEn) {
+  return {
+    hi: `विभाग (जैसा आपने बताया): ${depHi}। Jawab ने यह नाम RTI Online पर नहीं जाँचा है।`,
+    en: `Department (as you said it): ${depEn}. Jawab has not checked this name on RTI Online.`,
+  };
+}
+
+export function infoFilingSteps(dep) { // D-63: step 4 replaced
+  const steps = filingSteps({ ministry_department: '', public_authority: '' });
+  steps[3] = {
+    hi: `वह मंत्रालय/विभाग चुनें जो "${dep}" से मेल खाता हो, या जिसके अंतर्गत यह आता हो, फिर उसका लोक प्राधिकरण चुनें।`,
+    en: `Choose the Ministry/Department that matches "${dep}", or the ministry it falls under, then its Public Authority.`,
+  };
+  return steps;
+}
+
+// D-67 Q-18: the accept wording of the chosen language, the example "remove question 2", and the Start again line.
+export function infoReadbackNext(lang) {
+  const base = readbackNext(lang, false);
+  return {
+    hi: `${base.hi.replace(/'[^']*'।$/, "'सवाल 2 हटाओ'।")} दफ़्तर या जानकारी बदलनी हो तो 'फिर से शुरू करें' दबाइए।`,
+    en: `${base.en.replace(/'[^']*'\.$/, "'remove question 2'.")} To change the office or the information, press Start again.`,
+  };
+}

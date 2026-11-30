@@ -2,7 +2,7 @@
 // Only saved details (D-38) and My RTIs entries (D-39) are stored, only in this browser's localStorage,
 // never on a server (D-40). No user text is logged (D-10, architecture §14).
 
-import { S, FRAMES, trackerText, readbackNext, privacyPair } from './engine/strings.js';
+import { S, FRAMES, trackerText, readbackNext, privacyPair, INFO, infoReadbackNext } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
   setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
@@ -42,10 +42,11 @@ let recordTimer = null;
 let micGranted = false;
 let blocked = null; // 'mic' | 'nostt' | 'wispr'
 let speakToken = 0;
+let infoQuestionsCall = null; // D-61: the pending /api/llm "questions" call of this run
 let speechAudio = null; // D-66: { ac, audio, url } while a /api/speak sentence is fetched or played
 const frameState = {}; // screen id -> { step, kind } last shown (D-36)
 const S1_KIND = { story: 'main', followup: 'followup', readback: 'readback' };
-const NUDGES = [S.notHeard, S.otherLanguage, S.notUnderstood, S.sttSpeakAgain]; // D-7 messages: --error cards
+const NUDGES = [S.notHeard, S.otherLanguage, S.notUnderstood, S.sttSpeakAgain, INFO.startAgain]; // D-7 messages: --error cards (D-67 Q-9)
 const TICK_SVG = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'
   + '<path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
@@ -101,7 +102,7 @@ function showScreen(id) {
 // for the number answer.
 function setupMissing() {
   if (!page.lang) return true;
-  return !inCapture() && session.phase === 'story' && !session.has_number;
+  return !inCapture() && session.phase === 'story' && session.path !== 'info' && !session.has_number; // D-67 Q-3
 }
 
 // One speak bar and one type box, moved to where the screen needs them (design A-3, A-4, D-46).
@@ -148,7 +149,7 @@ function syncControls() {
   const field = $('type-field');
   field.disabled = busy || setupMissing(); // the same gate as the speak button (D-42, D-44)
   $('type-send').disabled = field.disabled || !field.value.trim();
-  for (const id of ['lang-hi', 'lang-en', 'num-yes', 'num-no']) $(id).disabled = busy;
+  for (const id of ['lang-hi', 'lang-en', 'path-stuck', 'path-info', 'num-yes', 'num-no']) $(id).disabled = busy; // A-14
 }
 
 function renderChoice(id, pair, selected) {
@@ -162,6 +163,8 @@ function renderChoice(id, pair, selected) {
 function renderChoices() {
   renderChoice('lang-hi', S.langHi, page.lang === 'hi');
   renderChoice('lang-en', S.langEn, page.lang === 'en');
+  renderChoice('path-stuck', INFO.pathStuck, session.path !== 'info'); // D-60
+  renderChoice('path-info', INFO.pathInfo, session.path === 'info');
   renderChoice('num-yes', S.numberYes, session.has_number === 'yes');
   renderChoice('num-no', S.numberNo, session.has_number === 'no');
 }
@@ -182,11 +185,13 @@ function renderFrame(screenId, step, kind) {
     row.append(li);
   }
   sec.querySelector('.tracker').replaceChildren(row, pairEl(trackerText(step)));
-  fillPair(sec.querySelector('.heading'), f.heading);
+  const info = screenId === 's1' && session.path === 'info';
+  fillPair(sec.querySelector('.heading'), info && kind === 'main' ? INFO.heading : f.heading); // D-60
   const explain = sec.querySelector('.explain');
   explain.hidden = !f.explain;
   if (f.explain) fillPair(explain, f.explain);
   let next = kind === 'readback' ? readbackNext(page.lang, session.has_number === 'no') : f.next; // D-54
+  if (info) next = { main: INFO.nextMain, followup: INFO.nextFollowup, readback: infoReadbackNext(page.lang) }[kind] || next; // D-67 Q-3, Q-18
   if (blocked === 'mic') next = S.nextMic;
   else if (blocked === 'nostt') next = S.nextNoStt;
   else if (step === 6) next = S.nextOutputDone;
@@ -199,7 +204,8 @@ function renderFrame(screenId, step, kind) {
   if (screenId === 's1') {
     $('strip').hidden = step !== 1; // N-1: step 1 states only
     $('lang-group').hidden = kind !== 'main'; // D-42, D-44: the step 1 screen only
-    $('number-group').hidden = kind !== 'main';
+    $('path-group').hidden = kind !== 'main'; // D-60
+    $('number-group').hidden = kind !== 'main' || session.path === 'info';
   }
 }
 
@@ -234,7 +240,7 @@ function renderMain(view) {
   $('message-card').hidden = !blocked; // a typed answer moves the flow on under the card (D-46)
   $('prompt-area').hidden = false;
   const only = view.promptPairs.length === 1 ? view.promptPairs[0] : null;
-  $('prompt-area').classList.toggle('explain', only === S.opening); // the D-27 line is S1's explanation line
+  $('prompt-area').classList.toggle('explain', only === S.opening || only === INFO.opening); // the D-27 line is S1's explanation line
   const cardKind = NUDGES.includes(only) ? 'message' : (only === S.refuseLastQuestion ? 'warning' : null);
   if (cardKind) {
     const card = document.createElement('div');
@@ -255,10 +261,10 @@ function renderMain(view) {
   $('edit-note').hidden = !view.editNote;
   $('accept').hidden = session.phase !== 'readback'; // D-45 P2
   $('start-again-s1').hidden = session.phase !== 'readback'; // D-52
-  $('number-group').before($('lang-group')); // back from the details screen (D-59)
+  $('path-group').before($('lang-group')); // back from the details screen (D-59)
   renderCaseButtons();
   renderDontHave();
-  $('m0-buttons').hidden = !(only === S.opening && session.phase === 'story'); // M-0 only (N-3)
+  $('m0-buttons').hidden = !((only === S.opening || only === INFO.opening) && session.phase === 'story'); // M-0 only (N-3)
   const n = String(listEntries().length); // D-39: n is read from storage each time it is shown
   fillPair($('my-rtis'), { hi: S.myRtisButton.hi.replace('{n}', n), en: S.myRtisButton.en.replace('{n}', n) });
   renderChoices();
@@ -748,7 +754,9 @@ async function handleText(text, detectedLanguage) {
     llm: page.config.llm ? callLlm : null,
     details: page.details,
     lang: speakLang(),
+    questionsReply: infoQuestionsCall,
   });
+  if (r.questionsCall) infoQuestionsCall = r.questionsCall;
   session = r.session;
   present(r.view);
 }
@@ -856,8 +864,15 @@ function renderOutput(o) {
   $('copy-en').onclick = () => copyText(o.en, 'copy-en-msg');
   $('ministry').textContent = o.ministry_department;
   $('authority').textContent = o.public_authority;
+  $('info-note').hidden = !o.info; // D-63
+  $('info-note').replaceChildren(...(o.info ? [pairEl(o.info.note), pairEl(o.info.central)] : []));
+  for (const el of document.querySelectorAll('.where > :not(#where-info)')) el.hidden = Boolean(o.info);
+  $('where-info').hidden = !o.info; // D-67 Q-12
+  $('where-info').replaceChildren(...(o.info ? [pairEl(o.info.note)] : []));
   $('steps').replaceChildren(...o.steps.map((s) => pairEl(s, 'li')));
-  $('ics').href = `/api/reminder.ics?case=${encodeURIComponent(o.caseId)}`;
+  $('ics').href = o.info
+    ? `/api/reminder.ics?case=info&department=${encodeURIComponent(o.public_authority)}`
+    : `/api/reminder.ics?case=${encodeURIComponent(o.caseId)}`;
   $('add-details').hidden = Boolean(page.details); // 2B: only when no details are saved
   $('saved-banner-s3').hidden = !savedOnS3; // N-6
   saveCurrentEntry(o);
@@ -867,7 +882,7 @@ function renderOutput(o) {
 // updates that same entry by session.rti_entry_id (architecture §17.5).
 function saveCurrentEntry(o) {
   if (!session.rti_entry_id) session = { ...session, rti_entry_id: crypto.randomUUID() };
-  const row = rowById(session.case_id);
+  const row = session.path === 'info' ? { label_hi: INFO.caseLabel.hi, label_en: INFO.caseLabel.en } : rowById(session.case_id); // D-63
   const ok = upsertEntry({
     id: session.rti_entry_id,
     created: todayKolkata(new Date()),
@@ -900,7 +915,8 @@ async function copyText(text, msgId) {
 function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
   cancelSpeech();
   savedOnS3 = false; // the details themselves are kept (D-40)
-  session = newSession(); // also clears the D-44 answer and the D-47 panel
+  session = newSession(); // also clears the D-44 answer and the D-47 panel; the path is 'stuck' (D-60)
+  infoQuestionsCall = null;
   page.panelOpen = false;
   clearTyped();
   renderMain(startView());
@@ -1238,6 +1254,17 @@ function chooseNumber(answer) {
   setupChanged(wasMissing);
 }
 
+// D-60: the path choice, on the main screen at step 1 only; never saved. The D-44 answer is kept (D-67 Q-2).
+function choosePath(path) {
+  if (holding || buttonState === 'listening' || buttonState === 'working' || session.phase !== 'story') return;
+  if ((session.path === 'info') === (path === 'info')) return;
+  cancelSpeech();
+  session = { ...session, path };
+  renderMain(startView(path));
+  setButton('ready');
+  if (path === 'info') speak([INFO.opening[speakLang()]], true); // D-67 Q-4: spoken once, when chosen
+}
+
 function setupChanged(wasMissing) {
   updateVoiceNotice();
   if (blocked) {
@@ -1284,6 +1311,8 @@ async function init() {
   hold.addEventListener('contextmenu', (e) => e.preventDefault());
   $('lang-hi').addEventListener('click', () => chooseLang('hi'));
   $('lang-en').addEventListener('click', () => chooseLang('en'));
+  $('path-stuck').addEventListener('click', () => choosePath('stuck'));
+  $('path-info').addEventListener('click', () => choosePath('info'));
   $('num-yes').addEventListener('click', () => chooseNumber('yes'));
   $('num-no').addEventListener('click', () => chooseNumber('no'));
   $('type-field').addEventListener('input', syncControls);

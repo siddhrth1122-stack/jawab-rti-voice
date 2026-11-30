@@ -3,7 +3,7 @@
 import { rowById } from './authorities.js';
 import {
   S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
-  leftOutMessage, changeCharsLine,
+  leftOutMessage, changeCharsLine, INFO, infoReadbackFact, infoDepartmentNote, infoFilingSteps,
 } from './strings.js';
 import { toLatinDigits } from './extract.js';
 
@@ -52,7 +52,76 @@ function englishDetails(details) {
   return { details: out, leftOut };
 }
 
+// ---- Change A: the information path (D-61 to D-63) ----
+
+export const INFO_MAX = 1000; // D-62
+export const DEPARTMENT_MAX = 100;
+
+// D-60: trimmed, every run of spaces and line breaks made one space.
+export const cleanValue = (t) => String(t || '').replace(/\s+/g, ' ').trim();
+
+// D-62: a Devanagari letter (U+0900 to U+097F, except the digits ०–९).
+export const needsLatin = (t) => /[\u0900-\u0965\u0970-\u097F]/.test(String(t || ''));
+
+const digitRuns = (t) => toLatinDigits(String(t)).match(/[0-9]+/g) || [];
+
+// D-61 gate on an LLM "questions" reply: { en, hi } lists, or null for verbatim mode.
+export function gateQuestions(reply, infoText) {
+  if (!reply || typeof reply !== 'object') return null;
+  const { questions_en: en, questions_hi: hi } = reply;
+  if (!Array.isArray(en) || !Array.isArray(hi) || en.length !== hi.length || en.length < 1 || en.length > 5) return null;
+  const known = new Set(digitRuns(infoText));
+  const ok = (x) => typeof x === 'string' && x.trim() && [...x].length <= 300 && !/[\r\n]/.test(x)
+    && digitRuns(x).every((r) => known.has(r));
+  if (!en.every((x) => ok(x) && rtiOnlineBadChars(x).length === 0)) return null;
+  if (!hi.every((x) => ok(x) && !/[{}]/.test(x))) return null;
+  return { en: en.map((x) => x.trim()), hi: hi.map((x) => x.trim()) };
+}
+
+// The question items of each text: the LLM's, or his information text verbatim (D-61).
+export function infoQuestions(session) {
+  if (session.questions) return session.questions;
+  return { en: [toLatinDigits(session.info_text.en)], hi: [session.info_text.first] };
+}
+
+function renderInfoDraft(session, details) {
+  if (!session.department || !session.info_text) return null;
+  const q = infoQuestions(session);
+  const en = [
+    'To,',
+    'The Central Public Information Officer,',
+    session.department.en,
+    '',
+    'Subject: Request for information under Section 6(1) of the Right to Information Act, 2005',
+    '',
+    'Sir/Madam,',
+    'Please provide the following information:',
+    '',
+    ...q.en.map((x, i) => `${i + 1}. ${x}`),
+    '',
+    'If this information is held by another public authority, please transfer this application to it under Section 6(3) of the Act.',
+  ].join('\n');
+  const hi = [
+    'सेवा में,',
+    'केंद्रीय जन सूचना अधिकारी,',
+    session.department.first,
+    '',
+    'विषय: सूचना का अधिकार अधिनियम, 2005 की धारा 6(1) के अंतर्गत सूचना हेतु आवेदन',
+    '',
+    'महोदय/महोदया,',
+    'कृपया निम्नलिखित सूचना प्रदान करें:',
+    '',
+    ...q.hi.map((x, i) => `${i + 1}. ${x}`),
+    '',
+    'यदि यह सूचना किसी अन्य लोक प्राधिकरण के पास है, तो कृपया इस आवेदन को अधिनियम की धारा 6(3) के अंतर्गत उसे अंतरित करें।',
+  ].join('\n');
+  const bHi = detailsBlock(details, 'hi');
+  const bEn = detailsBlock(englishDetails(details).details, 'en');
+  return { hi: bHi ? `${hi}\n\n${bHi}` : hi, en: bEn ? `${en}\n\n${bEn}` : en };
+}
+
 export function renderDraft(session, details = null) {
+  if (session.path === 'info') return renderInfoDraft(session, details);
   const row = rowById(session.case_id);
   if (!row) return null;
   const qs = remainingQuestions(session);
@@ -106,11 +175,12 @@ export function readyCheck(session, details = null) {
   const failed = [];
   const draft = renderDraft(session, details);
   const base = renderDraft(session); // K1: blanks are checked in the template text only, before the D-38 block
-  if (!rowById(session.case_id)) failed.push(1);
+  const info = session.path === 'info';
+  if (info ? !(session.department && session.department.en) : !rowById(session.case_id)) failed.push(1); // D-61: a department
   if (!session.accepted) failed.push(2);
   if (!base || hasBlank(base.hi) || hasBlank(base.en)) failed.push(3);
   if (!draft || [...draft.hi].length > MAX_CHARS || [...draft.en].length > MAX_CHARS) failed.push(4);
-  if (remainingQuestions(session).length < 1) failed.push(5);
+  if ((info ? (session.info_text ? infoQuestions(session).en.length : 0) : remainingQuestions(session).length) < 1) failed.push(5);
   const badChars = draft ? rtiOnlineBadChars(draft.en) : []; // D-48 check 6: the English text only
   if (badChars.length) failed.push(6);
   return { ready: failed.length === 0, failed, badChars };
@@ -119,6 +189,15 @@ export function readyCheck(session, details = null) {
 // D-28 on-screen read-back pairs and the D-17 spoken script. With lang 'en' the English halves are
 // spoken, with the D-50 lead-in "Question {n}:". The details are never passed in (AC-68).
 export function readbackScript(session, lang = 'hi') {
+  if (session.path === 'info') { // D-63
+    const fact = infoReadbackFact(session.department.first, session.department.en);
+    const close = lang === 'en' ? S.readbackCloseEn : S.readbackClose;
+    const lead = lang === 'en' ? 'Question' : 'सवाल';
+    return {
+      pairs: [fact, close],
+      spoken: [fact[lang], S.questionsHeader[lang], ...infoQuestions(session)[lang].map((x, i) => `${lead} ${i + 1}: ${x}`), close[lang]],
+    };
+  }
   const row = rowById(session.case_id);
   const d = formatDate(session.date);
   const facts = [{
@@ -145,7 +224,35 @@ export function readbackScript(session, lang = 'hi') {
 }
 
 // Everything the output screen shows (spec §3.1 step 5).
+function buildInfoOutput(session, details) {
+  const draft = renderDraft(session, details);
+  const check = readyCheck(session, details);
+  const dep = session.department;
+  return {
+    caseId: 'info',
+    hi: draft.hi,
+    en: draft.en,
+    ready: check.ready,
+    failedChecks: check.failed.map((n) => (n === 6
+      ? { hi: CHECK_NAMES[6].hi, en: `${CHECK_NAMES[6].en} ${check.badChars.join(' ')}` }
+      : CHECK_NAMES[n])),
+    charsLine: check.badChars.length ? changeCharsLine(check.badChars) : null,
+    leftOut: englishDetails(details).leftOut.map(leftOutMessage),
+    notGiven: null,
+    ministry_department: '',
+    public_authority: dep.en, // D-68 Q-S4: the English-letters value
+    steps: infoFilingSteps(dep.en),
+    summary: [
+      { label: S.summaryCase, lines: [INFO.caseLabel.hi, INFO.caseLabel.en], notGiven: false },
+      { label: INFO.summaryDepartment, lines: dep.first === dep.en ? [dep.en] : [dep.first, dep.en], notGiven: false },
+      { label: S.summaryFee, lines: [S.summaryFeeValue.hi, S.summaryFeeValue.en], notGiven: false },
+    ],
+    info: { note: infoDepartmentNote(dep.first, dep.en), central: INFO.central },
+  };
+}
+
 export function buildOutput(session, details = null) {
+  if (session.path === 'info') return buildInfoOutput(session, details);
   const row = rowById(session.case_id);
   const draft = renderDraft(session, details);
   const check = readyCheck(session, details);

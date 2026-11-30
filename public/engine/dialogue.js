@@ -3,14 +3,15 @@
 
 import { AUTHORITIES, CASE_IDS, PENSION_CANDIDATES, rowById } from './authorities.js';
 import {
-  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber,
+  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber, INFO, infoTooLong,
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
-  groundNumber, groundDate, yearAnswer, isDontKnow,
+  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
+  INFO_MAX, DEPARTMENT_MAX, cleanValue, needsLatin, gateQuestions, infoQuestions,
 } from './template.js';
 import { todayKolkata } from './storage.js';
 
@@ -39,6 +40,13 @@ export function newSession() {
     story_transcript: '', // D-47 panel row 2
     answers: [], // D-47 panel row 6: each follow-up answer, or the D-45 button label
     last_prompt: [], // the pairs of the round last asked, shown again after a nudge (design A-6)
+    path: 'stuck', // D-60: 'stuck' or 'info'; never saved
+    info_text: null, // D-60: { first, en }
+    department: null, // D-60: { first, en }
+    questions: null, // D-61: { en: [], hi: [] } from the LLM, or null for verbatim mode
+    llm_questions: 'none', // 'none' | 'pending' | 'ok' | 'rejected'
+    info_prompts: 0, // D-60: follow-up prompts used, at most 3
+    info_asking: null, // 'department' | 'department_en' | 'info_en'
   };
 }
 
@@ -118,8 +126,8 @@ function mainView(s, promptPairs, speak, details = null) {
   };
 }
 
-export function startView() {
-  return { screen: 'main', promptPairs: [S.opening], speak: [], draftHi: null, draftEn: null, editNote: false, repeatPairs: [] };
+export function startView(path = 'stuck') {
+  return { screen: 'main', promptPairs: [path === 'info' ? INFO.opening : S.opening], speak: [], draftHi: null, draftEn: null, editNote: false, repeatPairs: [] };
 }
 
 // A non-round message; in a follow-up round the question is shown again under it (A-6), not spoken.
@@ -141,7 +149,7 @@ function noDraft(s, reason, lang = 'hi') {
   s.phase = 'no_draft';
   s.no_draft_reason = reason;
   s.case_id = null;
-  const message = reason === 'state' ? S.stateMatter : noMatchMessage(AUTHORITIES);
+  const message = reason === 'state' ? S.stateMatter : reason === 'no_department' ? INFO.noDepartment : noMatchMessage(AUTHORITIES);
   return {
     session: s,
     view: {
@@ -355,6 +363,14 @@ function accept(s, opts) {
 
 export function casePanel(session) {
   const s = session;
+  if (s.path === 'info') { // D-63, D-67 Q-8
+    return [
+      { label: S.summaryCase, value: { pair: INFO.caseLabel, chip: null } },
+      { label: INFO.panelOffice, value: s.department ? { text: s.department.first } : { pair: S.stillNeeded, chip: 'needed' } },
+      { label: INFO.panelInfo, value: { text: s.info_text ? s.info_text.first : '' } },
+      { label: S.panelAnswers, value: { list: [...s.answers] } },
+    ];
+  }
   const row = rowById(s.case_id);
   const state = (f) => (s.not_given.includes(f)
     ? { pair: S.notGivenShort, chip: 'notgiven' }
@@ -375,7 +391,81 @@ export function casePanel(session) {
 
 // ---- read-back phase ----
 
+// ---- Change A: the information path (D-60 to D-63) ----
+
+function infoAsk(s, field, opts) {
+  s.info_prompts += 1;
+  s.info_asking = field;
+  s.phase = 'followup';
+  s.last_asked = [];
+  const pairs = field === 'department' ? [INFO.department]
+    : [field === 'department_en' ? INFO.fieldDepartment : INFO.fieldInfo, INFO.latin];
+  s.last_prompt = pairs;
+  return { session: s, view: mainView(s, pairs, [pairs.at(-1)[opts.lang]]) };
+}
+
+function infoTooLongView(s, max, opts) { // D-62: does not use up a prompt
+  const pair = infoTooLong(max);
+  return { session: s, view: mainView(s, [pair], [pair[opts.lang]]) };
+}
+
+async function infoNext(s, opts) {
+  const canAsk = s.info_prompts < MAX_ROUNDS;
+  if (!s.department) return canAsk ? infoAsk(s, 'department', opts) : noDraft(s, 'no_department', opts.lang);
+  if (needsLatin(s.department.en) && canAsk) return infoAsk(s, 'department_en', opts);
+  if (s.llm_questions === 'pending') { // D-61: the reply, or its failure, is awaited here
+    let reply = null;
+    try { reply = await opts.questionsReply; } catch { reply = null; }
+    s.questions = gateQuestions(reply, s.info_text.first);
+    s.llm_questions = s.questions ? 'ok' : 'rejected';
+  }
+  if (!s.questions && needsLatin(s.info_text.en) && canAsk) return infoAsk(s, 'info_en', opts);
+  s.info_asking = null;
+  return toReadback(s, opts.details, opts.lang);
+}
+
+async function handleInfo(s, t, opts) {
+  const v = cleanValue(t);
+  if (s.phase === 'story') {
+    if ([...v].length > INFO_MAX) return infoTooLongView(s, INFO_MAX, opts);
+    s.info_text = { first: v, en: v };
+    let questionsCall = null;
+    if (opts.llm) { // D-61: once, with the information text only, as soon as step 1 has it
+      s.llm_questions = 'pending';
+      questionsCall = callLlm(opts.llm, 'questions', v, undefined, opts.llmTimeoutMs);
+      opts = { ...opts, questionsReply: questionsCall };
+    }
+    const r = await infoNext(s, opts);
+    return { ...r, questionsCall };
+  }
+  const field = s.info_asking;
+  const max = field === 'info_en' ? INFO_MAX : DEPARTMENT_MAX;
+  if ([...v].length > max) return infoTooLongView(s, max, opts);
+  if (field === 'department' || field === 'department_en') {
+    if (isDontKnow(v)) return infoNext(s, opts); // D-7l: not a department; the prompt is used up
+    if (hasStateKeyword(v)) return noDraft(s, 'state', opts.lang); // D-63: the department only
+    s.department = field === 'department' ? { first: v, en: v } : { ...s.department, en: v };
+  } else if (field === 'info_en') {
+    s.info_text = { ...s.info_text, en: v };
+  }
+  return infoNext(s, opts);
+}
+
+async function handleInfoReadback(s, t, opts) {
+  if (isAccept(t)) return accept(s, opts);
+  const r = ruleCorrection(t); // D-61: the LLM is not used for corrections on this path
+  const count = infoQuestions(s).en.length;
+  if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1 && r.question <= count) {
+    if (count === 1) return nudge(s, S.refuseLastQuestion, opts.details, opts.lang); // D-67 Q-9
+    const drop = (list) => list.filter((_, i) => i !== r.question - 1);
+    s.questions = { en: drop(s.questions.en), hi: drop(s.questions.hi) };
+    return toReadback(s, opts.details, opts.lang);
+  }
+  return nudge(s, INFO.startAgain, opts.details, opts.lang);
+}
+
 async function handleReadback(s, t, opts) {
+  if (s.path === 'info') return handleInfoReadback(s, t, opts);
   if (isAccept(t)) return accept(s, opts);
   const qs = remainingQuestions(s);
   const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
@@ -421,6 +511,7 @@ export async function handleTranscript(session, transcript, options = {}) {
   if (s.phase === 'story') s.story_transcript = t; // D-47 panel
   else if (s.phase === 'followup' || s.phase === 'readback') s.answers.push(t);
   if (s.phase === 'readback') return handleReadback(s, t, opts);
+  if (s.path === 'info' && (s.phase === 'story' || s.phase === 'followup')) return handleInfo(s, t, opts);
   if (s.phase === 'story' || s.phase === 'followup') return handleFacts(s, t, opts);
   return { session: s, view: null };
 }

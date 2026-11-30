@@ -252,6 +252,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 .choice { display: flex; flex-direction: column; gap: 8px; }
 .choice .btn-row { gap: 8px; }
 .choice .btn-row .btn { flex: 1 1 0; }
+.choice .btn-stack { display: flex; flex-direction: column; gap: 8px; } /* D-60, design A-13 */
+.choice .btn-stack .btn { min-height: 64px; }
 .btn.secondary.selected { background: var(--primary); }
 .btn.secondary.selected .hi, .btn.secondary.selected .en { color: var(--on-color); }
 .btn .hi svg { vertical-align: -2px; margin-right: 4px; }

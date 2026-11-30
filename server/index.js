@@ -74,7 +74,11 @@ async function route(req, res, config, apiPath) {
       return sendJson(res, 200, { wispr: Boolean(config.wisprKey), llm: Boolean(config.anthropicKey), stt, tts: stt });
     }
     if (pathname === '/api/reminder.ics') {
-      const row = rowById(new URL(req.url, 'http://localhost').searchParams.get('case'));
+      const q = new URL(req.url, 'http://localhost').searchParams;
+      const dep = q.get('department');
+      const row = q.get('case') === 'info' // D-67 Q-12: "RTI: {department as said}"
+        ? (dep && dep.trim() && [...dep].length <= 100 ? { public_authority: dep, ministry_department: '' } : null)
+        : rowById(q.get('case'));
       if (!row) return sendJson(res, 400, { error: 'unknown_case' });
       return send(res, 200, buildIcs(row), 'text/calendar; charset=utf-8', {
         'content-disposition': 'attachment; filename="jawab-rti-reminder.ics"',
