@@ -1758,3 +1758,10 @@ The server validates it the same way as the other fields. Any invalid value beco
 - The suggestion is shown to him and confirmed before use.
 
 **Cut rule.** If this is not through QA and review by 11:00 pm IST, it is dropped whole, and the live app stays at e2f17e4.
+
+## D-72. Rulings on the D-71 build (30 Nov night, main session)
+
+1. **The confirm prompt and the prompt budget.** The confirm prompt does not count towards the three-prompt budget, because it is a confirmation, not a question. AC-117's "at most three" counts department and information prompts only.
+2. **"No" said or typed at the confirm.** When the reply is "no", "nahi", "nahin" or "नहीं" alone (case-insensitive, punctuation ignored), it means "No, I'll name it" and shows today's department prompt. It is never stored as a department.
+3. **The wait moving earlier is accepted.** The confirm or department prompt may now appear only after the questions reply.
+4. **Double tap.** `onPickSuggestion` ignores a second tap while the first one is being handled.
