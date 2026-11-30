@@ -173,6 +173,24 @@ Siddharth asked for both changes on 30 Nov. He rejected a spending-only version:
   - Change C follows the Change B cut rule.
 - **Change C: Sarvam text to speech (D-66).** Siddharth: "Use Sarvam for text-to-speech as well." When STT is configured with Sarvam, the spoken prompts and read-back are fetched from a server endpoint (`/api/speak`) that uses the same key, in the chosen language, and the browser plays the audio. With no key, or when the call fails or times out, the app uses the existing `speechSynthesis` path with the D-51 watchdog.
 
+### 3.10 Change of 30 Nov evening: less scrolling (D-70)
+
+Siddharth: "No one wants to scroll this much." "The scrolling on the first page is okay, but scrolling on the second page, when the person is choosing the department, is a lot." "Ask the product manager to go through the screens once, not just the first and the second screen, but all the screens. And figure out where the scrolling is a lot and improve that." Every screen was measured on 30 Nov (docs/screens/README.md). Product details were delegated to the product manager.
+
+- **Layout and display only.** No existing string, dialogue step, engine rule, server route or RTI text changes. The only new text is four bilingual labels for folded sections, given word for word in D-70.
+- **Must ship (never dropped):**
+  - **A. Department choice.** The case buttons sit in two columns with smaller gaps. On follow-up prompts, the case buttons and the "don't have" buttons come directly after the question, before the transcript card.
+  - **B. Mic bar.** The speak button is an 80 px circle with its label beside it, in a bar at most 128 px high (was 239 px, 29% of a phone screen). The space kept free for the bar shrinks with it.
+  - **C. Notices.** On the step 2 to 4 screens and the no-draft screens, the legal and privacy lines fold into a closed section. The main screen and the output screen keep them visible, as today.
+- **D. Read-back buttons (dropped second).** "Looks right, continue" and "Start again" move up, directly under the read-back sentences and above the RTI text. The RTI text stays visible.
+- **E. Output folds (dropped first).** The English text (its copy button stays visible above it), the Hindi text with its copy button, and the keep-ready line with the 8 filing steps each fold into a closed section.
+- **Unchanged:** the main screen (apart from the smaller mic), the My details screens (apart from the smaller mic), My RTIs, the My RTIs entry screen, and the transcript card on the details review, which is there on purpose (AC-62).
+- **Cut rule.**
+  - A, B and C are not dropped.
+  - If time runs short, E is dropped first, then D.
+  - A dropped item keeps today's layout. Its ACs are not checked, and none of its labels appear.
+  - **Missed pixel cap.** If an item is built as D-70 specifies and still misses one of its pixel caps (which are estimates, Assumption 33), QA records the measured value. The main session then rules on it, as in D-69. No extra layout change is made just to reach a number.
+
 ## 4. Non-goals
 
 - Automatic filing on RTI Online. The user pastes the text in himself; the portal has no public API.
@@ -194,6 +212,7 @@ Siddharth asked for both changes on 30 Nov. He rejected a spending-only version:
 - Cases outside the eight table rows (D-7d). (Changed 30 Nov: the information path takes any central department the user names, D-60.)
 - (30 Nov, information path) Topic templates; checking the department name on RTI Online; finding the CPIO or the CPIO's address; life-and-liberty 48-hour requests; advice on Section 8 exemptions; more than one department per RTI; correcting the department or the information text other than by Start again.
 - (30 Nov, speech to text) Choosing the provider in the app; speech to text on the device; more than one provider at a time.
+- (30 Nov evening, D-70) Changing any wording, the dialogue, the engine, the server or the RTI texts to reduce scrolling; changing the My RTIs entry screen.
 - A business model section in the deck, unless Siddharth decides one (Open questions).
 
 ## 5. Assumptions
@@ -230,6 +249,7 @@ Siddharth asked for both changes on 30 Nov. He rejected a spending-only version:
 30. (30 Nov) Whichever provider is chosen accepts 16 kHz mono WAV and Hindi and English (hi-IN, en-IN). Its per-request audio limit, pricing and Hindi or Hinglish quality are not in research.md and are unverified.
 31. (30 Nov) RTI Online's ministry and public-authority lists let the user find the department he named. This is unverified (Open question 45).
 32. (30 Nov) Sarvam's text-to-speech API details, voice names, per-request text length limit and pricing are not in research.md and are unverified (D-66).
+33. (30 Nov evening) The heights in docs/screens/README.md are the baseline. The targets in AC-131 to AC-145 are product-manager estimates made from those block heights. They have not been measured on a build. Adding the four D-70 label pairs to the string table `public/engine/strings.js` is allowed, and does not count as an engine change.
 
 ## 6. Open questions
 
@@ -342,6 +362,18 @@ Still unverified:
 Decided by the product manager (delegated; Siddharth may overturn any of them):
 
 47. Information path choice and flow: D-60. Drafting and the D-1 amendment: D-61. Characters, English letters and lengths: D-62. Authority, state check, output and reuse: D-63. Speech to text: D-64. Cut rule: D-65.
+
+### Added by the 30 Nov evening change
+
+Still unverified:
+
+48. The four new D-70 Hindi labels are unreviewed, like item 43.
+
+Decided by the product manager (delegated; Siddharth may overturn any of them):
+
+49. Scroll change scope, the layout of each screen, the labels and the cut rule: D-70.
+    - The read-back keeps the full RTI text visible, so that screen stays about 4 phone screens tall. Only its buttons move up.
+    - Folding the RTI text there would mean changing AC-18, AC-33 and D-28.
 
 ## 7. Acceptance criteria
 
@@ -762,3 +794,144 @@ These are checked against a stub of the provider's TTS API, in desktop Chrome.
   - With `tts: true`, both halves of the D-40 privacy line read as D-66, with the provider's name.
   - With `tts: false`, that part is unchanged.
   - The README says spoken text goes to the provider when its key is set and is not stored.
+
+### ACs added 30 Nov evening: less scrolling (D-70)
+
+A, B and C are must-ship. D is AC-137, and E is AC-138 to AC-141. A dropped item's ACs are not checked (§3.10 cut rule).
+
+**Test conditions**
+- **Setup.** No-key mode, in desktop Chrome device emulation at 375×812 (as in docs/screens/README.md). No saved details and no My RTIs entries, unless stated otherwise.
+- **Scroll height.** This is `document.documentElement.scrollHeight`, measured with every D-70 fold closed.
+- **Bar top.** This is the top edge (`getBoundingClientRect().top`) of the fixed speak bar.
+- **As the screen appears.** This means after the app's own scroll to the prompt, with no scroll by the tester.
+- **Labels.** Labels are checked word for word against D-70.
+- **Run P1 (stuck path).**
+  1. Choose English, and "No" to the number question.
+  2. Type the story "My application is stuck and nobody replies". Any typed story that gets the which-department prompt with eight case buttons and the date button will do.
+  3. Tap "PF or pension (EPFO)".
+  4. Type "5 January 2025".
+  5. Accept.
+- **Run P2 (information path).** The AC-107 run.
+
+**A. Department choice (must ship)**
+
+- **AC-131 (D-70 A):** Case buttons.
+  - On the Run P1 which-department prompt, the eight case buttons are in two columns:
+    - buttons 1 and 2 have the same top edge;
+    - button 3's top edge is below button 1's bottom edge.
+  - The order and labels are unchanged (AC-93, AC-103).
+  - Each case button is at least 48 px high. The group is at most 600 px high (was 707 px).
+  - On every follow-up prompt, the case buttons and the "don't have" buttons come before the transcript card in DOM order, directly after the prompt area.
+  - The AC-17 pension prompt (three buttons) and the D-7g prompt (two buttons) use the same two-column layout.
+  - "I don't remember the date" stays below the group, full width.
+  - At 360 px wide, AC-58 passes, and no case button's label overflows it: for each button, `scrollWidth` ≤ `clientWidth`.
+- **AC-132 (D-70 A):** Department screen: first view and height.
+  - As the Run P1 which-department prompt appears:
+    - the prompt's top edge is at y ≥ 0 and above the bar top;
+    - case buttons 1 and 2 are entirely above the bar top;
+    - the top edges of case buttons 3 and 4 are above the bar top.
+  - The scroll height of this screen is at most 2450 px (was 3003).
+
+**B. Mic bar (must ship)**
+
+- **AC-133 (D-70 B):** Size.
+  - This applies on every screen with the fixed speak bar: the main screen after setup, follow-up, read-back and details capture.
+  - At 375×812 the bar lies fully inside the viewport. In the ready, listening, working and speaking states it is at most 128 px high (was 239).
+  - At every width, the speak button is 80 px wide and 80 px high. This includes the main screen's setup state, where the button sits in the page (design A-3).
+  - The label is beside the button: its left edge is to the right of the button's right edge. Its words are unchanged in every state.
+  - AC-56, AC-57, AC-83, AC-97 and AC-128 still pass.
+- **AC-134 (D-70 B):** Space kept for the bar.
+  - On the AC-133 screens, scrolled to the bottom, the last content element's bottom edge is above the bar top by 0 to 64 px. So nothing is hidden behind the bar, and no tall empty space is left.
+  - At 360×740, AC-101 still passes.
+
+**C. Notices (must ship)**
+
+- **AC-135 (D-70 C):** Fold on the step and no-draft screens.
+  - This applies on the follow-up screens (step 2), the read-back screens (steps 3 and 4), and the no-draft screens (D-7d, D-7e and the D-60 no-department message).
+  - On these screens, the legal line and the privacy line are inside a `<details>` element. It has no `open` attribute the first time it appears after a page load or after Start again.
+  - Its `<summary>` shows "कानूनी सूचना और निजता / Legal notice and privacy".
+  - Tapping the summary shows both lines word for word, in the privacy variant in force (D-40, D-64, D-66). Tapping again hides them.
+  - Nothing in the block is spoken.
+- **AC-136 (D-70 C):** Main and output screens unchanged.
+  - On the main screen, in every step 1 state, the legal and privacy lines are visible without any tap, and no summary is shown with them. AC-6, AC-7, AC-79, AC-123 and AC-130 still pass.
+  - The output screen's legal line is visible without any tap.
+
+**D. Read-back buttons (dropped second)**
+
+- **AC-137 (D-70 D):** Read-back order and first view.
+  - This applies on the read-back screen, on both paths, including after a correction is read back.
+  - These elements are in this relative DOM order (other elements, such as the message card, may sit between them):
+    1. the read-back sentences (prompt area);
+    2. "ठीक है, आगे बढ़ें / Looks right, continue";
+    3. "फिर से शुरू करें / Start again";
+    4. the transcript;
+    5. the next-step line;
+    6. the type box;
+    7. the "RTI में ये सवाल होंगे। / The RTI will ask these questions." line;
+    8. the draft.
+  - As the read-back appears in Run P1 and in Run P2, both buttons are entirely above the bar top.
+  - The draft is still shown without any tap (AC-18, AC-33, D-28). AC-93 and AC-98 still pass.
+
+**E. Output folds (dropped first)**
+
+- **AC-138 (D-70 E):** English text.
+  - The English group is, in this order:
+    1. the D-48 English line;
+    2. the English copy button and its copy message;
+    3. a `<details>` element whose summary shows "अंग्रेज़ी टेक्स्ट देखें / See the English text", and which holds the English text card.
+  - With the fold closed, the copy button puts exactly the English text on the clipboard (AC-23). Opening the fold shows that text.
+- **AC-139 (D-70 E):** Hindi text.
+  - After the English group come:
+    1. the D-48 Hindi line, visible without any tap;
+    2. a `<details>` element whose summary shows "हिंदी टेक्स्ट देखें / See the Hindi text", and which holds the Hindi text card and its copy button.
+  - When the fold is opened, the copy button puts exactly the Hindi text on the clipboard.
+  - AC-90 still passes.
+- **AC-140 (D-70 E):** Filing steps.
+  - These stay visible without any tap, as today: the status, the summary card, "Add my details", the left-out and information notes, the "where it goes" block, and the fee and BPL lines (AC-26, AC-27, AC-55, AC-108).
+  - After the fee and BPL lines comes a `<details>` element whose summary shows "RTI Online पर फ़ाइल करने के 8 कदम / 8 steps to file on RTI Online". It holds the D-49 keep-ready line directly above the eight filing steps, all word for word (AC-28, AC-95, and step 4 for AC-108).
+  - After it come the reminder line and the .ics button, then the legal line, then Start again. All are visible without any tap.
+- **AC-141 (D-70 E):** Output: closed folds and heights.
+  - All three output folds have no `open` attribute each time the output screen is shown. This includes the return after "Add my details" and Save (AC-67).
+  - Scroll height of the output screen:
+    - Run P1: at most 3400 px (was 6496);
+    - Run P2: at most 3300 px (the README path-2 output was 5638).
+
+**All items**
+
+- **AC-142 (D-70 C, E):** Fold controls.
+  - Each D-70 fold is a native `<details>` with a `<summary>`.
+  - Each summary:
+    - opens and closes by tap and by keyboard (Enter or Space);
+    - is at least 48 px high;
+    - shows an open or closed marker.
+  - Its label pair follows AC-100: with English chosen, English comes first and is larger; otherwise Hindi comes first.
+  - AC-57 passes for every summary.
+  - At 360 px, AC-58 passes with every fold open.
+- **AC-143 (D-70 A, B, C):** Scroll heights at 375×812.
+
+  | Screen (README number and conditions) | Today | At most |
+  |---|---|---|
+  | 01 Main, before setup | 2945 | 2945 |
+  | 02 Main, English and "No" chosen | 2806 | 2806 |
+  | 04 Run P1 read-back | 3655 | 3250 |
+  | 06 My details, name prompt | 1680 | 1650 |
+  | 07 My details, review (three fields) | 1455 | 1455 |
+  | 09 My RTIs, one entry | 812 | 812 |
+  | 10 Path 2 main (details saved, one RTI) | 2461 | 2461 |
+  | 11 Run P2 department prompt | 1943 | 1550 |
+  | 12 Run P2 read-back | 3201 | 2750 |
+  | 14 State matter (story "Mera ration card nahi bana, tehsil mein atka hai") | 1472 | 1200 |
+
+  - At 1280×800, each screen in the README table is no taller than on commit ded5d33 with the same inputs.
+- **AC-144 (D-70):** Wording and logic unchanged.
+  - Compared with commit ded5d33, the only code changes outside `public/index.html`, `public/styles.css` and `public/app.js` are the four D-70 label pairs added to `public/engine/strings.js`. Tests and docs are excepted.
+  - No existing string value changes.
+  - For Run P1 and Run P2, the English and Hindi texts, every spoken line and the .ics file are identical to those of commit ded5d33 with the same inputs.
+- **AC-145 (D-70):** After D-70, AC-1 to AC-130 still pass, read as set out at the start of §7. These amendments apply:
+  - **AC-23, with E shipped.** The English text, and the Hindi text with its copy button, are shown when their folds are opened. The English copy button is visible without any tap.
+  - **AC-28 and AC-95, with E shipped.** The filing steps and the keep-ready line are shown when the steps fold is opened, with keep-ready directly above the steps.
+  - **AC-67, with E shipped.** The Hindi copy button is used with the Hindi fold open.
+  - **AC-108, with E shipped.** Filing step 4 is checked with the steps fold open.
+  - **design.md.** The rules listed as amended in D-70.
+
+  The LLM-mode and STT criteria are checked only when a key is set.

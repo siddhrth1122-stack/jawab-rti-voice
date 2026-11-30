@@ -1623,3 +1623,98 @@ Decided by the main session, as D-67 was. These override any conflicting wording
 - **State check on the information path (open; fix after Siddharth is back).** The D-63 check wrongly blocks central bodies such as "Central Electricity Authority", "Rajya Sabha Secretariat" and "Central Reserve Police Force".
   - Ruling: on the information path the state check does not block when the department contains any of these markers (case-insensitive): central, union, ministry, government of india, rajya sabha, lok sabha, kendriya, केंद्र, केंद्रीय, भारत सरकार, मंत्रालय.
   - Write a failing test first.
+
+## D-70. Less scrolling (30 Nov evening, spec §3.10, AC-131 to AC-145)
+
+Siddharth: "No one wants to scroll this much." "The scrolling on the first page is okay, but scrolling on the second page, when the person is choosing the department, is a lot." "Ask the product manager to go through the screens once, not just the first and the second screen, but all the screens." The evidence is docs/screens/README.md and its screenshots. Decided by the product manager under the standing rule. Siddharth may overturn it.
+
+**Scope.** Layout and display only. No existing string, dialogue step, engine rule, server route or RTI text changes. The four new labels below are the only new text. They are added to `public/engine/strings.js`, which is the only change under `engine/`.
+
+**Decision: the four items.**
+- **A. Department choice (must ship).**
+  - The case buttons (`#case-buttons`) are a two-column grid at every width, with 8 px gaps. Each button has the `compact` height of at least 64 px.
+  - This applies to the eight-case, three-pension and two-case (D-7g) prompts.
+  - On follow-up prompts, the case buttons and the "don't have" buttons move up, directly after the prompt. The order becomes: prompt, case buttons, "don't have" buttons, transcript, next-step line, type box.
+  - Then, as the department prompt opens, the question, the first two departments and the tops of the next two are in view above the bar.
+  - Estimate at 375 px, with `line-height` 1.6 and about 131 px per label: the group is about 540 px, and up to 600 px with the longest labels wrapping.
+- **B. Mic bar (must ship).**
+  - The speak button is an 80 px circle at every width (was 160). This includes the setup state, where it sits in the page (A-3), and details capture.
+  - The label sits to the right of the circle in one row. The bar is at most 128 px high at 375×812 (was 239, 29% of the screen).
+  - The content padding kept for the bar (`#s1 .content`, `#s4.capture .content`, 286 px today) shrinks to match. Nothing may be hidden behind the bar.
+  - The pulse ring scales with the circle. Colours, states and labels are unchanged.
+- **C. Notices (must ship).**
+  - On the follow-up, read-back and no-draft screens, the legal and privacy block is a `<details>` element, closed when it first appears after a load or after Start again.
+  - On the main screen, in all step 1 states, the block stays visible as today, with no summary. On the output screen, the legal line stays visible as today.
+- **D. Read-back buttons (dropped second).** "Looks right, continue" and "Start again" move directly under the read-back sentences: above the transcript, the next-step line, the type box, the questions line and the draft.
+- **E. Output folds (dropped first).** These blocks are each folded into a `<details>` element, closed every time the output screen is shown:
+  1. The English text card. The D-48 English line and the English copy button stay visible above it.
+  2. The Hindi text card with its copy button. The D-48 Hindi line stays visible above it.
+  3. The keep-ready line directly above the 8 filing steps. The "where it goes" block, fee and BPL stay visible above it.
+
+  Everything else keeps its order and stays visible: status, summary card, Add my details, left-out and information notes, reminder and .ics, legal line, Start again.
+
+**New labels, word for word.** Each is a pair, ordered per D-54. None is spoken.
+1. Notices: "कानूनी सूचना और निजता" / "Legal notice and privacy"
+2. English text: "अंग्रेज़ी टेक्स्ट देखें" / "See the English text"
+3. Hindi text: "हिंदी टेक्स्ट देखें" / "See the Hindi text"
+4. Filing steps: "RTI Online पर फ़ाइल करने के 8 कदम" / "8 steps to file on RTI Online"
+
+**Screen by screen.** Mobile scroll height at 375×812, today and the target. Targets are estimates from the README block heights (Assumption 33).
+
+| Screen | Change | Today | Target |
+|---|---|---|---|
+| Main (01, 02, 10) | B only; acceptable per Siddharth | 2945 / 2806 / 2461 | no higher |
+| Step 2, department choice (03) | A, B, C | 3003 | 2450; the question, departments 1 and 2, and the tops of 3 and 4 are in view as it opens; the group is at most 600 (was 707) |
+| Step 2, information department (11) | B, C | 1943 | 1550 |
+| Read-back, stuck path (04) | B, C, D | 3655 | 3250; both buttons are in view as it opens |
+| Read-back, information path (12) | B, C, D | 3201 | 2750 |
+| Output, stuck path (05, 08) | E | 6496 (8 screens) | 3400 |
+| Output, information path (13) | E | 5638 | 3300 |
+| My details, capture (06) | B | 1680 | 1650; the prompt, type box and Skip already fit above the bar |
+| My details, review (07) | none | 1455 | unchanged |
+| My RTIs (09) | none | 812 | unchanged |
+| State matter (14) | C | 1472 | 1200; its fixed Start again bar is unchanged |
+| My RTIs entry screen | none | not measured | unchanged (out of scope) |
+
+**Kept as they are, on purpose.**
+- **The read-back draft stays visible.**
+  - The questions are shown only inside the draft (D-28), and AC-33 relies on that.
+  - AC-18 says the read-back shows the draft.
+  - On the information path he must read the LLM-worded questions to catch any additions (Open question 44).
+  - So only the buttons move. The read-back stays about 4 phone screens tall, but nothing on it needs a scroll to act.
+- **The details review transcript card is not a bug.**
+  - design.md §6A ("Last transcript", amended 29 Nov, review B2) keeps it on purpose, so that the last field's transcript is shown (AC-62).
+  - `app.js` `renderDetailsReview` does it deliberately.
+  - It is 63 px. It is not changed.
+- **Not changed:**
+  - the type box and Send;
+  - the headings, explanation and next-step lines (AC-53);
+  - the tracker (AC-51);
+  - the "Your case so far" panel;
+  - the "how it works" strip;
+  - the summary card;
+  - the My RTIs entry screen.
+
+**Amends.**
+- **design.md 3.2 and N-10.** The 160 px circle, the "about 240 px" bar and "nothing is shrunk" are replaced by the 80 px circle and the bar of at most 128 px (B).
+- **design.md 4.1.**
+  - "Main action" table, step 2 row: "case buttons … scroll" becomes the two-column grid (A).
+  - design.md 4.6 and D-47 left-column order: the case buttons and "don't have" buttons now come before the latest transcript (A).
+  - Step 3 and 4 row: "the accept button is below the draft" becomes "under the read-back sentences" (D).
+- **design.md 4.2 items 2 and 3.** "Notices, last in the scrolling content" now applies only to the main screen. On the step and no-draft screens the notices are folded (C).
+- **design.md §6.1.** The output layout gets the three folds (E).
+- **D-45 and D-47.** On read-back, the accept button and Start again follow the prompt directly (D).
+- **AC-23, AC-28, AC-67, AC-95 and AC-108.** These are read as in AC-145 when E ships.
+
+**Cut rule.**
+- A, B and C are not dropped.
+- If time runs short, E is dropped first, then D.
+- A dropped item keeps today's layout. Its ACs are not checked, and none of its labels appear.
+- **Missed pixel cap.** If an item is built as specified here and misses one of its pixel caps (estimates), QA records the measured value. The main session then rules on it, as in D-69. No extra layout change is made just to reach a number.
+
+**Reason.**
+- Step 2 is Siddharth's named complaint. The department buttons take 707 px, and the notices add 480 px to every step page.
+- The fixed mic bar takes 29% of every phone screen.
+- On the read-back, the only actions are 3 to 4 screens down.
+- The output is the tallest screen. Its 8 screens are mostly the two full texts and the filing steps, which are needed one at a time.
+- Each change is CSS, a move of existing elements, or a native `<details>`, so it can be built, QA'd and reviewed in the time left.
