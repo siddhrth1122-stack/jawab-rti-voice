@@ -65,6 +65,12 @@ Your voice goes to Google (Chrome), Wispr Flow or Sarvam AI (when its key is set
 
 The app is not deployed yet.
 
+## Known limitations
+
+- The demo video was recorded before the office-suggestion fix (D-71 to D-73). In the video, "I am not sure" is saved as the office. The live link now suggests the office (for example the Central Information Commission) and asks "Is this the right office?".
+- On the "stuck application" path, the draft is addressed to the organisation's central CPIO, not the regional office that holds the file, and it does not yet carry details such as the form number, office location or amount.
+- No user tests have been run yet.
+
 ## How this was built
 
 Siddharth dictated all his prompts, answers and instructions to Claude with Wispr Flow. Claude wrote this README and the pitch deck.
