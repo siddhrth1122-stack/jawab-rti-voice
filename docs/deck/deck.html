@@ -4,28 +4,41 @@
 @page{size:13.333in 7.5in;margin:0}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430;font-size:19px;line-height:1.38}
-section{width:13.333in;height:7.5in;padding:.55in .75in .5in;page-break-after:always;break-after:page;overflow:hidden;position:relative;background:#fff}
+:root{--navy:#12304f;--ink:#1c2430;--acc:#e8710a;--acc2:#f4a259;--acc3:#fbd3a8;--acc4:#fdf1e4;--line:#d9e0e8;--soft:#f5f7fa;--mut:#5a6472}
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:var(--ink);font-size:19px;line-height:1.38;counter-reset:slide}
+section{width:13.333in;height:7.5in;padding:.55in .75in .55in .85in;page-break-after:always;break-after:page;overflow:hidden;position:relative;background:#fff;counter-increment:slide}
 section:last-child{page-break-after:auto;break-after:auto}
-section::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.18in;background:#e8710a}
-h1{font-size:40px;margin:0 0 .18in;line-height:1.15;color:#12304f}
-h2{font-size:23px;margin:.12in 0 .06in;color:#e8710a}
+section::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.16in;background:var(--acc)}
+section::after{content:"Jawab  |  " counter(slide);position:absolute;right:.75in;bottom:.22in;font-size:12px;color:#8a94a2;letter-spacing:.04em;white-space:pre}
+section.cover::after{content:none}
+.kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc);font-weight:700;margin:0 0 .05in}
+h1{font-size:38px;margin:0 0 .16in;line-height:1.12;color:var(--navy);letter-spacing:-.01em}
+h2{font-size:21px;margin:.12in 0 .05in;color:var(--acc)}
 p{margin:.06in 0}
-ul{margin:.05in 0;padding-left:.28in}
+ul{margin:.05in 0;padding-left:.26in}
 li{margin:.045in 0}
-.sub{font-size:22px;color:#445}
+li::marker{color:var(--acc)}
+.sub{font-size:21px;color:#3d4756;margin-top:-.04in}
 .cols{display:flex;gap:.35in}.cols>div{flex:1}
-.box{border:1.5px solid #cfd8e3;border-radius:10px;padding:.12in .2in;background:#f6f9fc}
+.box{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:8px;padding:.12in .2in;background:var(--soft)}
 table{border-collapse:collapse;width:100%;font-size:16px}
-th,td{border:1px solid #cfd8e3;padding:6px 9px;text-align:left;vertical-align:top}
-th{background:#12304f;color:#fff}
-.src{color:#556;font-size:14px}
-.foot{position:absolute;left:.75in;right:.75in;bottom:.22in;font-size:12px;color:#778;display:flex;justify-content:space-between}
-.cover{background:#12304f;color:#fff}.cover h1{color:#fff;font-size:68px;margin-top:1.4in}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--navy);color:#fff;font-weight:600;border-bottom:0}
+tr:nth-child(even) td{background:var(--soft)}
+.src{color:var(--mut);font-size:13.5px;line-height:1.35}
+.cover{background:var(--navy);color:#fff}.cover h1{color:#fff;font-size:68px;margin-top:1.3in}
 .cover .sub{color:#ffd9b0;font-size:28px}.cover p{font-size:20px}
-.tag{display:inline-block;background:#e8710a;color:#fff;border-radius:6px;padding:1px 9px;font-size:14px}
+.plan{display:inline-block;background:var(--acc4);color:#a14d05;border:1px solid var(--acc3);border-radius:20px;padding:2px 12px;font-size:14px;font-weight:600}
+.chart{border:1px solid var(--line);border-radius:10px;padding:.12in .18in .1in;background:#fff}
+.chart h3{margin:0 0 .04in;font-size:17px;color:var(--navy)}
+svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.16in .3in}
+.card{border:1px solid var(--line);border-radius:10px;padding:.11in .18in;background:#fff;border-top:4px solid var(--acc)}
+.card b{color:var(--navy)}
+.card p{margin:.03in 0 0;font-size:16.5px;color:#3d4756}
 </style></head><body>
 
+<!-- 1 Cover -->
 <section class="cover">
 <p style="font-size:18px;color:#ffd9b0">Scaler x Wispr Flow: India Runs on Voice, Round 2</p>
 <h1>Jawab: RTI by voice</h1>
@@ -34,9 +47,11 @@ th{background:#12304f;color:#fff}
 <p>Live link: https://jawab-rti-voice.vercel.app</p>
 </section>
 
+<!-- 2 Problem -->
 <section>
-<h1>The problem: stuck, and the system is in English</h1>
-<div class="cols"><div>
+<p class="kicker">The problem</p>
+<h1>Stuck, and the system is in English</h1>
+<div class="cols"><div style="flex:1.45">
 <h2>Who has it</h2>
 <ul>
 <li>Citizens whose central government application is stuck: PF/EPFO claim, passport, income tax refund, pension.</li>
@@ -49,15 +64,34 @@ th{background:#12304f;color:#fff}
 <li>A 3000-character limit on the request text.</li>
 <li>An unfamiliar format: numbered, specific questions to the right public authority.</li>
 </ul></div>
-<div class="box"><h2 style="margin-top:0">The gap</h2>
-<p>A person who can explain the problem aloud in Hindi cannot easily turn it into a valid English RTI.</p>
+<div><div class="box"><h2 style="margin-top:0">The gap</h2>
+<p>A person who can explain the problem aloud in Hindi cannot easily turn it into a valid English RTI.</p></div>
+<svg viewBox="0 0 420 150" width="100%" style="margin-top:.18in" role="img" aria-label="Spoken Hindi does not pass the RTI Online text box; English plain text within 3000 characters does">
+<rect x="0" y="8" width="180" height="56" rx="8" fill="#fdf1e4" stroke="#f4a259"/>
+<text x="90" y="32" text-anchor="middle" font-size="14" fill="#12304f" font-weight="700">Spoken Hindi</text>
+<text x="90" y="51" text-anchor="middle" font-size="12.5" fill="#5a6472">Devanagari, quotes, rupee sign</text>
+<rect x="240" y="8" width="180" height="56" rx="8" fill="#12304f"/>
+<text x="330" y="32" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">RTI Online text box</text>
+<text x="330" y="51" text-anchor="middle" font-size="12.5" fill="#ffd9b0">English, plain, max 3000</text>
+<line x1="184" y1="36" x2="234" y2="36" stroke="#b04a00" stroke-width="2" stroke-dasharray="4 3"/>
+<text x="209" y="28" text-anchor="middle" font-size="16" fill="#b04a00" font-weight="700">x</text>
+<rect x="0" y="88" width="180" height="56" rx="8" fill="#e8710a"/>
+<text x="90" y="112" text-anchor="middle" font-size="14" fill="#fff" font-weight="700">Jawab</text>
+<text x="90" y="131" text-anchor="middle" font-size="12.5" fill="#fff">voice in, safe English out</text>
+<line x1="184" y1="116" x2="232" y2="116" stroke="#12304f" stroke-width="2"/><path d="M232 110 L240 116 L232 122 Z" fill="#12304f"/>
+<rect x="240" y="88" width="180" height="56" rx="8" fill="#fff" stroke="#12304f"/>
+<text x="330" y="112" text-anchor="middle" font-size="14" fill="#12304f" font-weight="700">Paste and file</text>
+<text x="330" y="131" text-anchor="middle" font-size="12.5" fill="#5a6472">by the citizen</text>
+</svg>
 <p class="src">Character set and limit: RTI Online guidelines page, rtionline.gov.in/guidelines.php?request, read live on 29 Nov 2026 (docs/research.md).</p></div></div>
 </section>
 
+<!-- 3 Solution -->
 <section>
-<h1>The solution: Jawab</h1>
+<p class="kicker">The solution</p>
+<h1>Jawab</h1>
 <p class="sub">Speak. Answer a few questions. Get a correct RTI in English and Hindi.</p>
-<div class="cols"><div>
+<div class="cols"><div style="flex:1.6">
 <h2>Two paths</h2>
 <ul>
 <li><b>"My application is stuck"</b>: pick the office, say your story, answer follow-ups.</li>
@@ -72,12 +106,71 @@ th{background:#12304f;color:#fff}
 <li>Copy, tap Open RTI Online (right under it), paste.</li>
 <li>A day-30 reminder (.ics calendar file): the date a reply is due and a first appeal can be filed. A My RTIs list.</li>
 </ul></div>
-<div class="box"><h2 style="margin-top:0">Jawab never files for you</h2>
-<p>You stay in control. Jawab prepares the text; you submit and pay the fee on RTI Online yourself.</p></div></div>
+<div><div class="box"><h2 style="margin-top:0">Jawab never files for you</h2>
+<p>You stay in control. Jawab prepares the text; you submit and pay the fee on RTI Online yourself.</p></div></div></div>
 </section>
 
+<!-- 4 Citizen flow -->
 <section>
-<h1>How it works: six steps</h1>
+<p class="kicker">How it works</p>
+<h1>The citizen's journey</h1>
+<svg viewBox="0 0 1130 400" width="100%" role="img" aria-label="Citizen flow diagram">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#12304f"/></marker>
+<marker id="ara" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#e8710a"/></marker></defs>
+<!-- path 1 -->
+<rect x="0" y="0" width="330" height="74" rx="10" fill="#fdf1e4" stroke="#e8710a" stroke-width="1.5"/>
+<text x="16" y="28" font-size="17" font-weight="700" fill="#b04a00">Path 1: "My application is stuck"</text>
+<text x="16" y="54" font-size="15" fill="#1c2430">Pick the office, then tell your story</text>
+<line x1="85" y1="74" x2="85" y2="142" stroke="#e8710a" stroke-width="2" marker-end="url(#ara)"/>
+<!-- main chain -->
+<g font-size="15" fill="#1c2430">
+<rect x="0" y="148" width="170" height="104" rx="10" fill="#12304f"/>
+<text x="85" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">1. Speak</text>
+<text x="85" y="210" text-anchor="middle" fill="#ffd9b0">Hindi, Hinglish</text>
+<text x="85" y="230" text-anchor="middle" fill="#ffd9b0">or English</text>
+<rect x="192" y="148" width="170" height="104" rx="10" fill="#fff" stroke="#12304f" stroke-width="1.5"/>
+<text x="277" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12304f">2. Follow-ups</text>
+<text x="277" y="210" text-anchor="middle">only missing facts,</text>
+<text x="277" y="230" text-anchor="middle">worded by Claude</text>
+<rect x="384" y="148" width="170" height="104" rx="10" fill="#fff" stroke="#12304f" stroke-width="1.5"/>
+<text x="469" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12304f">3. Read-back</text>
+<text x="469" y="210" text-anchor="middle">read aloud with</text>
+<text x="469" y="230" text-anchor="middle">Sarvam voice</text>
+<rect x="576" y="148" width="170" height="104" rx="10" fill="#fff" stroke="#12304f" stroke-width="1.5"/>
+<text x="661" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12304f">4. Accept</text>
+<text x="661" y="210" text-anchor="middle">or correct by</text>
+<text x="661" y="230" text-anchor="middle">voice or typing</text>
+<rect x="768" y="148" width="170" height="104" rx="10" fill="#fff" stroke="#12304f" stroke-width="1.5"/>
+<text x="853" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#12304f">5. Copy</text>
+<text x="853" y="210" text-anchor="middle">+ Open RTI Online,</text>
+<text x="853" y="230" text-anchor="middle">citizen pastes, files</text>
+<rect x="960" y="148" width="170" height="104" rx="10" fill="#e8710a"/>
+<text x="1045" y="186" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">6. Day 30</text>
+<text x="1045" y="210" text-anchor="middle" fill="#fff">.ics reminder:</text>
+<text x="1045" y="230" text-anchor="middle" fill="#fff">reply due, appeal</text>
+</g>
+<g stroke="#12304f" stroke-width="2"><line x1="170" y1="200" x2="190" y2="200" marker-end="url(#ar)"/><line x1="362" y1="200" x2="382" y2="200" marker-end="url(#ar)"/><line x1="554" y1="200" x2="574" y2="200" marker-end="url(#ar)"/><line x1="746" y1="200" x2="766" y2="200" marker-end="url(#ar)"/><line x1="938" y1="200" x2="958" y2="200" marker-end="url(#ar)"/></g>
+<!-- correction loop -->
+<path d="M640 148 C 640 112, 500 112, 490 144" fill="none" stroke="#e8710a" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#ara)"/>
+<text x="565" y="106" text-anchor="middle" font-size="14" fill="#b04a00">correct, then read back again</text>
+<!-- path 2 -->
+<rect x="0" y="312" width="560" height="84" rx="10" fill="#fdf1e4" stroke="#e8710a" stroke-width="1.5"/>
+<text x="16" y="340" font-size="17" font-weight="700" fill="#b04a00">Path 2: "I want information"</text>
+<text x="16" y="364" font-size="15" fill="#1c2430">Say what you want to know. Claude suggests the office:</text>
+<text x="16" y="385" font-size="15" fill="#1c2430">"Is this the right office?" You confirm or name another.</text>
+<line x1="277" y1="312" x2="277" y2="258" stroke="#e8710a" stroke-width="2" marker-end="url(#ara)"/>
+<rect x="600" y="312" width="530" height="84" rx="10" fill="#f5f7fa" stroke="#d9e0e8"/>
+<text x="616" y="342" font-size="15" fill="#1c2430"><tspan font-weight="700" fill="#12304f">Jawab never files.</tspan> The citizen submits and pays</text>
+<text x="616" y="364" font-size="15" fill="#1c2430">the fee on RTI Online. No AI key: rule-based drafting,</text>
+<text x="616" y="386" font-size="15" fill="#1c2430">and on Path 2 the citizen names the office.</text>
+</svg>
+<p class="src" style="margin-top:.12in">Flow from spec.md section 3.1. Follow-ups: at most three rounds; a fact you do not know is not asked again.</p>
+</section>
+
+<!-- 5 Six steps table -->
+<section>
+<p class="kicker">How it works</p>
+<h1>Six steps, in detail</h1>
 <table>
 <tr><th style="width:.5in">#</th><th style="width:2.6in">Step</th><th>What happens</th></tr>
 <tr><td>1</td><td>Speak the story</td><td>Choose a language, then speak (or type) the problem.</td></tr>
@@ -90,8 +183,10 @@ th{background:#12304f;color:#fff}
 <p class="src">Flow from spec.md section 3.1. The corrections step is described as in the product brief.</p>
 </section>
 
+<!-- 6 How many people (table) -->
 <section>
-<h1>Who it is for and how many (1 of 2)</h1>
+<p class="kicker">Market</p>
+<h1>How many people</h1>
 <p class="sub">Every figure has its source next to it. Proxies are not counts of stuck applications.</p>
 <table>
 <tr><th style="width:2.2in">Funnel stage</th><th>Figure</th><th style="width:4.3in">Source</th></tr>
@@ -103,8 +198,61 @@ th{background:#12304f;color:#fff}
 <p class="src">EPFO rejection rates of 0.21% (regional offices) and 1.11% (employers) use a different definition from the settlement ratio and must not be compared with it. Source: Upstox report on the EPFO release.</p>
 </section>
 
+<!-- 7 Charts -->
 <section>
-<h1>Who it is for and how many (2 of 2)</h1>
+<p class="kicker">Market</p>
+<h1>The numbers, side by side</h1>
+<div class="cols" style="gap:.28in">
+<div class="chart">
+<h3>Online population, 2025 (million users)</h3>
+<svg viewBox="0 0 520 150" width="100%" role="img" aria-label="Bar chart: 958 million internet users, 548 million rural">
+<text x="0" y="40" font-size="15" fill="#1c2430">All active users</text>
+<rect x="150" y="20" width="300" height="30" rx="4" fill="#e8710a"/>
+<text x="458" y="41" font-size="16" font-weight="700" fill="#12304f">958</text>
+<text x="0" y="100" font-size="15" fill="#1c2430">Rural users</text>
+<rect x="150" y="80" width="171.6" height="30" rx="4" fill="#f4a259"/>
+<text x="329" y="101" font-size="16" font-weight="700" fill="#12304f">548</text>
+<line x1="150" y1="10" x2="150" y2="120" stroke="#9aa5b1"/>
+<text x="150" y="142" font-size="13" fill="#5a6472">Rural users are about 57% of all users.</text>
+</svg>
+<p class="src">Source: IAMAI-Kantar Internet in India Report 2025 (docs/research.md section 7, verified).</p>
+</div>
+<div class="chart" style="flex:1.25">
+<h3>Yearly volumes (lakh)</h3>
+<svg viewBox="0 0 620 200" width="100%" role="img" aria-label="Bar chart of yearly volumes in lakh">
+<g font-size="14.5" fill="#1c2430">
+<text x="0" y="30">EPFO claims settled</text>
+<text x="0" y="45" font-size="12" fill="#5a6472">FY 2024-25</text>
+<rect x="190" y="16" width="340" height="28" rx="4" fill="#e8710a"/>
+<text x="538" y="36" font-weight="700" fill="#12304f">508</text>
+<text x="0" y="78">Passport services</text>
+<text x="0" y="93" font-size="12" fill="#5a6472">2025</text>
+<rect x="190" y="64" width="100.4" height="28" rx="4" fill="#f4a259"/>
+<text x="298" y="84" font-weight="700" fill="#12304f">150</text>
+<text x="0" y="126">RTI applications</text>
+<text x="0" y="141" font-size="12" fill="#5a6472">per year, estimate</text>
+<rect x="190" y="112" width="26.8" height="28" rx="4" fill="#f4a259"/>
+<rect x="216.8" y="112" width="13.4" height="28" fill="#fbd3a8" stroke="#f4a259" stroke-dasharray="3 2"/>
+<text x="238" y="132" font-weight="700" fill="#12304f">40-60 (contested)</text>
+<text x="0" y="174">CPGRAMS redressed</text>
+<text x="0" y="189" font-size="12" fill="#5a6472">2024</text>
+<rect x="190" y="160" width="17.7" height="28" rx="4" fill="#f4a259"/>
+<text x="215" y="180" font-weight="700" fill="#12304f">26.45</text>
+</g>
+<line x1="190" y1="8" x2="190" y2="196" stroke="#9aa5b1"/>
+</svg>
+<p class="src">Sources: EPFO press release 6 Feb 2025 (5.08 crore); MEA via PIB (1.5 crore); ThePrint, an estimate, not an official total (40-60 lakh); PIB (26,45,869). These are proxies for scale, not counts of stuck applications.</p>
+</div></div>
+<div class="box" style="margin-top:.16in;display:flex;align-items:center;gap:.25in">
+<svg viewBox="0 0 400 34" width="400" height="34" role="img" aria-label="Under 3 percent bar"><rect x="0" y="6" width="400" height="22" rx="11" fill="#e3e8ee"/><rect x="0" y="6" width="12" height="22" rx="6" fill="#e8710a"/></svg>
+<p style="margin:0"><b style="color:#12304f">Under 3% of citizens have ever filed an RTI</b> (cumulative, not annual). Source: ThePrint (partly verified).</p>
+</div>
+</section>
+
+<!-- 8 Who it is for -->
+<section>
+<p class="kicker">Market</p>
+<h1>Who it is for</h1>
 <table>
 <tr><th style="width:2.2in">Funnel stage</th><th>Figure or step</th><th style="width:4.3in">Source</th></tr>
 <tr><td>3. People who already use RTI</td><td>An estimated 40-60 lakh RTI applications a year. Contested, not an official total; other estimates are 53-56 lakh and 75-80 lakh. Under 3% of citizens have ever filed one (cumulative, not annual).</td><td>ThePrint (partly verified); CHRI / freedominfo.org for the other estimates</td></tr>
@@ -114,39 +262,125 @@ th{background:#12304f;color:#fff}
 <div class="box" style="margin-top:.2in"><b>Left out on purpose:</b> figures we could not verify from a primary source (first-appeal totals, EPFO filed and rejected totals, and a language-preference percentage) are not used. The 3.85 lakh pending-cases figure is not used either, because its scope is unverified.</div>
 </section>
 
+<!-- 9 Dependencies -->
 <section>
-<h1>What Jawab depends on (1 of 2)</h1>
+<p class="kicker">Dependencies</p>
+<h1>What Jawab depends on</h1>
 <table style="font-size:15px">
 <tr><th style="width:2.1in">Dependency</th><th>Used for</th><th style="width:3.9in">If it gets costly or stops</th></tr>
 <tr><td>Sarvam AI speech-to-text (saaras:v4)</td><td>Turning Hindi, Hinglish and English speech into text. Price: Rs 0.49 per minute.</td><td>Fall back to browser speech recognition, then to typing.</td></tr>
 <tr><td>Sarvam AI text-to-speech (bulbul:v3)</td><td>Reading questions and the draft aloud. Price: Rs 3 per 1000 characters. Rs 100 free credit at signup.</td><td>Fall back to browser speech synthesis; the text is always shown on screen too.</td></tr>
 <tr><td>Claude API (Haiku)</td><td>Asking follow-up questions, suggesting corrections, suggesting the office on the information path, and turning a free-form information request into numbered RTI questions.</td><td>No key or no credit: rule-based drafting from fixed templates, with the citizen's own words verbatim. On the information path the citizen names the office.</td></tr>
 <tr><td>Wispr Flow</td><td>Voice input, supported if a key is set.</td><td>Not required. Sarvam, then browser speech recognition, then typing.</td></tr>
+<tr><td>Browser speech recognition and synthesis</td><td>Fallback for listening (in Chrome) and for reading aloud.</td><td>Typing always works. On-screen text always works.</td></tr>
+<tr><td>RTI Online (rtionline.gov.in)</td><td>Where the citizen files, themselves.</td><td>Jawab never files for the user, so an outage only delays filing. The draft stays in the browser.</td></tr>
 </table>
 <p class="src">Sarvam prices and limits: docs.sarvam.ai pricing and errors pages, checked 30 Nov 2026 (docs/research.md). Costs can change; free credit is limited.</p>
 </section>
 
+<!-- 10 Fallbacks -->
 <section>
-<h1>What Jawab depends on (2 of 2)</h1>
-<table style="font-size:16px">
-<tr><th style="width:2.4in">Dependency</th><th>Used for</th><th style="width:4.2in">If it gets costly or stops</th></tr>
-<tr><td>Browser speech recognition</td><td>Fallback for listening, in Chrome.</td><td>Typing always works.</td></tr>
-<tr><td>Browser speech synthesis</td><td>Fallback for reading aloud.</td><td>On-screen text always works.</td></tr>
-<tr><td>RTI Online (rtionline.gov.in)</td><td>Where the citizen files, themselves.</td><td>Jawab never files for the user, so an outage only delays filing. The draft stays in the browser.</td></tr>
-</table>
-<div class="cols" style="margin-top:.2in"><div class="box">
+<p class="kicker">Dependencies</p>
+<h1>If a service fails or gets costly</h1>
+<p class="sub">Each job has a chain. Jawab moves right until something works; the last step always works.</p>
+<svg viewBox="0 0 1130 270" width="100%" role="img" aria-label="Fallback chains" style="margin-top:.08in">
+<defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="#12304f"/></marker></defs>
+<g font-size="15">
+<text x="0" y="44" font-size="16" font-weight="700" fill="#12304f">Listening</text>
+<rect x="140" y="12" width="210" height="56" rx="9" fill="#e8710a"/><text x="245" y="46" text-anchor="middle" fill="#fff" font-weight="700">Sarvam speech-to-text</text>
+<rect x="390" y="12" width="210" height="56" rx="9" fill="#fdf1e4" stroke="#f4a259"/><text x="495" y="38" text-anchor="middle" fill="#1c2430">Wispr Flow</text><text x="495" y="57" text-anchor="middle" font-size="12.5" fill="#5a6472">if a key is set</text>
+<rect x="640" y="12" width="210" height="56" rx="9" fill="#fdf1e4" stroke="#f4a259"/><text x="745" y="38" text-anchor="middle" fill="#1c2430">Browser speech</text><text x="745" y="57" text-anchor="middle" font-size="12.5" fill="#5a6472">recognition, in Chrome</text>
+<rect x="890" y="12" width="210" height="56" rx="9" fill="#fff" stroke="#12304f" stroke-width="2"/><text x="995" y="38" text-anchor="middle" fill="#12304f" font-weight="700">Typing</text><text x="995" y="57" text-anchor="middle" font-size="12.5" fill="#5a6472">always works</text>
+
+<text x="0" y="134" font-size="16" font-weight="700" fill="#12304f">Drafting</text>
+<rect x="140" y="102" width="210" height="56" rx="9" fill="#e8710a"/><text x="245" y="128" text-anchor="middle" fill="#fff" font-weight="700">Claude API (Haiku)</text><text x="245" y="147" text-anchor="middle" font-size="12.5" fill="#fff">facts and question wording</text>
+<rect x="390" y="102" width="710" height="56" rx="9" fill="#fff" stroke="#12304f" stroke-width="2"/><text x="745" y="128" text-anchor="middle" fill="#12304f" font-weight="700">Rule-based fixed templates + the citizen's own words, verbatim</text><text x="745" y="147" text-anchor="middle" font-size="12.5" fill="#5a6472">no key needed; on the information path the citizen names the office</text>
+
+<text x="0" y="224" font-size="16" font-weight="700" fill="#12304f">Reading aloud</text>
+<rect x="140" y="192" width="210" height="56" rx="9" fill="#e8710a"/><text x="245" y="218" text-anchor="middle" fill="#fff" font-weight="700">Sarvam voice</text><text x="245" y="237" text-anchor="middle" font-size="12.5" fill="#fff">text-to-speech, bulbul:v3</text>
+<rect x="390" y="192" width="335" height="56" rx="9" fill="#fdf1e4" stroke="#f4a259"/><text x="557" y="226" text-anchor="middle" fill="#1c2430">Browser speech synthesis</text>
+<rect x="765" y="192" width="335" height="56" rx="9" fill="#fff" stroke="#12304f" stroke-width="2"/><text x="932" y="218" text-anchor="middle" fill="#12304f" font-weight="700">On-screen text</text><text x="932" y="237" text-anchor="middle" font-size="12.5" fill="#5a6472">always shown too</text>
+</g>
+<g stroke="#12304f" stroke-width="2"><line x1="352" y1="40" x2="387" y2="40" marker-end="url(#ar2)"/><line x1="602" y1="40" x2="637" y2="40" marker-end="url(#ar2)"/><line x1="852" y1="40" x2="887" y2="40" marker-end="url(#ar2)"/><line x1="352" y1="130" x2="387" y2="130" marker-end="url(#ar2)"/><line x1="352" y1="220" x2="387" y2="220" marker-end="url(#ar2)"/><line x1="727" y1="220" x2="762" y2="220" marker-end="url(#ar2)"/></g>
+</svg>
+<div class="cols" style="margin-top:.12in;gap:.25in"><div class="box">
 <h2 style="margin-top:0">Works with no keys at all</h2>
 <p>The app starts and drafts RTIs with no keys. The rule-based path covers the fixed templates.</p></div>
 <div class="box"><h2 style="margin-top:0">The AI never writes the legal text</h2>
 <p>The LLM never writes the RTI's fixed text. It only extracts facts and words questions, and the server validates its output.</p></div>
 <div class="box"><h2 style="margin-top:0">No accounts</h2>
-<p>No sign-up. Details stay in the browser.</p></div></div>
+<p>No sign-up. Details stay in the browser. If RTI Online is down, filing is only delayed.</p></div></div>
 </section>
 
+<!-- 11 Architecture -->
 <section>
-<h1>Launch plan (a plan, not results)</h1>
+<p class="kicker">Architecture</p>
+<h1>How the pieces fit</h1>
+<svg viewBox="0 0 1130 380" width="100%" role="img" aria-label="Architecture diagram">
+<defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#12304f"/></marker></defs>
+<!-- browser -->
+<rect x="0" y="20" width="330" height="200" rx="12" fill="#fff" stroke="#12304f" stroke-width="2"/>
+<rect x="0" y="20" width="330" height="44" rx="12" fill="#12304f"/><rect x="0" y="50" width="330" height="14" fill="#12304f"/>
+<text x="20" y="49" font-size="18" font-weight="700" fill="#fff">Citizen's browser (phone or laptop)</text>
+<g font-size="15.5" fill="#1c2430"><text x="22" y="98">Records audio</text><text x="22" y="132">Shows the screens and the draft</text><text x="22" y="166">Stores details locally (My RTIs)</text><text x="22" y="200">Fills the fixed RTI templates</text></g>
+<g fill="#e8710a"><circle cx="12" cy="93" r="4"/><circle cx="12" cy="127" r="4"/><circle cx="12" cy="161" r="4"/><circle cx="12" cy="195" r="4"/></g>
+<!-- server -->
+<rect x="420" y="20" width="300" height="200" rx="12" fill="#fdf1e4" stroke="#e8710a" stroke-width="2"/>
+<text x="570" y="56" text-anchor="middle" font-size="19" font-weight="700" fill="#b04a00">Jawab server</text>
+<text x="570" y="82" text-anchor="middle" font-size="15" fill="#5a6472">Docker or Vercel functions</text>
+<g font-size="15" fill="#1c2430" text-anchor="middle"><text x="570" y="124">Calls the speech and AI services</text><text x="570" y="150">Validates Claude's output</text><text x="570" y="176">Holds the service keys</text></g>
+<!-- services -->
+<rect x="810" y="20" width="320" height="90" rx="12" fill="#e8710a"/>
+<text x="970" y="56" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Sarvam AI</text>
+<text x="970" y="82" text-anchor="middle" font-size="15" fill="#fff">speech-to-text and text-to-speech</text>
+<rect x="810" y="130" width="320" height="90" rx="12" fill="#e8710a"/>
+<text x="970" y="166" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">Claude API</text>
+<text x="970" y="192" text-anchor="middle" font-size="15" fill="#fff">follow-ups, office suggestion</text>
+<g stroke="#12304f" stroke-width="2.2" fill="none"><line x1="334" y1="120" x2="416" y2="120" marker-start="url(#ar3)" marker-end="url(#ar3)"/><path d="M724 100 L760 100 L760 65 L806 65" marker-end="url(#ar3)"/><path d="M724 140 L760 140 L760 175 L806 175" marker-end="url(#ar3)"/></g>
+<text x="375" y="108" text-anchor="middle" font-size="13" fill="#5a6472">HTTPS</text>
+<!-- RTI Online -->
+<rect x="0" y="290" width="330" height="78" rx="12" fill="#fff" stroke="#12304f" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="165" y="322" text-anchor="middle" font-size="18" font-weight="700" fill="#12304f">RTI Online</text>
+<text x="165" y="348" text-anchor="middle" font-size="15" fill="#5a6472">rtionline.gov.in</text>
+<line x1="165" y1="224" x2="165" y2="286" stroke="#12304f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#ar3)"/>
+<text x="185" y="252" font-size="14.5" fill="#1c2430">citizen copies, pastes and files</text>
+<rect x="420" y="290" width="710" height="78" rx="12" fill="#f5f7fa" stroke="#d9e0e8"/>
+<text x="440" y="322" font-size="17" font-weight="700" fill="#12304f">Jawab never files: it only opens RTI Online for the citizen.</text>
+<text x="440" y="348" font-size="15" fill="#1c2430">The citizen submits the text and pays the fee there, themselves.</text>
+</svg>
+</section>
+
+<!-- 12 Cost -->
+<section>
+<p class="kicker">Cost</p>
+<h1>What one RTI costs in speech services</h1>
+<div class="cols" style="gap:.35in"><div style="flex:1.25" class="chart">
+<h3>Sarvam cost for one RTI (Rs), under the assumption on the right</h3>
+<svg viewBox="0 0 620 190" width="100%" role="img" aria-label="Bar chart of cost per RTI">
+<g font-size="15" fill="#1c2430">
+<text x="0" y="40">Speech-to-text</text><text x="0" y="57" font-size="12.5" fill="#5a6472">3 min x Rs 0.49</text>
+<rect x="170" y="22" width="80.9" height="34" rx="4" fill="#f4a259"/><text x="259" y="45" font-weight="700" fill="#12304f">Rs 1.47</text>
+<text x="0" y="100">Text-to-speech</text><text x="0" y="117" font-size="12.5" fill="#5a6472">2000 chars x Rs 3/1000</text>
+<rect x="170" y="82" width="330" height="34" rx="4" fill="#f4a259"/><text x="508" y="105" font-weight="700" fill="#12304f">Rs 6.00</text>
+<text x="0" y="160" font-weight="700">Total</text>
+<rect x="170" y="142" width="410.9" height="34" rx="4" fill="#e8710a"/><text x="565" y="165" text-anchor="end" font-weight="700" fill="#fff">Rs 7.47</text>
+</g><line x1="170" y1="12" x2="170" y2="184" stroke="#9aa5b1"/>
+</svg>
+<p class="src">Prices: Sarvam AI, Rs 0.49 per minute speech-to-text and Rs 3 per 1000 characters text-to-speech, Rs 100 free credit at signup (docs.sarvam.ai pricing page, checked 30 Nov 2026, docs/research.md). Costs can change.</p>
+</div>
+<div><div class="box" style="border-left-color:#12304f">
+<p style="margin-top:0"><b>Assumption:</b> one RTI uses about 3 minutes of speech and about 2000 characters read aloud. Not measured; no user tests have been run.</p>
+<p><b>Arithmetic:</b><br>3 x 0.49 = Rs 1.47<br>2000 / 1000 x 3 = Rs 6.00<br>1.47 + 6.00 = <b>Rs 7.47</b> per RTI</p>
+<p>At this assumption, the Rs 100 free credit covers about 13 RTIs (100 / 7.47 = 13.4).</p>
+<p class="src">Claude API cost is not included. With no keys, the browser fallbacks cost nothing.</p></div></div></div>
+</section>
+
+<!-- 13 Launch plan -->
+<section>
+<p class="kicker">Go to market</p>
+<h1>Launch plan <span class="plan" style="vertical-align:middle">a plan, not results</span></h1>
 <p class="sub">Nothing below has happened yet. These are the channels we intend to try, in order.</p>
-<div class="cols"><div>
+<div class="cols"><div style="flex:1.5">
 <h2>Reach the first users</h2>
 <ul>
 <li>RTI activist groups and volunteer networks, who already help citizens write RTIs.</li>
@@ -156,20 +390,34 @@ th{background:#12304f;color:#fff}
 <li>CSC and NGO help desks, as a tool a helper can use with a citizen.</li>
 </ul></div>
 <div>
-<h2>Grow later</h2>
-<ul>
-<li>More languages through Sarvam's 22 Indian languages.</li>
-<li>State RTI portals, which have their own rules.</li>
-</ul>
 <h2>Honest limits today</h2>
-<ul>
+<div class="box">
+<ul style="margin:0">
 <li>No user tests have been run yet.</li>
 <li>No partnerships exist.</li>
 <li>No business model is decided.</li>
-</ul></div></div>
+</ul></div></div></div>
 </section>
 
+<!-- 14 Later versions -->
 <section>
+<p class="kicker">Roadmap</p>
+<h1>Coming in later versions <span class="plan" style="vertical-align:middle">plans, not built yet</span></h1>
+<p class="sub">Ideas we intend to work on. None is built, and none has a date.</p>
+<div class="grid2" style="margin-top:.16in">
+<div class="card"><b>More Indian languages</b><p>Sarvam supports 22 Indian languages; today Jawab takes Hindi, Hinglish and English.</p></div>
+<div class="card"><b>State RTI portals</b><p>Each state portal has its own rules; today Jawab targets central authorities on RTI Online.</p></div>
+<div class="card"><b>First-appeal drafting on day 30</b><p>When the reminder fires and no reply has come, help draft the first appeal.</p></div>
+<div class="card"><b>A checked list of central public authorities</b><p>So the office suggestion picks from a verified list.</p></div>
+<div class="card"><b>WhatsApp sharing</b><p>Share the draft or the link straight from the app.</p></div>
+<div class="card"><b>Help-desk mode for NGOs and CSCs</b><p>A mode for a helper drafting RTIs with many citizens.</p></div>
+<div class="card"><b>Reply tracking</b><p>Record when a reply arrives and what it said, in My RTIs.</p></div>
+</div>
+</section>
+
+<!-- 15 Built with voice -->
+<section>
+<p class="kicker">How it was made</p>
 <h1>Built with voice</h1>
 <p class="sub">Siddharth dictated all his prompts, answers and instructions to Claude with Wispr Flow.</p>
 <ul>
@@ -179,6 +427,7 @@ th{background:#12304f;color:#fff}
 <div class="box" style="margin-top:.3in"><p>GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p><p>Live link: https://jawab-rti-voice.vercel.app</p></div>
 </section>
 
+<!-- 16 Close -->
 <section class="cover">
 <h1 style="font-size:56px;margin-top:1.6in">Jawab: say it, and file it.</h1>
 <p class="sub">Speak in Hindi, Hinglish or English. Get a correct RTI in English and Hindi. File it yourself, and never miss day 30.</p>
