@@ -95,6 +95,7 @@ export const S = {
   holdSpeaking: { hi: 'बोल रहा हूँ… जवाब के लिए दबाइए', en: 'Speaking… tap to reply' },
   copyHi: { hi: 'हिंदी टेक्स्ट कॉपी करें', en: 'Copy Hindi text' },
   copyEn: { hi: 'अंग्रेज़ी टेक्स्ट कॉपी करें', en: 'Copy English text' },
+  openRtiOnline: { hi: 'RTI Online खोलें (नए टैब में)', en: 'Open RTI Online (new tab)' }, // 30 Nov night, Siddharth
   copied: { hi: 'कॉपी हो गया', en: 'Copied' },
   copyFailed: { hi: 'कॉपी नहीं हुआ। टेक्स्ट चुनकर खुद कॉपी करें।', en: 'Copy failed. Select the text and copy it yourself.' },
   icsButton: { hi: '30 दिन का रिमाइंडर डाउनलोड करें', en: 'Download 30-day reminder (.ics)' },
