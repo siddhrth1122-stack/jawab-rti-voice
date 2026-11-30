@@ -266,6 +266,10 @@ function renderMain(view) {
   $('path-group').before($('lang-group')); // back from the details screen (D-59)
   renderCaseButtons();
   renderDontHave();
+  const fold = $('notices-fold-s1'); // D-70 C: visible at step 1, folded on the follow-up and read-back screens
+  fold.hidden = session.phase === 'story';
+  if (fold.hidden) fold.before($('s1-notices'));
+  else fold.append($('s1-notices'));
   $('m0-buttons').hidden = !((only === S.opening || only === INFO.opening) && session.phase === 'story'); // M-0 only (N-3)
   const n = String(listEntries().length); // D-39: n is read from storage each time it is shown
   fillPair($('my-rtis'), { hi: S.myRtisButton.hi.replace('{n}', n), en: S.myRtisButton.en.replace('{n}', n) });
@@ -935,6 +939,7 @@ function startAgain() { // D-22; does not switch back to Wispr Flow (D-23)
   session = newSession(); // also clears the D-44 answer and the D-47 panel; the path is 'stuck' (D-60)
   infoQuestionsCall = null;
   page.panelOpen = false;
+  for (const f of document.querySelectorAll('.notices-fold')) f.open = false; // D-70 C: closed again after Start again
   clearTyped();
   renderMain(startView());
   setButton('ready');

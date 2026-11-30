@@ -49,6 +49,8 @@
       <button id="try-again" type="button" class="btn primary" data-pair="tryAgain" hidden></button>
     </div>
     <div id="prompt-area" class="block prompt" aria-live="polite"></div>
+    <div id="case-buttons" class="group" hidden></div><!-- D-45 P2; D-70 A: directly after the prompt -->
+    <div id="dont-have" class="group" hidden></div><!-- D-45 -->
     <div id="m0-buttons" class="btn-row">
       <button id="my-details" type="button" class="btn secondary" data-pair="myDetails"></button>
       <button id="my-rtis" type="button" class="btn secondary"></button>
@@ -81,8 +83,6 @@
       </li>
     </ol>
     <div id="transcript" class="card transcript" hidden></div>
-    <div id="case-buttons" class="group" hidden></div><!-- D-45 P2 -->
-    <div id="dont-have" class="group" hidden></div><!-- D-45 -->
     <div class="card next-step" hidden></div>
     <div id="hold-slot"></div><!-- the speak bar on steps 2 to 4 (design A-4) -->
     <div id="questions-header" class="block" data-pair="questionsHeader" hidden></div>
@@ -101,10 +101,11 @@
       </button>
       <dl id="panel-body"></dl>
     </aside>
-    <div class="block notices">
+    <div id="s1-notices" class="block notices">
       <div data-pair="legal"></div>
       <div data-pair="privacy"></div>
     </div>
+    <details id="notices-fold-s1" class="fold notices-fold" hidden><summary><span data-pair="noticesFold"></span></summary></details><!-- D-70 C: holds #s1-notices after step 1 -->
   </div>
   <div id="hold-bar" class="bottom-bar">
     <button id="hold" type="button" class="hold" data-state="ready" aria-label="दबाइए और बोलिए / Tap and speak">
@@ -130,10 +131,12 @@
     <div id="nodraft-note" class="block" hidden></div><!-- D-58 -->
     <ul id="case-list" class="block case-list" hidden></ul>
     <div class="card next-step"></div>
+    <details id="notices-fold-s2" class="fold notices-fold"><summary><span data-pair="noticesFold"></span></summary><!-- D-70 C -->
     <div class="block notices">
       <div data-pair="legal"></div>
       <div data-pair="privacy"></div>
     </div>
+    </details>
   </div>
   <div class="bottom-bar">
     <button id="start-again-s2" type="button" class="btn primary" data-pair="startAgain"></button>

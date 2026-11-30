@@ -216,6 +216,8 @@ export const S = {
     hi: 'राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) आवेदन करें, या उस विभाग के जन सूचना अधिकारी को डाक से RTI आवेदन भेजें, राज्य की तय फ़ीस के साथ।',
     en: "For state matters, apply on your state's RTI portal if it has one, or post an RTI application to the Public Information Officer of that department with the fee set by your state.",
   },
+  // 30 Nov evening (D-70): fold labels, shown, not spoken.
+  noticesFold: { hi: 'कानूनी सूचना और निजता', en: 'Legal notice and privacy' },
 };
 
 // D-54 read-back next-step line: the English-mode line, or the D-43 line with the date example after "No".

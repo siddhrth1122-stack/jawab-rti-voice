@@ -52,8 +52,8 @@ p { margin: 0; }
   overflow-wrap: anywhere;
 }
 
-/* Bottom bar height plus 16 px: about 240 px for the hold bar (up to 270 px with a wrapped label), 88 px on S2. */
-#s1 .content { padding-bottom: 286px; }
+/* Bottom bar height plus 16 px: at most 128 px for the hold bar (D-70 B), 88 px on S2. */
+#s1 .content { padding-bottom: 144px; }
 #s2 .content { padding-bottom: 104px; }
 .output { gap: 24px; }
 
@@ -150,8 +150,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 
 .hold {
   position: relative;
-  width: 160px;
-  height: 160px;
+  flex: none;
+  width: 80px; /* D-70 B */
+  height: 80px;
   border-radius: 50%;
   border: 4px solid transparent;
   display: flex;
@@ -181,7 +182,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 }
 @keyframes pulse {
   from { transform: scale(1); opacity: 0.3; }
-  to { transform: scale(1.3); opacity: 0; } /* 160 px to 208 px */
+  to { transform: scale(1.3); opacity: 0; } /* 80 px to 104 px */
 }
 @media (prefers-reduced-motion: reduce) {
   .hold[data-state="listening"]::after { animation: none; transform: scale(1.3); opacity: 0.3; }
@@ -220,7 +221,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 
 /* My details (D-38, design §6A). */
 .btn-row { display: flex; gap: 16px; }
-#s4.capture .content { padding-bottom: 286px; }
+#s4.capture .content { padding-bottom: 144px; }
 .explain-card { border-left: 4px solid var(--info); }
 .card.saved { background: var(--success); border-color: var(--success); }
 .card.saved .hi, .card.saved .en { color: var(--on-color); }
@@ -354,3 +355,19 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
 .next-step.needs-answer .hi, .next-step.needs-answer .en, .next-step.needs-answer .plain { color: var(--error); }
 @keyframes nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .needs-answer { animation: none; } }
+
+/* 30 Nov evening: less scrolling (D-70). */
+#hold-bar { flex-direction: row; justify-content: center; gap: 16px; } /* B: label beside the 80 px circle */
+#hold-bar .hold-label { min-width: 0; text-align: left; }
+#case-buttons { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } /* A */
+.fold > summary {
+  display: flex; align-items: center; gap: 8px; min-height: 48px;
+  list-style: none; cursor: pointer; color: var(--info);
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: "\25B8"; flex: none; font-size: var(--fs-body); }
+.fold[open] > summary::before { content: "\25BE"; }
+.fold > summary > .pair { display: block; }
+.fold > summary + * { margin-top: 8px; }
+summary:focus-visible { outline: 3px solid var(--info); outline-offset: 2px; }
+#s1.two-col .notices-fold { grid-column: 1 / -1; }
