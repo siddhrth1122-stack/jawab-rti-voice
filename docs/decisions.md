@@ -1610,3 +1610,16 @@ Decided by the main session, as D-67 was. These override any conflicting wording
 - **Q-S4.** The value retyped in English letters goes into My RTIs and the .ics.
 - **Q-S5.** vercel.json sets `maxDuration: 60` for /api/transcribe and /api/speak. The pieces run in parallel, so 60 s is enough. Fluid compute is not required.
 - **Q-S6.** In .env.example, `STT_PROVIDER` is `sarvam` and `STT_API_KEY` is left empty, with no placeholder text. The server treats an empty key as not set.
+
+## D-69. Rulings on the 30 Nov build report (main session, 30 Nov 2026)
+
+- **AC-120 vs D-68 Q-S1.** D-68 wins. If every piece comes back empty, /api/transcribe returns 200 with empty text and the app shows D-7b. AC-120's "error status for empty text" does not apply to this case. QA checks against D-68.
+- **Developer choices accepted:**
+  - the English-letters prompt without "or choose English and speak" (D-67 Q-7 overrides D-62);
+  - on the information path, the "where it goes" block shows the department note in place of the ministry and authority rows;
+  - when the department was retyped in English letters, the summary department row has two lines;
+  - a one-word information text gets D-7b;
+  - the browser waits 35 s for Sarvam STT.
+- **State check on the information path (open; fix after Siddharth is back).** The D-63 check wrongly blocks central bodies such as "Central Electricity Authority", "Rajya Sabha Secretariat" and "Central Reserve Police Force".
+  - Ruling: on the information path the state check does not block when the department contains any of these markers (case-insensitive): central, union, ministry, government of india, rajya sabha, lok sabha, kendriya, केंद्र, केंद्रीय, भारत सरकार, मंत्रालय.
+  - Write a failing test first.
