@@ -109,3 +109,20 @@ test('D-72: a bare "no", "nahi", "nahin" or "नहीं" at the confirm is "No
     assert.equal(s.info_asking, 'department', word);
   }
 });
+
+// Review 30 Nov night, non-blocking 1 and 4.
+test('D-73: a yes-word followed by an office name uses his office, not the suggestion', async () => {
+  for (const t of ['Haan, Ministry of Finance', 'ok Ministry of Finance']) {
+    const { s } = await run([INFO_TEXT, t], { llm: llmWith(SUG) });
+    assert.notEqual(s.department && s.department.en, SUG, t);
+  }
+  const { s } = await run([INFO_TEXT, 'haan theek hai'], { llm: llmWith(SUG) });
+  assert.equal(s.department.en, SUG);
+});
+
+test('D-73: a punctuation-only suggestion gives today\'s flow', async () => {
+  for (const bad of ['.', '-', '()']) {
+    const { views } = await run([INFO_TEXT], { llm: llmWith(bad) });
+    assert.deepEqual(views[0].promptPairs, [INFO.department], bad);
+  }
+});

@@ -159,7 +159,7 @@ function validCorrect(x, questionCount) {
 const isQuestionList = (a) => Array.isArray(a) && a.length >= 1 && a.length <= 5 && a.every((v) => typeof v === 'string');
 
 // D-71: an absent key is allowed; an invalid value has already been made null.
-const SUGGESTION_RE = /^[A-Za-z0-9 ,.\-_()/@:&?\\%]{1,100}$/;
+const SUGGESTION_RE = /^(?=.*[A-Za-z])[A-Za-z0-9 ,.\-_()/@:&?\\%]{1,100}$/; // D-73: at least one letter
 
 function validQuestions(x) {
   return (hasExactKeys(x, ['questions_en', 'questions_hi']) || hasExactKeys(x, ['questions_en', 'questions_hi', 'department_suggestion']))

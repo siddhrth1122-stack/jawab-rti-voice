@@ -417,7 +417,7 @@ function infoTooLongView(s, max, opts) { // D-62: does not use up a prompt
 // D-71: the LLM's suggested office, or null if it fails any check.
 function suggestionOf(reply) {
   const v = reply && typeof reply === 'object' && typeof reply.department_suggestion === 'string' ? cleanValue(reply.department_suggestion) : '';
-  if (!v || [...v].length > DEPARTMENT_MAX || rtiOnlineBadChars(v).length || needsLatin(v)) return null;
+  if (!v || !/[A-Za-z]/.test(v) || [...v].length > DEPARTMENT_MAX || rtiOnlineBadChars(v).length || needsLatin(v)) return null;
   if (hasStateKeyword(v) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return null; // D-63, D-69
   return v;
 }
@@ -487,11 +487,11 @@ async function handleInfo(s, t, opts) {
     s.department_suggestion = null;
     field = 'department';
     s.info_asking = field;
-    if (isAccept(v)) {
+    if (isAccept(v) && v.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').trim().split(/\s+/).length <= 3) { // D-73: a yes-word plus an office name is his own answer
       s.department = { first: sug, en: sug };
       return infoNext(s, opts);
     }
-    if (['no', 'nahi', 'nahin', 'नहीं'].includes(v.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim())) return infoNext(s, opts); // D-72: "No, I'll name it"
+    if (['no', 'nahi', 'nahin', 'नहीं', 'नही'].includes(v.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim())) return infoNext(s, opts); // D-72: "No, I'll name it"
   }
   const max = field === 'info_en' ? INFO_MAX : DEPARTMENT_MAX;
   if ([...v].length > max) return infoTooLongView(s, max, opts);

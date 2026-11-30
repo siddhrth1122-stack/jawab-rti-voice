@@ -1765,3 +1765,10 @@ The server validates it the same way as the other fields. Any invalid value beco
 2. **"No" said or typed at the confirm.** When the reply is "no", "nahi", "nahin" or "नहीं" alone (case-insensitive, punctuation ignored), it means "No, I'll name it" and shows today's department prompt. It is never stored as a department.
 3. **The wait moving earlier is accepted.** The confirm or department prompt may now appear only after the questions reply.
 4. **Double tap.** `onPickSuggestion` ignores a second tap while the first one is being handled.
+
+## D-73. Review fixes for D-71 (30 Nov night)
+
+These fixes come from the code review.
+- **Yes-word followed by an office name.** At the confirm, an accept phrase counts as "Yes, this one" only when the whole reply is at most 3 words. So "haan theek hai" accepts the suggestion, but "Haan, Ministry of Finance" is his own department answer.
+- **"नही" without the chandrabindu.** It is added to the D-72 bare "no" forms.
+- **Suggestion with no letters.** A suggestion must contain at least one Latin letter. This is checked on the server and again on the client.
