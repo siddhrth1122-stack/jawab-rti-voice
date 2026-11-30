@@ -9,9 +9,12 @@ A citizen has an application stuck with a central government body, such as a PF 
 
 Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished RTI to paste into RTI Online (rtionline.gov.in). The app asks by voice only for missing facts and reads the draft back for confirmation. The output also shows where the RTI goes, the fee and how to file it, plus a reminder for the first appeal.
 
+(30 Nov) Siddharth: "RTIs are not just for checking on the lost applications and PFs and everything. They're also to get general information from the government." For example, how much a department spent on a project. Jawab also drafts an RTI asking a central public authority for any information he names (§3.9, Change A).
+
 ## 2. Target user
 
 - A citizen speaking for himself in Hindi or Hinglish, on a phone or laptop browser, who has a stuck application with a central government body.
+- (30 Nov) The same citizen when he wants information held by a central public authority, not about an application of his own (§3.9, Change A).
 - Judges evaluating the hackathon entry, who run it with `docker compose up` (no keys) or open the live link.
 - Cyber cafe operators are roadmap only and not a target user of this build.
 
@@ -58,13 +61,14 @@ Jawab lets the citizen speak his story in Hindi or Hinglish and get a finished R
 - **Speech to text:**
   - Uses the Wispr Flow API, from the server, when its key is set.
   - Otherwise uses Chrome's built-in speech recognition with `lang = "hi-IN"`. (Changed 29 Nov: `"hi-IN"` or `"en-IN"`, as chosen by the user, D-42.)
+  - (30 Nov, Change B) A server speech-to-text provider, when `STT_PROVIDER` and `STT_API_KEY` are set, comes before both (D-64).
 - **Follow-up questions and corrections:**
   - Use the Claude API (D-8) when `ANTHROPIC_API_KEY` is set.
   - With no keys, rule-based and template mode completes the whole flow.
 - **Draft text:** built from the D-1 template in both modes.
 - **Spoken prompts:** the browser's Hindi text to speech.
 - **"key not set":** shown only for a feature that stops working because a key is missing (D-15).
-- **Authority table:** the 8 central cases in D-5.
+- **Authority table:** the 8 central cases in D-5. (30 Nov: the information path uses no table row. It uses the department the user names, D-63.)
 
 ### 3.4 Edge cases
 
@@ -145,6 +149,30 @@ Siddharth tested http://localhost:3000 in no-key mode (Chrome hi-IN, rule-based)
   - a "keep ready" line above the filing steps (D-49).
 - **Cut rule.** P2 is dropped first. A dropped P2 item's ACs are not checked, and none of its UI or wording appears. P1 is not dropped.
 
+### 3.9 Change of 30 Nov 2026: information RTIs and server speech to text (D-60 to D-65)
+
+Siddharth asked for both changes on 30 Nov. He rejected a spending-only version: "Apart from spending, that was just an example I gave. There are other ways where an RTI comes into the picture." Product details were delegated to the product manager.
+
+- **Change A: information RTIs.**
+  - **Path choice (D-60).** On the main screen he picks "My application is stuck" (the default, the flow as before) or "I want information from a government office".
+  - **Inputs (D-60).** He gives what information he wants, in his own words (at most 1000 characters), and which central department or office should give it (at most 100 characters), by voice or typing. There are at most three follow-up prompts, and no number or date is asked.
+  - **Drafting (D-61, amends D-1 for this path only).**
+    - With no LLM key, his words are one question, used verbatim.
+    - In LLM mode, the LLM turns his words into 1 to 5 numbered questions in English and Hindi. Output that fails the D-61 checks is replaced by the verbatim question.
+    - The rest of the text comes from the D-61 template.
+  - **RTI Online text (D-62).** The English text keeps the D-48 rules and the 3000-character cap. A Devanagari department, or a Devanagari information text in verbatim mode, is asked again in English letters. The app never transliterates.
+  - **Authority (D-63).** The department is used as he said it, and is labelled as not checked on RTI Online. Filing step 4 tells him to choose the matching ministry. The D-7e state check runs on the department only.
+  - **Reuse (D-63).** Read-back, accept, "remove a question", my details, ready-to-file, copy buttons, fee, the .ics, My RTIs, the tracker and the case panel are reused.
+- **Change B: speech to text on every browser (D-64).**
+  - When STT is configured, the browser records audio and the server sends it to the provider. Browser speech recognition is not used.
+  - The provider is Sarvam AI (Open question 41, answered 30 Nov).
+  - With no STT key, the order is Wispr, then browser speech where it exists, then typing, as before.
+- **Cut rule (D-65).**
+  - Each change is dropped whole if not through QA and review in time. A dropped change's ACs are not checked, and none of its UI or wording appear.
+  - Change A is dropped first.
+  - Change C follows the Change B cut rule.
+- **Change C: Sarvam text to speech (D-66).** Siddharth: "Use Sarvam for text-to-speech as well." When STT is configured with Sarvam, the spoken prompts and read-back are fetched from a server endpoint (`/api/speak`) that uses the same key, in the chosen language, and the browser plays the audio. With no key, or when the call fails or times out, the app uses the existing `speechSynthesis` path with the D-51 watchdog.
+
 ## 4. Non-goals
 
 - Automatic filing on RTI Online. The user pastes the text in himself; the portal has no public API.
@@ -161,9 +189,11 @@ Siddharth tested http://localhost:3000 in no-key mode (Chrome hi-IN, rule-based)
 - Transliterating names or addresses between scripts (D-48).
 - English spoken prompts, or an English read-back draft, when English is chosen (D-42).
 - Storing audio or transcripts anywhere (D-10). Storing details or drafts anywhere other than that browser's `localStorage` (D-40).
-- Questions added by the app or the LLM beyond the fixed four (D-1).
+- Questions added by the app or the LLM beyond the fixed four (D-1). (Changed 30 Nov: on the information path only, the LLM words 1 to 5 questions from the user's own words, D-61.)
 - More than one stuck application per RTI (D-7g).
-- Cases outside the eight table rows (D-7d).
+- Cases outside the eight table rows (D-7d). (Changed 30 Nov: the information path takes any central department the user names, D-60.)
+- (30 Nov, information path) Topic templates; checking the department name on RTI Online; finding the CPIO or the CPIO's address; life-and-liberty 48-hour requests; advice on Section 8 exemptions; more than one department per RTI; correcting the department or the information text other than by Start again.
+- (30 Nov, speech to text) Choosing the provider in the app; speech to text on the device; more than one provider at a time.
 - A business model section in the deck, unless Siddharth decides one (Open questions).
 
 ## 5. Assumptions
@@ -193,6 +223,13 @@ Siddharth tested http://localhost:3000 in no-key mode (Chrome hi-IN, rule-based)
 23. (29 Nov) RTI Online accepts spaces and line breaks in the request text, though the quoted rule does not name them. This is unverified.
 24. (29 Nov) Chrome's `en-IN` recognition returns Latin script for English and Hinglish speech. This is general behaviour, not checked in research.md.
 25. (29 Nov) The 28 Nov priorities 2 and 3 are in the build (public/app.js has the details and My RTIs code).
+26. (30 Nov) "Other ways where an RTI comes into the picture" is read as any information held by a central public authority. Siddharth's words reached the product manager through the main session.
+27. (30 Nov) Product details of both changes are delegated to the product manager (Siddharth's standing rule, given through the main session). Accounts, keys and the provider choice stay with Siddharth.
+28. (30 Nov) Chrome speech recognition returns no words on Siddharth's laptop, and Google's own demo does the same (his report). The cause was not investigated.
+29. (30 Nov) The existing MediaRecorder and `toWav16k` path works in Safari, Firefox and Edge as well as Chrome. This is not verified (Open question 42).
+30. (30 Nov) Whichever provider is chosen accepts 16 kHz mono WAV and Hindi and English (hi-IN, en-IN). Its per-request audio limit, pricing and Hindi or Hinglish quality are not in research.md and are unverified.
+31. (30 Nov) RTI Online's ministry and public-authority lists let the user find the department he named. This is unverified (Open question 45).
+32. (30 Nov) Sarvam's text-to-speech API details, voice names, per-request text length limit and pricing are not in research.md and are unverified (D-66).
 
 ## 6. Open questions
 
@@ -280,6 +317,31 @@ Still unverified:
 Decided by the product manager (delegated; Siddharth may overturn any of them):
 
 40. Rework scope, P1/P2 and cut rule: D-41. Language choice: D-42. Tap to talk and the reissued lines: D-43. Up-front number question: D-44. Don't-have, case and accept buttons: D-45. Typing: D-46. Layout: D-47. RTI Online-safe text and filing steps: D-48. Keep-ready line: D-49.
+
+### Added by the 30 Nov change
+
+Siddharth decides or checks:
+
+41. **ANSWERED 30 Nov by Siddharth: Sarvam AI (`STT_PROVIDER=sarvam`, key set by him in .env). He also said: "Use Sarvam for text-to-speech as well." (Change C, D-66.)** **Speech-to-text provider: Sarvam AI (recommended for Hindi and Hinglish) or Groq Whisper.** Change B's provider code cannot be built until you answer (D-65). You then create the account and put the key in .env and on the host yourself (Assumption 11).
+42. **Real-device voice check.** Once the key is set, on the live link or localhost, record one Hindi and one English sentence in each of these browsers and report what each shows:
+    - Chrome on your laptop;
+    - Safari on a Mac;
+    - Safari on an iPhone;
+    - Firefox;
+    - Edge.
+
+    The ACs use a stub provider only (Assumptions 28 and 29).
+43. The new Hindi strings in D-60 to D-64 are unreviewed, like Open question 7.
+
+Still unverified:
+
+44. **LLM-worded questions.** In LLM mode, the app automatically rejects only an added number (D-61). An added name, place or other word is caught only if the user notices it at read-back.
+45. Whether RTI Online lists every central department a user may name, and whether step 4 of D-63 is enough for him to find it (Assumption 31).
+46. The chosen provider's per-request audio limit, pricing and Hindi quality (Assumption 30). If the limit is under 120 seconds, the recording limit on the STT path is lowered to it (D-64).
+
+Decided by the product manager (delegated; Siddharth may overturn any of them):
+
+47. Information path choice and flow: D-60. Drafting and the D-1 amendment: D-61. Characters, English letters and lengths: D-62. Authority, state check, output and reuse: D-63. Speech to text: D-64. Cut rule: D-65.
 
 ## 7. Acceptance criteria
 
@@ -574,3 +636,129 @@ Each criterion is labelled P1 (must ship) or P2 (cut first), and is checked in n
 - **AC-103 (D-57):** In a new run, the EPFO case label is "पीएफ / पेंशन (EPFO) / PF or pension (EPFO)" wherever it is shown, and the template text is unchanged. My RTIs entries saved before the change keep their saved label.
 - **AC-104 (D-58):** The state-matter (D-7e) screen shows the D-58 line word for word below the D-7e message, and the line is not passed to `speechSynthesis.speak`.
 - **AC-105 (D-59):** The details capture screen shows the हिंदी / English buttons. Tapping one there sets `aria-pressed="true"` on it, saves it to `jawab.lang`, makes the next recognition start with that `lang`, and the main screen then shows the same choice selected.
+
+### ACs added 30 Nov (D-60 to D-65)
+
+Change A is AC-106 to AC-117, and Change B is AC-118 to AC-123. AC-124 applies whatever is dropped (D-65). "Information path" means "I want information from a government office" is chosen. Strings are checked word for word against D-60 to D-64.
+
+**Change A: information RTIs**
+
+- **AC-106 (D-60):** Path choice.
+  - The main screen shows the two D-60 path buttons between the language choice and the D-44 question.
+  - "My application is stuck" has `aria-pressed="true"` when the main screen opens: on first load, after a reload, and after Start again. No `localStorage` key holds the path choice.
+  - Tapping "I want information" sets `aria-pressed="true"` on it and hides the D-44 question.
+- **AC-107 (D-60, D-61):** No-key run, with English chosen and no saved details.
+  1. Type "How much money was spent on the Namami Gange project in Varanasi from 2020 to 2024".
+  2. The D-60 department prompt is shown. Type "Ministry of Jal Shakti".
+  3. Read-back shows. Accept.
+
+  Expected result:
+  - The English text equals the D-61 English template with `{department}` = "Ministry of Jal Shakti" and one question, "1. How much money was spent on the Namami Gange project in Varanasi from 2020 to 2024".
+  - The Hindi text equals the D-61 Hindi template with the same two values.
+  - "Ready to file: Yes".
+  - No request is made to `/api/llm`.
+  - No number or date is asked at any point.
+- **AC-108 (D-63):** On the AC-107 output screen:
+  - the D-63 department line, with "Ministry of Jal Shakti", and the central-only line are shown above the texts;
+  - filing step 4 is the D-63 wording with "Ministry of Jal Shakti", and steps 1–3 and 5–8 match D-48;
+  - the fee and BPL lines are shown.
+- **AC-109 (D-62):** English letters.
+  - No-key, Hindi chosen, information typed as "वाराणसी में नमामि गंगे पर कितना खर्च हुआ", department "Ministry of Jal Shakti": the D-62 English-letters prompt is shown for "आपको चाहिए जानकारी / Information you want". Typing "How much was spent on Namami Gange in Varanasi" puts that text in the English text. The Hindi text keeps the Devanagari text.
+  - In both modes, a department typed as "जल शक्ति मंत्रालय" gets the D-62 prompt for "विभाग / Department".
+  - If Devanagari values are given to all three prompts, the draft is still made. "Ready to file: No" names check 6 and lists the Devanagari characters. No value is transliterated.
+- **AC-110 (D-62):** Lengths.
+  - An information text of 1001 characters gets the D-62 too-long prompt with 1000, and is not kept. One of exactly 1000 characters is accepted.
+  - A department of 101 characters gets the prompt with 100. One of exactly 100 characters is accepted.
+  - Neither too-long prompt uses up one of the three prompts.
+  - With a 1000-character information text, a 100-character department and no saved details, the English text is at most 3000 characters (unit test).
+- **AC-111 (D-60):** No department. If the department prompt is answered "pata nahi" three times, the D-60 no-draft message and Start again are shown, and there is no output screen.
+- **AC-112 (D-63):** State check.
+  - A department "nagar nigam Lucknow" shows the D-7e screen with the D-58 line, and no draft is made.
+  - An information text containing "electricity" with the department "Ministry of Power" is not blocked.
+- **AC-113 (D-61):** Corrections on the read-back.
+  - In verbatim mode, the D-2 remove-question phrase for question 1 leaves the draft unchanged, because at least one question must remain (D-1).
+  - "Change the date" or "number badlo" gets the D-61 Start-again message, spoken and shown, and the draft is unchanged.
+  - In LLM mode with three questions, removing question 2 leaves two questions, numbered 1 and 2, in both texts.
+- **AC-114 (D-61):** LLM mode, with `/api/llm` stubbed.
+  - A valid reply with three English and three Hindi items gives both texts with exactly those items, numbered 1–3. The rest of each text is identical to the verbatim-mode text built from the same inputs.
+  - Each of these replies gives the verbatim question, with no error message (unit test per case):
+    - JSON that does not parse;
+    - lists of different lengths;
+    - 0 items;
+    - 6 items;
+    - an English item of 301 characters;
+    - an English item containing "'";
+    - a Hindi item containing "{";
+    - an item containing "2019" when the information text has no "2019";
+    - an error or timeout.
+  - The request body sent to `/api/llm` contains the information text and does not contain the department or any saved detail.
+- **AC-115 (D-61, D-62):** In LLM mode, a Devanagari information text with a valid stub reply gets no English-letters prompt for the information text. If the stub reply is rejected, the prompt is shown.
+- **AC-116 (D-60, D-63):** Reuse, checked on the AC-107 run.
+  - **Main screen:** the D-60 heading and step-1 prompt replace the stuck-path heading and the D-27 opening line.
+  - **Read-back:** it shows and speaks the D-63 read-back script word for word.
+  - **Tracker:** the step tracker shows steps 1 to 6 in order.
+  - **"Your case so far" panel:** it shows "सूचना हेतु आवेदन / Information request", the department and the information text, with no number or date row.
+  - **Summary card:** it shows the case label and the department, with no number or date row.
+  - **.ics:** it downloads with the day-30 reminder.
+  - **My RTIs:** a new entry has the label "सूचना हेतु आवेदन / Information request", the department as its authority, and the day-30 date.
+  - **My details:** with saved details, the D-38 applicant block follows the closing line in both texts.
+- **AC-117 (D-60):** The information path asks no more than three follow-up prompts in total, counting D-62 English-letters prompts and excluding D-7b, D-7f, D-7k and too-long prompts. It shows no "don't have" button.
+
+**Change B: server speech to text**
+
+- **AC-118 (D-64):** Settings.
+  - `/api/config` returns `stt: true` only when `STT_PROVIDER` is the supported value and `STT_API_KEY` is not empty. Otherwise it returns `stt: false`.
+  - With no .env, AC-1 passes and `stt` is false.
+  - .env.example lists both variables with placeholder values.
+  - The README lists both and the D-64 order.
+- **AC-119 (D-64):** Recording path, with STT configured against a stub provider, in desktop Chrome. Other browsers are Open question 42.
+  - Tap start, then stop. This posts a 16 kHz mono 16-bit WAV and the chosen `lang` (hi-IN, then en-IN) to `/api/transcribe`.
+  - The stub's text is handled as the transcript.
+  - `SpeechRecognition` and `webkitSpeechRecognition` are never started.
+  - With the Wispr key also set, the STT stub gets the request and the Wispr stub does not.
+- **AC-120 (D-64):** Server.
+  - The stub receives the audio, the lang and the key.
+  - The key does not appear in any response body or served file.
+  - The transcribe path writes no file and logs no audio or transcript (unit test).
+  - If the stub errors, returns empty text, or does not answer within 30 seconds, `/api/transcribe` returns an error status. The app then shows the D-7k speak-again message with the type box, and the next recording goes to the stub again.
+- **AC-121 (D-64):** Length. With STT configured, recording stops at 120 seconds (D-7m), or at the provider's per-request limit if that is set lower (D-64).
+- **AC-122 (D-64):** No STT key.
+  - Speech input behaves as before AC-118: Wispr if its key is set, else browser speech where it exists.
+  - In a browser without speech recognition, the D-7i message with the D-46 type box is shown.
+  - No "key not set" text appears for the STT key.
+- **AC-123 (D-64):** Privacy line.
+  - With STT configured, both halves of the D-40 privacy line read as D-64 with the provider's name.
+  - With `stt: false`, the line is unchanged.
+  - The README says audio goes to the provider when its key is set and is not stored.
+
+**Both**
+
+- **AC-124 (D-65):** After the 30 Nov changes, AC-1 to AC-105 still pass with "My application is stuck" selected, read as set out at the start of §7. The LLM-mode criteria are checked only when a key is set.
+
+**Change C: Sarvam text to speech (D-66)**
+
+These are checked against a stub of the provider's TTS API, in desktop Chrome.
+
+- **AC-125 (D-66):** Settings.
+  - `/api/config` returns `tts: true` only when `STT_PROVIDER=sarvam` and `STT_API_KEY` is not empty. Otherwise it returns `tts: false`.
+  - With no .env, AC-1 passes and `tts` is false.
+- **AC-126 (D-66):** Spoken lines.
+  - With `tts: true`, a two-sentence prompt makes two `POST /api/speak` calls in order, each with that sentence and the chosen `lang` (hi-IN, then en-IN in a second run).
+  - The returned audio is played by an `Audio` element.
+  - `speechSynthesis.speak` is not called.
+  - No next-step line is sent.
+- **AC-127 (D-66):** Fallback. Each of these makes that sentence and the rest of the utterance go to `speechSynthesis.speak`, with the D-51 watchdog in place:
+  - `tts: false`;
+  - the stub returns an error;
+  - the stub returns empty audio;
+  - the stub does not answer within 10 seconds.
+- **AC-128 (D-66):** Speak button. While stub audio plays, the button shows "Speaking". Tapping it stops the audio and starts listening. If audio playback never ends, the button shows the D-43 ready label within the D-51 watchdog time.
+- **AC-129 (D-66):** Server.
+  - The stub receives the text, the lang and the key.
+  - The key does not appear in any response body or served file.
+  - The speak path writes no file and logs no text or audio (unit test).
+  - With the stub's text limit set below a sentence's length, the server sends parts within the limit, split at spaces, and returns their audio in order (unit test).
+- **AC-130 (D-66):** Privacy line.
+  - With `tts: true`, both halves of the D-40 privacy line read as D-66, with the provider's name.
+  - With `tts: false`, that part is unchanged.
+  - The README says spoken text goes to the provider when its key is set and is not stored.

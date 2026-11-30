@@ -87,3 +87,63 @@ Additional context found:
 - Flow seen live: Submit Request → guidelines + "I have read and understood" tick → page asking Email (mandatory, for OTP), Mobile (optional) and a security code (CAPTCHA) → OTP → form. Stopped there (CAPTCHA and personal email).
 - From righttoinformation.wiki (third party, updated 26 Nov 2026), not verified live: pick public authority from a drop-down or search; name, address, PIN, email, mobile; citizenship India; BPL tick + BPL card PDF; request text ≤3000 chars, plain text, numbered points; supporting PDF ≤1 MB; pay Rs 10 by UPI/net banking/card; registration number like DOPTD/E/2026/XXXXX. Common mistakes: wrong similar-sounding authority, smart quotes, >3000 chars, PDF >1 MB, closing the browser mid-payment.
 - An RTI does not need any application or claim number: it can ask for information about anything held by the authority. The number only helps the PIO find a specific file.
+
+## Sarvam AI API check (30 Nov 2026, from docs.sarvam.ai)
+
+Speech to text:
+- Endpoint: `POST https://api.sarvam.ai/speech-to-text`, multipart/form-data.
+- Auth header: `api-subscription-key`.
+- Fields:
+  - `file`
+  - `model`: `saaras:v4` (the default)
+  - `mode`: transcribe (default), translate, verbatim, translit or codemix
+  - `language_code`: hi-IN, en-IN or `unknown` for auto-detect
+- Audio: 16 kHz mono 16-bit WAV is the preferred format. WebM, OGG, MP3 and M4A are also accepted.
+- **Maximum 30 seconds of audio per synchronous request.** Longer audio returns a 400.
+- Response: `{ request_id, transcript, language_code, language_probability }`.
+- Sources:
+  - https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/rest-api
+  - https://docs.sarvam.ai/api/api-guides-tutorials/speech-to-text/how-to/specify-language-codes
+
+Text to speech:
+- Endpoint: `POST https://api.sarvam.ai/text-to-speech`, JSON body.
+- Same auth header.
+- Body fields:
+  - `text`: 1 to 2500 characters
+  - `language_code`: hi-IN or en-IN (not target_language_code)
+  - `model`: `bulbul:v3` (the default) or `bulbul:v4-flash`
+  - `speaker`: lowercase, and must be valid for the model
+  - `pace`: 0.5 to 2
+  - `speech_sample_rate`: default 22050
+  - `output_audio_codec`: wav (default) or mp3
+- bulbul:v3 speakers include priya, ritu, neha, shubh, aditya and rahul. The reference page does not say which language each voice is for. bulbul:v4-flash personas follow the pattern name_lang_style (e.g. shubh_enhi_ads); the full catalog is at /text-to-speech/voices, which was not read.
+- A speaker that doesn't match the model returns a 400 listing the valid speakers.
+- Response: `{ request_id, audios: ["<base64>"] }`; decode `audios[0]`. The errors page shows `audios[0].audio` instead, which conflicts with the reference; the reference is followed.
+- Sources:
+  - https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert
+  - https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/rest-api
+
+Errors:
+- 400 bad request
+- 402 credits exhausted
+- 403 bad key (not 401)
+- 429 rate limit
+- 500, 502 and 503 are retryable
+
+Limits and pricing:
+- Pay-as-you-go: STT 60 req/min, TTS 60 req/min.
+- Free credit: ₹100 at signup.
+- STT costs ₹0.49 per minute. TTS costs ₹3 per 1000 characters on bulbul:v3 and ₹2 on bulbul:v4-flash.
+- Sources:
+  - https://docs.sarvam.ai/api/getting-started/errors-troubleshooting
+  - https://docs.sarvam.ai/api/getting-started/pricing
+
+Live check with Siddharth's key (30 Nov 2026, 11:20 IST):
+- TTS with bulbul:v3, speaker priya, hi-IN, speech_sample_rate 16000:
+  - returned HTTP 200 in 1.4 s, with keys `request_id` and `audios`;
+  - `audios[0]` is a plain base64 string, as the reference says; it decodes to 16 kHz mono 16-bit PCM WAV.
+- STT with saaras:v4, mode transcribe, hi-IN, on that WAV:
+  - returned HTTP 200 in 0.44 s;
+  - the response had `request_id`, `transcript` and `language_code`, and no `language_probability`.
+  - The transcript was correct, but Sarvam wrote the spoken "तीन" as the digit "3".
+- Speaker "anushka" returned 400 on bulbul:v3. The error message lists the valid bulbul:v3 speakers: aditya, ritu, ashutosh, priya, neha, rahul, pooja, rohan, simran, kavya, amit, dev, ishita, shreya, ratan, varun, manan, sumit, roopa, kabir, aayan, shubh, advait, anand, tanya, tarun, and more.

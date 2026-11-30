@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Jawab: RTI by voice</title>
+<style>
+@page{size:13.333in 7.5in;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;color:#1c2430;font-size:19px;line-height:1.38}
+section{width:13.333in;height:7.5in;padding:.55in .75in .5in;page-break-after:always;break-after:page;overflow:hidden;position:relative;background:#fff}
+section:last-child{page-break-after:auto;break-after:auto}
+section::before{content:"";position:absolute;left:0;top:0;bottom:0;width:.18in;background:#e8710a}
+h1{font-size:40px;margin:0 0 .18in;line-height:1.15;color:#12304f}
+h2{font-size:23px;margin:.12in 0 .06in;color:#e8710a}
+p{margin:.06in 0}
+ul{margin:.05in 0;padding-left:.28in}
+li{margin:.045in 0}
+.sub{font-size:22px;color:#445}
+.cols{display:flex;gap:.35in}.cols>div{flex:1}
+.box{border:1.5px solid #cfd8e3;border-radius:10px;padding:.12in .2in;background:#f6f9fc}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th,td{border:1px solid #cfd8e3;padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#12304f;color:#fff}
+.src{color:#556;font-size:14px}
+.foot{position:absolute;left:.75in;right:.75in;bottom:.22in;font-size:12px;color:#778;display:flex;justify-content:space-between}
+.cover{background:#12304f;color:#fff}.cover h1{color:#fff;font-size:68px;margin-top:1.4in}
+.cover .sub{color:#ffd9b0;font-size:28px}.cover p{font-size:20px}
+.tag{display:inline-block;background:#e8710a;color:#fff;border-radius:6px;padding:1px 9px;font-size:14px}
+</style></head><body>
+
+<section class="cover">
+<p style="font-size:18px;color:#ffd9b0">Scaler x Wispr Flow: India Runs on Voice, Round 2</p>
+<h1>Jawab: RTI by voice</h1>
+<p class="sub">Speak your problem in Hindi, Hinglish or English. Get a correct Right to Information application, ready to file.</p>
+<p style="margin-top:.6in">GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p>
+<p>Live link: see submission form</p>
+</section>
+
+<section>
+<h1>The problem: stuck, and the system is in English</h1>
+<div class="cols"><div>
+<h2>Who has it</h2>
+<ul>
+<li>Citizens whose central government application is stuck: PF/EPFO claim, passport, income tax refund, pension.</li>
+<li>Citizens who want government information, for example how much a department spent on a project.</li>
+</ul>
+<h2>Why a right they already have is hard to use</h2>
+<ul>
+<li>RTI Online takes the request only in English, in a plain text box.</li>
+<li>Strict character set: only A-Z, a-z, 0-9 and , . - _ ( ) / @ : &amp; ? \ %. No Devanagari, no quotes or apostrophes, no semicolons, no rupee sign.</li>
+<li>A 3000-character limit on the request text.</li>
+<li>An unfamiliar format: numbered, specific questions to the right public authority.</li>
+</ul></div>
+<div class="box"><h2 style="margin-top:0">The gap</h2>
+<p>A person who can explain the problem aloud in Hindi cannot easily turn it into a valid English RTI.</p>
+<p class="src">Character set and limit: RTI Online guidelines page, rtionline.gov.in/guidelines.php?request, read live on 29 Nov 2026 (docs/research.md).</p></div></div>
+</section>
+
+<section>
+<h1>The solution: Jawab</h1>
+<p class="sub">Speak. Answer a few questions. Get a correct RTI in English and Hindi.</p>
+<div class="cols"><div>
+<h2>Two paths</h2>
+<ul>
+<li><b>"My application is stuck"</b>: pick the office, say your story, answer follow-ups.</li>
+<li><b>"I want information from a government office"</b>: say what you want to know; Jawab turns it into numbered RTI questions.</li>
+</ul>
+<h2>What you get</h2>
+<ul>
+<li>Speak in Hindi, Hinglish or English.</li>
+<li>A few follow-up questions, asked by voice, only for missing facts.</li>
+<li>A correct RTI in English (written to be RTI-Online-safe) and in Hindi.</li>
+<li>The draft is read back aloud so you can check it.</li>
+<li>Copy it and file it yourself on RTI Online.</li>
+<li>A day-30 reminder (.ics calendar file) and a My RTIs list to track what you filed.</li>
+</ul></div>
+<div class="box"><h2 style="margin-top:0">Jawab never files for you</h2>
+<p>You stay in control. Jawab prepares the text; you submit and pay the fee on RTI Online yourself.</p></div></div>
+</section>
+
+<section>
+<h1>How it works: six steps</h1>
+<table>
+<tr><th style="width:.5in">#</th><th style="width:2.6in">Step</th><th>What happens</th></tr>
+<tr><td>1</td><td>Speak the story</td><td>Choose a language, then speak (or type) the problem.</td></tr>
+<tr><td>2</td><td>Follow-up questions</td><td>Asked by voice, only for facts still missing (office, number, date). At most three rounds; a fact you do not know is not asked again.</td></tr>
+<tr><td>3</td><td>Read-back</td><td>The draft is shown and the facts and questions are read aloud in Hindi.</td></tr>
+<tr><td>4</td><td>Corrections</td><td>Fix anything wrong by voice or typing before you copy.</td></tr>
+<tr><td>5</td><td>Copy and file</td><td>Copy the English text (or the Hindi version) and paste it into RTI Online.</td></tr>
+<tr><td>6</td><td>Day-30 reminder and My RTIs</td><td>Download a .ics reminder for day 30 and track your RTIs in My RTIs.</td></tr>
+</table>
+<p class="src">Flow from spec.md section 3.1. The corrections step is described as in the product brief.</p>
+</section>
+
+<section>
+<h1>Who it is for and how many (1 of 2)</h1>
+<p class="sub">Every figure has its source next to it. Proxies are not counts of stuck applications.</p>
+<table>
+<tr><th style="width:2.2in">Funnel stage</th><th>Figure</th><th style="width:4.3in">Source</th></tr>
+<tr><td>1. Online population</td><td>958 million active internet users in 2025, 548 million of them rural</td><td>IAMAI-Kantar Internet in India 2025 (docs/research.md section 7, verified)</td></tr>
+<tr><td>2. Scale of central services: EPFO</td><td>5.08 crore claims settled in FY 2024-25. Settlement ratio 70.7%, defined as claims settled divided by claims received, as of 7 Mar 2025.</td><td>EPFO press release 6 Feb 2025; Lok Sabha reply for the ratio</td></tr>
+<tr><td>2. Passports</td><td>1.5 crore passport and related services delivered in 2025</td><td>MEA, via PIB (verified)</td></tr>
+<tr><td>2. Grievances</td><td>26,45,869 CPGRAMS grievances redressed in 2024. A Rajya Sabha reply gives a different count, 28,33,836.</td><td>PIB (verified)</td></tr>
+</table>
+<p class="src">EPFO rejection rates of 0.21% (regional offices) and 1.11% (employers) use a different definition from the settlement ratio and must not be compared with it. Source: Upstox report on the EPFO release.</p>
+</section>
+
+<section>
+<h1>Who it is for and how many (2 of 2)</h1>
+<table>
+<tr><th style="width:2.2in">Funnel stage</th><th>Figure or step</th><th style="width:4.3in">Source</th></tr>
+<tr><td>3. People who already use RTI</td><td>An estimated 40-60 lakh RTI applications a year. Contested, not an official total; other estimates are 53-56 lakh and 75-80 lakh. Under 3% of citizens have ever filed one (cumulative, not annual).</td><td>ThePrint (partly verified); CHRI / freedominfo.org for the other estimates</td></tr>
+<tr><td>4. Serviceable users</td><td>Assumption: Hindi or Hinglish speakers with a stuck central application, online on a phone or laptop. No cited share exists yet, so none is claimed.</td><td>Assumption, not data</td></tr>
+<tr><td>5. First-year target</td><td>Assumption: a small first group reached through the launch plan. Reasoning: there are no users yet and no user tests have been run, so we set no number we cannot support.</td><td>Assumption, not data</td></tr>
+</table>
+<div class="box" style="margin-top:.2in"><b>Left out on purpose:</b> figures we could not verify from a primary source (first-appeal totals, EPFO filed and rejected totals, and a language-preference percentage) are not used. The 3.85 lakh pending-cases figure is not used either, because its scope is unverified.</div>
+</section>
+
+<section>
+<h1>What Jawab depends on (1 of 2)</h1>
+<table style="font-size:15px">
+<tr><th style="width:2.1in">Dependency</th><th>Used for</th><th style="width:3.9in">If it gets costly or stops</th></tr>
+<tr><td>Sarvam AI speech-to-text (saaras:v4)</td><td>Turning Hindi, Hinglish and English speech into text. Price: Rs 0.49 per minute.</td><td>Fall back to browser speech recognition, then to typing.</td></tr>
+<tr><td>Sarvam AI text-to-speech (bulbul:v3)</td><td>Reading questions and the draft aloud. Price: Rs 3 per 1000 characters. Rs 100 free credit at signup.</td><td>Fall back to browser speech synthesis; the text is always shown on screen too.</td></tr>
+<tr><td>Claude API (Haiku)</td><td>Asking follow-up questions, suggesting corrections, and turning a free-form information request into numbered RTI questions.</td><td>No key or no credit: rule-based drafting from fixed templates, with the citizen's own words verbatim.</td></tr>
+<tr><td>Wispr Flow</td><td>Voice input, supported if a key is set.</td><td>Not required. Sarvam, then browser speech recognition, then typing.</td></tr>
+</table>
+<p class="src">Sarvam prices and limits: docs.sarvam.ai pricing and errors pages, checked 30 Nov 2026 (docs/research.md). Costs can change; free credit is limited.</p>
+</section>
+
+<section>
+<h1>What Jawab depends on (2 of 2)</h1>
+<table style="font-size:16px">
+<tr><th style="width:2.4in">Dependency</th><th>Used for</th><th style="width:4.2in">If it gets costly or stops</th></tr>
+<tr><td>Browser speech recognition</td><td>Fallback for listening, in Chrome.</td><td>Typing always works.</td></tr>
+<tr><td>Browser speech synthesis</td><td>Fallback for reading aloud.</td><td>On-screen text always works.</td></tr>
+<tr><td>RTI Online (rtionline.gov.in)</td><td>Where the citizen files, themselves.</td><td>Jawab never files for the user, so an outage only delays filing. The draft stays in the browser.</td></tr>
+</table>
+<div class="cols" style="margin-top:.2in"><div class="box">
+<h2 style="margin-top:0">Works with no keys at all</h2>
+<p>The app starts and drafts RTIs with no keys. The rule-based path covers the fixed templates.</p></div>
+<div class="box"><h2 style="margin-top:0">The AI never writes the legal text</h2>
+<p>The LLM never writes the RTI's fixed text. It only extracts facts and words questions, and the server validates its output.</p></div>
+<div class="box"><h2 style="margin-top:0">No accounts</h2>
+<p>No sign-up. Details stay in the browser.</p></div></div>
+</section>
+
+<section>
+<h1>Launch plan (a plan, not results)</h1>
+<p class="sub">Nothing below has happened yet. These are the channels we intend to try, in order.</p>
+<div class="cols"><div>
+<h2>Reach the first users</h2>
+<ul>
+<li>RTI activist groups and volunteer networks, who already help citizens write RTIs.</li>
+<li>EPFO and passport grievance communities and forums, where people ask what to do when a claim is stuck.</li>
+<li>A WhatsApp-shareable link: a person who gets a draft can send the link to the next person.</li>
+<li>Short Hindi YouTube and Instagram explainers showing one RTI made by voice.</li>
+<li>CSC and NGO help desks, as a tool a helper can use with a citizen.</li>
+</ul></div>
+<div>
+<h2>Grow later</h2>
+<ul>
+<li>More languages through Sarvam's 22 Indian languages.</li>
+<li>State RTI portals, which have their own rules.</li>
+</ul>
+<h2>Honest limits today</h2>
+<ul>
+<li>No user tests have been run yet.</li>
+<li>No partnerships exist.</li>
+<li>No business model is decided.</li>
+</ul></div></div>
+</section>
+
+<section>
+<h1>Built with voice</h1>
+<p class="sub">Siddharth dictated all his prompts, answers and instructions to Claude with Wispr Flow.</p>
+<ul>
+<li>Claude wrote the code, the README and this deck.</li>
+<li>The product itself is built on the same idea: the fastest way for many Indians to say a hard thing is to speak it.</li>
+</ul>
+<div class="box" style="margin-top:.3in"><p>GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p><p>Live link: see submission form</p></div>
+</section>
+
+<section class="cover">
+<h1 style="font-size:56px;margin-top:1.6in">Jawab: say it, and file it.</h1>
+<p class="sub">Speak in Hindi, Hinglish or English. Get a correct RTI in English and Hindi. File it yourself, and never miss day 30.</p>
+<p style="margin-top:.5in">GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p>
+<p>Live link: see submission form</p>
+</section>
+</body></html>

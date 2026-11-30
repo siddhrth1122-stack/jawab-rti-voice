@@ -7,6 +7,7 @@ Written by the product manager on 28 Nov 2026. Siddharth's prompt gives the prod
 ## D-1. RTI question wording, and whether the set is fixed or adapted
 
 > 29 Nov: the wording of English question 3 is changed by D-48 ("Citizens Charter", no apostrophe).
+> 30 Nov: amended for the information path only by D-61. The stuck path is unchanged.
 
 **Decision.** The set is fixed: the same four questions for every case. Only these parts change per case:
 - the slots: public authority, ministry or department, service name, application or claim number, application date;
@@ -1375,3 +1376,220 @@ In Hindi mode, when the number answer was "No", the example 'नंबर बद
 **D-59 (W9, instruction with no switch).** The My details capture screen shows the same हिंदी / English language buttons as the main screen, sharing the saved choice (`jawab.lang`), so "choose English" can be followed there. This extends D-42 ("changed on the main screen") and D-38.
 
 W10 (My RTIs count updating late) is fixed only if it is a one-line change. Otherwise it is left.
+
+---
+
+## D-60 to D-65. Change of 30 Nov 2026: information RTIs (Change A) and server speech to text (Change B)
+
+Siddharth said: "RTIs are not just for checking on the lost applications and PFs and everything. They're also to get general information from the government." When the PM proposed spending-only, he answered: "Apart from spending, that was just an example I gave. There are other ways where an RTI comes into the picture. Why are we not adding that?" He also asked for voice to work on every device and browser, because Chrome's speech recognition returns no words on his laptop. Product details were delegated to the PM. Siddharth may overturn any of them. All new Hindi is the PM's draft, unreviewed, the same status as D-17 (spec.md Open question 7). Each spoken line below is spoken in the chosen language per D-50, and every pair follows D-54 ordering.
+
+## D-60. Change A: the information path, its choice and its flow
+
+**Decision.**
+- **Choice.** On the main screen, after the D-42 language choice and before the D-44 question, two buttons (D-45 style):
+  - "मेरा आवेदन अटका है / My application is stuck"
+  - "मुझे सरकारी दफ़्तर से जानकारी चाहिए / I want information from a government office"
+  - "My application is stuck" is selected (`aria-pressed="true"`) every time the main screen opens, including after a reload and after Start again. The choice is not stored. With it selected, the main screen and the flow are exactly as before, so AC-1 to AC-105 are unchanged.
+  - With "I want information" selected, the D-44 question is hidden, and the path below runs. It never asks for an application number or a date.
+- **Step 1 (speak the story).** Prompt, spoken: "आपको कौन-सी जानकारी चाहिए? अपने शब्दों में बताइए। / What information do you want? Tell me in your own words." His answer (voice or the D-46 box) is the **information text**. On this path, the prompt replaces the D-27 opening line, and the main-screen heading becomes "सरकारी जानकारी के लिए RTI बनाइए / Make an RTI to get government information".
+- **Step 2 (follow-up).** One item per prompt, in this order, and only if needed:
+  1. the department, prompt spoken: "यह जानकारी केंद्र सरकार के किस विभाग या दफ़्तर से चाहिए? / Which central government department or office should give this information?" His answer is the **department**. It is always asked, even if the information text names one, because no-key mode cannot reliably pull a department out of free speech, and both modes must behave the same.
+  2. the D-62 English-letters prompt for the department, if needed;
+  3. the D-62 English-letters prompt for the information text, if needed.
+  - At most three prompts in total. D-7b, D-7f, D-7k and the D-62 too-long prompt do not use one up (as D-46).
+  - "Don't have" buttons are not offered for these prompts. A D-7l "pata nahi" phrase as the department answer is not taken as a department. It uses up a prompt, and the department is asked again.
+  - If no department is given after three prompts, the no-draft screen (D-36 "This RTI cannot be made yet" heading, with Start again) shows, spoken: "विभाग का नाम बताए बिना RTI नहीं बन सकता। / An RTI cannot be made without the name of the department."
+- **Each value is taken as he gave it:** trimmed, with every run of spaces and line breaks made one space. When he gives a value again in English letters (D-62), the English text uses the new value and the Hindi text keeps the first value he gave.
+- **Steps 3 to 6** reuse the existing screens (D-63).
+
+**Reason.**
+- A default of "stuck" keeps every existing AC and the demo path unchanged.
+- One item per prompt lets a single typed answer map to a single field.
+
+## D-61. Change A: drafting, and the amendment to D-1
+
+**Decision.** D-1 is amended **for the information path only**. In the stuck path, D-1 stands unchanged.
+- **Template, English** (the applicant block of D-38 follows, as in the stuck path):
+
+```
+To,
+The Central Public Information Officer,
+{department}
+
+Subject: Request for information under Section 6(1) of the Right to Information Act, 2005
+
+Sir/Madam,
+Please provide the following information:
+
+1. {question 1}
+2. {question 2}
+...
+
+If this information is held by another public authority, please transfer this application to it under Section 6(3) of the Act.
+```
+
+- **Template, Hindi:**
+
+```
+सेवा में,
+केंद्रीय जन सूचना अधिकारी,
+{department}
+
+विषय: सूचना का अधिकार अधिनियम, 2005 की धारा 6(1) के अंतर्गत सूचना हेतु आवेदन
+
+महोदय/महोदया,
+कृपया निम्नलिखित सूचना प्रदान करें:
+
+1. {प्रश्न 1}
+...
+
+यदि यह सूचना किसी अन्य लोक प्राधिकरण के पास है, तो कृपया इस आवेदन को अधिनियम की धारा 6(3) के अंतर्गत उसे अंतरित करें।
+```
+
+- **The questions with no LLM key (verbatim mode):** one question, his information text as given (D-60 cleaning), in both texts. D-48 digit conversion applies to the English text.
+- **The questions in LLM mode:** `/api/llm` is called once, with the information text only, as soon as step 1 has it. The department prompt is shown meanwhile. The reply, or its D-7j failure, is awaited before the app decides whether the information text needs the D-62 English-letters prompt. The LLM returns JSON with `questions_en` and `questions_hi`: lists of the same length, 1 to 5 items. Each is an RTI-style question made only from what he said. Items carry no numbering, and the app adds "1.", "2." and so on. The prompt tells it to add no name, place, date, number or fact he did not say, and to use only the D-48 allowed set in English. The app rejects the output, and uses verbatim mode instead with no message, if any of these is true:
+  - the JSON does not parse, or the two lists differ in length, or a list has 0 or more than 5 items;
+  - an English item is over 300 characters or has a character outside the D-48 allowed set, or contains a line break;
+  - a Hindi item is over 300 characters, or contains `{`, `}` or a line break;
+  - any run of digits in any item (after converting ०–९ to 0–9) is not also a run of digits in the information text (after the same conversion). A number he spoke as words and the LLM wrote as digits is also rejected. This is accepted: the verbatim question is used instead;
+  - the call fails or times out (D-7j).
+- If verbatim mode is used for a Devanagari information text, the D-62 English-letters prompt is asked for it (it counts towards the three prompts).
+- The LLM writes only the question items. It does not write the opening, department, closing or applicant block, and it is not used for the department, follow-ups or corrections on this path.
+- **Corrections (D-2).** Only "remove a question" applies. At least one question must remain, and the rest are renumbered (D-1 rule). Any other correction gets, spoken: "विभाग या आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए। / To change the department or the information you asked for, press 'Start again'." The draft is not changed.
+- **D-6 on this path.** Check 1 becomes "a department is given", with check 1's existing display name. Checks 2 to 6 are unchanged.
+
+**Reason.**
+- His information can be anything, so a fixed question set cannot cover it. Using his words is the only way to draft without the LLM, and it keeps the §3.2 rule that the text holds only what he said.
+- The digit check is the one "adds nothing" guard that can be tested objectively. Other added words are caught only by the read-back and his acceptance (spec.md Open question 44).
+
+## D-62. Change A: RTI Online characters, Latin letters and length limits
+
+**Decision.**
+- **Length.** The information text may be at most 1000 characters and the department at most 100. A longer answer is not kept. The app asks again, spoken: "यह बहुत लंबा है। कृपया इसे छोटा करके, ज़्यादा से ज़्यादा {max} अक्षरों में बताइए। / This is too long. Please say it more briefly, in at most {max} characters." {max} is 1000 or 100. This does not use up a prompt.
+- **English letters.** A value "needs English letters" when it contains any Devanagari letter (U+0900 to U+097F, except the digits ०–९).
+  - The department, in both modes, and the information text, in verbatim mode, are asked again with, spoken: "RTI Online सिर्फ़ अंग्रेज़ी अक्षर लेता है। कृपया इसे अंग्रेज़ी अक्षरों में लिखिए, या 'English' चुनकर बोलिए। / RTI Online accepts only English letters. Please type it in English letters, or choose English and speak." The prompt is shown with the field it is for: "विभाग / Department" or "आपको चाहिए जानकारी / Information you want".
+  - In LLM mode, a Devanagari information text is accepted when the LLM reply passes the D-61 checks, because the LLM then writes the English questions.
+  - If a value still needs English letters after the three prompts, the draft is made with the value as given. D-6 check 6 then fails and lists the characters, as D-48 already does for other values. The app never transliterates.
+- **Other characters.** As D-48 "Other values": the app does not change them. A character outside the allowed set fails check 6, with the D-48 "change these characters there" line.
+- The 3000-character cap (D-6 check 4) applies to both texts. At the maximum lengths, with no saved details, the English text is under 3000 characters.
+
+## D-63. Change A: authority, state bodies, output and reuse
+
+**Decision.**
+- **Authority.** No authority rows are added. The department he named is used in the template, and the output screen shows, directly above the RTI texts: "विभाग (जैसा आपने बताया): {department}। Jawab ने यह नाम RTI Online पर नहीं जाँचा है। / Department (as you said it): {department}. Jawab has not checked this name on RTI Online." Below it: "यह सिर्फ़ केंद्र सरकार के विभागों और दफ़्तरों के लिए है। / This is for central government departments and offices only."
+- **Filing step 4** (D-48) on this path becomes: 'वह मंत्रालय/विभाग चुनें जो "{department}" से मेल खाता हो, या जिसके अंतर्गत यह आता हो, फिर उसका लोक प्राधिकरण चुनें। / Choose the Ministry/Department that matches "{department}", or the ministry it falls under, then its Public Authority.' The other steps are unchanged.
+- **State bodies.** The D-7e state-keyword check runs on the department only. A match shows the D-7e screen with the D-58 line. It does not run on the information text, because the D-7e list has topic words ("electricity", "police", "rajya") that a request to a central body may contain.
+- **Read-back script** (shown and spoken per D-17, D-28, D-50 and D-54):
+  - "मैंने यह समझा: आप {department} से जानकारी माँग रहे हैं। / I understood: you are asking {department} for information."
+  - "RTI में ये सवाल होंगे। / The RTI will ask these questions."
+  - then each question with the "सवाल {n}: / Question {n}:" lead-in;
+  - then the existing accept line (D-17, or D-54 in English mode).
+  - In Hindi mode, the department is read as the Hindi text has it. In English mode, it is read as the English text has it.
+- **Reused unchanged:** language choice (D-42), tap to start and stop (D-43), the type box (D-46), the six-step tracker and screen lines (D-36), the read-back (D-17, D-50, D-54) with the department as the fact and the questions as drafted, the accept phrases and button (D-2, D-45), my details (D-38), ready-to-file (D-6), copy buttons, the fee and BPL lines (D-7n), the D-48 output order, the day-30 .ics (D-3) and the D-52 Start again.
+- **Shown differently on this path:**
+  - The case label is "सूचना हेतु आवेदन / Information request".
+  - The "Your case so far" panel (D-47) shows the case label, the department and the information text, plus the answers list. It has no number or date rows.
+  - The summary card (D-37) shows the case label and the department in place of the authority. It has no number or date rows.
+  - A My RTIs entry (D-39) saves the case label as its label and the department as its authority. Its day-30 date is as now.
+- **Not on this path:** the D-44 number question, the number and date follow-ups, D-56, the D-7d no-match path and D-7g (two cases).
+
+## D-64. Change B: speech to text through a server provider
+
+**Decision.**
+- **Settings.** There are two new environment variables: `STT_PROVIDER` and `STT_API_KEY`.
+  - The supported value of `STT_PROVIDER` is `sarvam` (spec.md Open question 41, answered 30 Nov by Siddharth: Sarvam AI).
+  - The server is "STT configured" only when both are set and the provider is supported. `/api/config` adds `stt: true/false`.
+  - Siddharth enters the key himself in .env and on the host (spec.md Assumption 11).
+- **Order used for each recording:**
+  1. STT configured: the browser records with MediaRecorder through the existing Wispr recorder and `toWav16k` path in public/app.js, then posts 16 kHz mono 16-bit WAV and the chosen `lang` (hi-IN or en-IN) to `/api/transcribe`. The server sends it to the provider and returns the text. Browser speech recognition is not started.
+  2. Else, the Wispr key is set: as now.
+  3. Else, browser speech recognition where it exists: as now.
+  4. Else, D-7i with the D-46 type box, as now.
+- **Limits.**
+  - The 120-second limit (D-7m) applies.
+  - If the chosen provider's per-request audio limit is shorter than 120 seconds, the recording limit on this path becomes the provider's limit. The value is set when the provider is chosen. There is no splitting.
+  - Each provider call times out after 30 seconds.
+- **Failure.**
+  - If a provider call fails, times out or returns no text, `/api/transcribe` returns an error. The app then shows the D-7k speak-again message, and the D-46 type box stays.
+  - The next recording uses the provider again. D-23's switch to Chrome after a failure applies to Wispr only.
+- **Privacy (D-10).** The server writes no audio or transcript to disk and does not log them. The key is never sent to the browser. When STT is configured, the D-40 privacy line names the provider: "Google (Chrome) या Wispr Flow" becomes "Google (Chrome), Wispr Flow या {provider}", and "Google (Chrome) or Wispr Flow" becomes "Google (Chrome), Wispr Flow or {provider}", where {provider} is the chosen provider's name. The README says the same.
+- **No "key not set" message** is shown for the STT key (D-15; spec.md Assumption 3).
+- **Tests** use a stub of the provider API, as Wispr is tested (spec.md Assumption 5). The real-device check is spec.md Open question 42.
+
+**Reason.**
+- Chrome speech fails on Siddharth's laptop, and Firefox has none. Recording in the browser and transcribing on the server works wherever MediaRecorder and a microphone exist.
+- The recording path is already built for Wispr.
+
+## D-65. 30 Nov cut rule
+
+**Decision.**
+- Change A and Change B are each dropped whole if not through QA and review in time. A dropped change's ACs are not checked, and none of its UI, wording, settings or README text appear.
+- Change A is dropped first. Change B is kept longest, because voice is the hackathon theme and it is broken on Siddharth's own laptop.
+- Open question 41 is answered (Sarvam AI), so Change B is no longer blocked.
+- Change C (D-66) follows the same cut rule as Change B and is dropped together with it. It may also be dropped on its own before Change B.
+- AC-124 applies whatever is dropped.
+
+## D-66. Change C: Sarvam text to speech (30 Nov, Siddharth: "Use Sarvam for text-to-speech as well.")
+
+**Decision.**
+- **When it is used.** When STT is configured with `STT_PROVIDER=sarvam` (D-64), `/api/config` also returns `tts: true`. There is no new variable: the same `STT_API_KEY` is used.
+- **Endpoint.** `POST /api/speak` takes `{ text, lang }`, where `lang` is hi-IN or en-IN, as chosen (D-42, D-50). The server sends the text to the provider's text-to-speech API and returns the audio. The browser plays it with an `Audio` element.
+- **What is spoken.** Every line that is spoken today (prompts, follow-ups, messages and the read-back), split into sentences as D-51 does. Each sentence is one `/api/speak` call, played in order. Next-step lines stay unspoken (AC-53).
+- **Fallback.** Any of these makes that sentence and the rest of that utterance use the existing `speechSynthesis` path with the D-51 watchdog:
+  - `tts: false`;
+  - the call fails, returns an error status, or returns no audio;
+  - the call takes over 10 seconds;
+  - the audio does not play.
+- **Speak button.** It behaves as now: it shows "Speaking" while audio plays. Tapping it during playback stops the audio and starts listening (D-20, D-43). If playback has not ended within the D-51 watchdog time for that sentence, the app stops it and goes to Ready.
+- **Text length.** If the provider's per-request text limit is shorter than a sentence, the server splits the sentence at spaces into parts within the limit and returns their audio in order.
+- **Privacy (D-10).** The server writes no text or audio to disk and does not log them. The key is never sent to the browser. With `tts: true`, the D-40 privacy line changes as follows:
+  - "ऐप जो बोलकर सुनाता है उसका टेक्स्ट Google की आवाज़ सेवा को जा सकता है" becomes "ऐप जो बोलकर सुनाता है उसका टेक्स्ट {provider} को जाता है";
+  - "the text the app reads aloud may go to Google's voice service" becomes "the text the app reads aloud goes to {provider}".
+
+  The README says the same.
+- **Unverified (spec.md Assumption 32).** Sarvam's TTS API details, voice names, per-request text limit and pricing are not in research.md. The voice for each language and the limit are fixed by the developer from Sarvam's documentation and recorded here when known.
+- **Tests** use a stub of the provider's TTS API, as D-64 does.
+- **Cut rule.** As D-65.
+
+## D-67. Answers to design.md 11.11 (Q-1 to Q-18), 30 Nov 2026
+
+Decided by the main session under the standing "PM decides edge cases" rule, to keep the build moving. Siddharth can overturn any of these.
+
+These override any conflicting wording in D-60 to D-66.
+
+- **Q-1. Label for the path group.** No group label.
+- **Q-2. Number answer when switching paths.** The D-44 answer is kept for the session when he switches back to "My application is stuck".
+- **Q-3. When setup is complete on the information path.** Setup is complete once a language is chosen. The setup next-step line is:
+  - "अब माइक दबाइए और बताइए कि किस दफ़्तर से कौन-सी जानकारी चाहिए।"
+  - "Now tap the mic and say which office you want information from, and what information you want."
+- **Q-4. The step-1 prompt on the information path.**
+  - It sits in the same on-screen slot as the stuck-path step-1 prompt.
+  - It is spoken once, when the information path is chosen and a voice is available.
+- **Q-5. The "how it works" strip.** It does not change.
+- **Q-6. The "पता नहीं" line.** It is not shown under the department prompt or the information prompt, because "don't know" is not accepted for either.
+- **Q-7. Language buttons on the follow-up screen.** None are added. The D-62 retype prompt says "type it in English letters" and does not say "choose English".
+- **Q-8. "Your case so far" panel on this path.**
+  - Rows: "विभाग / Office" and "माँगी गई जानकारी / Information wanted".
+  - The "Have a number?" row is not shown.
+- **Q-9. Removing the last question and the Start-again message.**
+  - Removing the last remaining question shows the existing AC-21 refusal.
+  - The Start-again message uses the existing --error card.
+  - D-7h never shows on this path.
+- **Q-10. Reaching Start again from read-back.** He uses the "Start again" button that is already visible on read-back (W2 fix).
+- **Q-11. Department row on the summary card.** The label is "विभाग (जैसा आपने बताया) / Department (as you said it)".
+- **Q-12. Where-it-goes block and the .ics line.**
+  - The output screen's "where it goes" block shows "Department (as you said it): X" and the RTI Online pointer from D-63.
+  - The .ics line is "RTI: {department as said}".
+- **Q-13. Recording limit.** The 120 s limit stays. The server splits the audio into pieces of at most 29 s for Sarvam's 30 s limit (architecture.md).
+- **Q-14. M-I line 1 and AC-122.** AC-122 wins. No "key not set" text is shown for the STT key. M-I line 1 is shown only for what it showed before this change.
+- **Q-15. Speak button while /api/speak is fetching.** It shows the existing "Speaking…" state from the moment the fetch starts.
+- **Q-16. D-7c "no Hindi voice" notice.** It is not shown when Sarvam text to speech is on (`tts: true`).
+- **Q-17. Provider name.** {provider} is written "Sarvam AI".
+- **Q-18. Next-step lines on this path.** This path gets its own wording for two lines.
+  - Step-2 line:
+    - "माइक दबाकर या लिखकर ऊपर दिए सवाल का जवाब दीजिए।"
+    - "Answer the question above by tapping the mic or typing."
+  - Read-back line:
+    - It keeps the existing accept wording of the chosen language.
+    - The correction example becomes "सवाल 2 हटाओ" / "remove question 2".
+    - It adds: "दफ़्तर या जानकारी बदलनी हो तो 'फिर से शुरू करें' दबाइए।" / "To change the office or the information, press Start again."

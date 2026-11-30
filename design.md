@@ -6,6 +6,8 @@ Sources: /Users/siddharthprakash/Desktop/RTI/spec.md (including section 3.7, the
 
 **28 Nov change, how this file is organised.** Sections 3 to 6 (S1, S2, S3) are updated in place for priority 1 (must ship: colour, tracker, headings, summary card). Section 6A is **priority 2** (my details, D-38). Section 6B is **priority 3** (My RTIs, D-39). If priority 3 is dropped, delete section 6B and every My RTIs element named elsewhere; if priority 2 is dropped, delete section 6A and every my-details element (D-34 cut rule). Elements that exist only for priority 2 or 3 are marked **[P2]** or **[P3]**.
 
+**30 Nov change (D-60 to D-66).** Everything for it is in section 11 and is tagged [30 Nov A], [30 Nov B] or [30 Nov C]. Sections 1 to 10 describe the default "My application is stuck" path and are unchanged, apart from the two pointers in section 2 and 4.2. Delete only the tagged elements if a change is dropped (D-65).
+
 ## 0. Assumptions
 
 1. **Design system.** The design system is D-16 (plain HTML, one hand-written CSS file and vanilla JS, no framework, no CDN) with the D-35 palette and D-36 layout on top. The core build already exists, so these existing pieces are reused and only restyled: in /Users/siddharthprakash/Desktop/RTI/public/styles.css the classes `.pair` (`.hi` and `.en` lines), `.card`, `.message`, `.btn` (`.primary`, `.secondary`), `.bottom-bar`, `.hold` and `.hold-label`, `.status`, `.error-list`, `.copy-msg`, `.where`, `.group`, `.steps`, `.case-list`; in /Users/siddharthprakash/Desktop/RTI/public/index.html the screens `#s1`, `#s2`, `#s3`, the `#hold` button, `#prompt-area`, `#transcript`, `#draft`, `#message-card`. Each is named where it is reused. New components (top bar, step tracker, next-step callout, how-it-works strip, summary card, row list) are defined here. Tokens are the D-35 custom properties, which replace the current `--accent`, `--accent-tint`, `--line` and `--disabled-bg` in styles.css.
@@ -76,6 +78,8 @@ Sources: /Users/siddharthprakash/Desktop/RTI/spec.md (including section 3.7, the
 | S4 **[P2]** | My details screen (capture, review) | S1 (M-0), S3 | S1 or S3 via "Back" or, from S3, via Save |
 | S5 **[P3]** | My RTIs list | S1 (M-0) | S1 via "Back"; S6 by tapping a row |
 | S6 **[P3]** | My RTI entry | S5 | S5 via "Back" or after delete |
+
+**[30 Nov A]** S1, S2 and S3 are also used by the information path. S2 gains the no-department variant and the D-7e variant with the D-58 line (section 11.5).
 
 The session (facts, transcripts, draft) is not stored. Only [P2] saved details and [P3] saved RTIs persist, in the browser's `localStorage` (D-38, D-39, D-40). A reload always lands on S1 in M-0 (or M-I).
 
@@ -309,6 +313,7 @@ Rules that follow from this:
      - English: "Jawab saves {X_en} only in this browser, not on any server. Your voice goes to Google (Chrome) or Wispr Flow, the text the app reads aloud may go to Google's voice service, and in AI mode the text goes to Anthropic."
      - {X_hi} / {X_en} is, for P2 and P3: "आपकी जानकारी (नाम, पता, फ़ोन) और आपके पिछले RTI" / "your details (name, address, phone) and your past RTIs"; for P2 only: "आपकी जानकारी (नाम, पता, फ़ोन)" / "your details (name, address, phone)"; for P3 only: "आपके पिछले RTI" / "your past RTIs".
    - The words "saves nothing" and "कुछ भी सेव नहीं करता" appear nowhere in the app once P2 or P3 ships.
+   - **[30 Nov B, C]** With `stt: true` or `tts: true` the line names the speech provider. The word-for-word changes are in 11.8.
 4. **No-Hindi-voice notice (D-7c).** Shown only when `speechSynthesis.getVoices()` has no voice whose language tag starts with `hi`.
    - Hindi: "इस ब्राउज़र में हिंदी आवाज़ उपलब्ध नहीं है, सवाल स्क्रीन पर पढ़ें।"
    - English: "No Hindi voice in this browser; read the questions on screen."
@@ -1109,3 +1114,233 @@ Siddharth was away, so these were chosen without asking. Each is easy to reverse
 - **N-14. Delete confirm style.** The "पक्का मिटाएँ? / Confirm delete" state uses the `--warning` colours. It reverts if he presses another control.
 - **N-15. Spacing.** The gap between blocks is 16 px (was 24) on S1, S2 and the P2 and P3 screens, and 24 px on S3. Buttons are 72 px tall (was 96).
 - **N-16. Contrast values.** Ratios in 3.1 are my estimates. QA checks AC-57 with a tool; no D-35 value has been changed.
+
+---
+
+## 11. Change of 30 Nov 2026 (D-60 to D-66)
+
+Sources: spec.md section 3.9 and AC-106 to AC-130, decisions.md D-60 to D-66. Three changes, each dropped whole under D-65 (Change A first). Every element and string below is tagged **[30 Nov A]** (information path, D-60 to D-63), **[30 Nov B]** (server speech to text, D-64) or **[30 Nov C]** (Sarvam text to speech, D-66). Cut rule: if a change is dropped, delete only the elements carrying its tag, with their wording; Change C is dropped with Change B or before it. With "My application is stuck" selected (the default), the app is exactly as sections 1 to 10 describe (AC-124). All new Hindi is the PM's unreviewed draft (D-60 note).
+
+A question marked **Q-n** is not decided by D-60 to D-66 or the ACs. Where one blocks a behaviour or a string, this section says "not decided (Q-n)" and does not guess. The questions are returned to the main session.
+
+### 11.0 Assumptions
+
+1. Design system, colours, type sizes, components and the frame are sections 3 and 4 and are reused as they are. No new component is invented.
+2. Choice buttons reuse the 3.4 "Choice buttons" pattern: `.btn.secondary.compact` in /Users/siddharthprakash/Desktop/RTI/public/styles.css, the markup of `#lang-hi`, `#lang-en`, `#num-yes`, `#num-no` in /Users/siddharthprakash/Desktop/RTI/public/index.html (lines 23 to 31), and the `aria-pressed` setter in /Users/siddharthprakash/Desktop/RTI/public/app.js (line 153). D-60 says "D-45 style", which is this pattern.
+3. Every other screen element named below is an existing one, and is named with its section: the speak button (3.2), the message card (3.3), the type box, the next-step callout, the summary card and the "Your case so far" panel (3.4, 4.6), S2 (section 5), S3 (section 6), the tracker (3.4).
+4. D-63 lists the D-36 screen lines (heading, explanation, next-step line) as reused unchanged, except the main-screen heading (D-60). So every line not named below is the existing wording, and any mismatch with this path is reported (11.9), not rewritten.
+5. D-51 to D-53, D-56 and D-58 are in decisions.md but have no mention in design.md. They are not backfilled here. The D-58 line is given in 11.5 because AC-112 needs it on this path.
+
+### 11.1 User flow [30 Nov A]
+
+1. He opens the main screen (M-0). "My application is stuck" is selected. He chooses the speaking language as before.
+2. He taps "I want information from a government office". The D-44 number question is hidden. The heading changes (11.3).
+3. He tells what information he wants, by voice or the type box. The step-1 prompt is shown (11.3).
+4. The app asks the department (step 2, prompt 1 of at most 3). He answers by voice or typing.
+5. If a value has Devanagari letters where English letters are needed, the English-letters prompt follows for that field (11.4). If a value is over its limit, the too-long prompt follows, without using up a prompt.
+6. Read-back (step 3) shows the department and the questions (11.6). He accepts (speak, type, or the accept button) or removes a question. Any other correction gets the Start-again message.
+7. The output screen (step 5) shows the department note, the central-only line, both texts, and filing step 4 for this path (11.7). He copies, files on RTI Online, downloads the .ics (step 6).
+8. If no department is given after three prompts, S2 shows the no-draft message (11.5). If the department is a state body, S2 shows D-7e with the D-58 line (11.5).
+9. "Start again" returns to M-0 with "My application is stuck" selected (D-60, D-52).
+
+### 11.2 Screens [30 Nov A, B, C]
+
+No new screen. This change reuses S1 (path choice, prompts, read-back), S2 (two no-draft variants), S3 (output), and the My RTIs screens S5 and S6 (a new entry has the case label "सूचना हेतु आवेदन / Information request", the department as its authority and the day-30 date; D-63, AC-116). The section 2 table is unchanged except for the S2 note added there.
+
+### 11.3 S1 main screen, state M-0 and step 1 [30 Nov A]
+
+**Path choice.** A group of two buttons, placed between the language group and the D-44 question (D-60, AC-106). Each is `.btn.secondary.compact`, with Hindi `--fs-body` over English `--fs-small`, the 16 px tick before the Hindi line, filled `--primary` with white text when selected, and `aria-pressed` (3.4 pattern). English chosen: English first, as for every button group (D-54).
+
+```
+| बोलने की भाषा / Speaking language      |  existing group 1 (D-42)
+| [ हिंदी / Hindi ] [ English ... ]      |
+| [ (tick) मेरा आवेदन अटका है          ]  |  path group, new
+| [   My application is stuck           ] |  selected on every open
+| [ मुझे सरकारी दफ़्तर से जानकारी चाहिए  ] |
+| [ I want information from a           ] |
+| [ government office                    ] |
+| क्या आपके पास आवेदन या रेफ़रेंस नंबर है? |  existing group 2, hidden on
+```
+
+- **Labels, word for word:** "मेरा आवेदन अटका है / My application is stuck" and "मुझे सरकारी दफ़्तर से जानकारी चाहिए / I want information from a government office" (D-60).
+- **Layout [designer choice A-13].** The buttons are stacked full width, not side by side, because the labels are long at 360 px. Height 64 px or more each, 8 px gap.
+- **No group label.** D-60 gives none, so none is shown. (Q-1)
+- **Default.** "My application is stuck" has `aria-pressed="true"` on first load, after a reload and after Start again. Nothing is stored, no `localStorage` key (AC-106).
+- **Tapping "I want information".** It gets `aria-pressed="true"`, the other gets "false", the D-44 group is hidden, and the heading and step-1 prompt change as below. Tapping "My application is stuck" restores the stuck-path screen. Whether the D-44 answer is kept when he switches back is not decided (Q-2).
+- **Locked.** The path buttons are disabled while recording or "Working…", like the other choice buttons (A-11, 3.2). **[designer choice A-14]**
+- **Setup state.** On the information path the number question does not exist, so what "setup complete" means (speak button enabled, type box enabled, next-step line) is not decided (Q-3). On the stuck path nothing changes except that the stacked path group adds about 152 px (2 x 64 + 8 gap + 16) to the 4.1 setup estimate of about 650 px, so the next-step line is further below the fold at 360 x 740. **[designer choice A-13; estimate]**
+
+**Heading and prompt on the information path (D-60).**
+
+| Element | Wording |
+|---|---|
+| Heading (replaces "अपनी अटकी अर्ज़ी के लिए RTI बनाइए / Make an RTI for your stuck application") | सरकारी जानकारी के लिए RTI बनाइए / Make an RTI to get government information |
+| Step-1 prompt (replaces the D-27 opening line) | आपको कौन-सी जानकारी चाहिए? अपने शब्दों में बताइए। / What information do you want? Tell me in your own words. |
+| Tracker, next-step line, type box, speak button | unchanged (D-36, D-43, D-46); see Q-3 for the setup state and 11.9 for the next-step lines |
+
+- The step-1 prompt is "spoken" (D-60), but the D-27 line it replaces is on screen only (4.4.0). When it is spoken, and whether it sits in the D-27 slot or in the prompt area, is not decided (Q-4).
+- The "how it works" strip is not mentioned by D-60 to D-63 and is left unchanged. Its item 1 says "problem" (Q-5, minor).
+- His answer (spoken or typed) is the information text. It is shown in the transcript card like any transcript. Over 1000 characters is the too-long prompt (11.4).
+
+**States of the main screen on this path.**
+
+| State | What shows |
+|---|---|
+| Empty | M-0 with the path group, the heading and the step-1 prompt above |
+| Loading | M-WORK (button "सोच रहा हूँ… / Working…", disabled). In LLM mode, `/api/llm` runs from the moment the information text is received; the department prompt shows meanwhile (D-61). After the department answer, the button stays Working until the reply or its failure arrives, before the English-letters decision |
+| Error | D-7a, D-7b, D-7f, D-7i, D-7k and D-7k with no Chrome are as in 4.4.3 and 4.5. The D-7b and D-7f nudges and the D-7k speak-again do not use up one of the three prompts (D-60) |
+| Success | The first follow-up prompt (the department) appears |
+
+### 11.4 S1 follow-up screens (step 2) on this path [30 Nov A]
+
+Screen frame, heading ("कुछ और जानकारी चाहिए / A few more details needed"), explanation, tracker step 2, speak button and type box are the existing ones (4.3A, 4.6). At most three prompts in total, in this order, one item per prompt (D-60). There are no "don't have" buttons and no case buttons (D-60, AC-117). The "पता नहीं" line under the prompt: not decided (Q-6).
+
+| Prompt | Spoken and shown, word for word | Used up? |
+|---|---|---|
+| 1. Department (always asked) | यह जानकारी केंद्र सरकार के किस विभाग या दफ़्तर से चाहिए? / Which central government department or office should give this information? | yes |
+| 2. English letters, department | RTI Online सिर्फ़ अंग्रेज़ी अक्षर लेता है। कृपया इसे अंग्रेज़ी अक्षरों में लिखिए, या 'English' चुनकर बोलिए। / RTI Online accepts only English letters. Please type it in English letters, or choose English and speak. | yes |
+| 3. English letters, information text | the same prompt as 2 | yes |
+| Too long (information text, {max} = 1000; department, {max} = 100) | यह बहुत लंबा है। कृपया इसे छोटा करके, ज़्यादा से ज़्यादा {max} अक्षरों में बताइए। / This is too long. Please say it more briefly, in at most {max} characters. | no |
+
+- **Field label (D-62).** Prompts 2 and 3 are shown with a field label directly above the prompt, as plain paired text (Hindi `--fs-body` over English `--fs-small` muted): "विभाग / Department" or "आपको चाहिए जानकारी / Information you want". With English chosen the label pair is English first (D-54).
+- **Instruction "choose English".** It points to a language choice. D-59 puts the हिंदी / English buttons on the details screen only. Whether they are on the follow-up screen is not decided (Q-7). Typing works either way (D-46).
+- **A "pata nahi" answer (D-7l) to the department** is not taken as a department. It uses up a prompt and the department prompt is shown again (D-60). No "कृपया" nudge text is specified for this; the same prompt is repeated.
+- **After the third prompt.** A department with no answer goes to S2 (11.5). A value that still has Devanagari letters is kept as given: the draft is made and "Ready to file: No" lists check 6 and the characters (D-62, AC-109).
+- **"Your case so far" panel.** Shown at steps 2 to 4 as in 4.6 (collapsed below 768 px, open at 768 px and wider). On this path it has these rows, in this order (D-63, AC-116):
+  1. the case label "सूचना हेतु आवेदन / Information request";
+  2. the department (value "अभी बाकी / Still needed" until given);
+  3. the information text;
+  4. the answers list (4.6 row 6, numbered).
+
+  It has no number row and no date row. The row labels for 2 and 3, and whether the D-44 "नंबर है? / Have a number?" row is dropped (it follows from the hidden question), are not decided (Q-8). The information text is the story, so it is not repeated as a separate row if the "आपकी बात / Your story" row is kept (Q-8).
+- **States.** Empty: before the department is given, row 2 is "अभी बाकी / Still needed". Loading: M-WORK. Error: nudges as 11.3. Success: the next prompt, or read-back.
+
+### 11.5 S2 no-draft variants on this path [30 Nov A]
+
+Layout, heading, tracker (step 2), next-step line and "Start again" are as in section 5. Reused: `.bottom-bar`, `.btn.primary`, the `--error` message card (3.3).
+
+**Variant: no department (D-60, AC-111).** Shown after three prompts with no department. Heading "यह RTI अभी नहीं बन सकता / This RTI cannot be made yet" (D-36). Message, shown and spoken:
+- Hindi: "विभाग का नाम बताए बिना RTI नहीं बन सकता।"
+- English: "An RTI cannot be made without the name of the department."
+
+No case list (that is D-7d only). There is no output screen.
+
+**Variant: state body (D-63, AC-112).** The department matched the D-7e state-keyword list. The D-7e message of section 5 is shown and spoken, and below it the D-58 line is shown and not spoken:
+- Hindi: "राज्य के मामलों के लिए अपने राज्य के RTI पोर्टल पर (अगर है) आवेदन करें, या उस विभाग के जन सूचना अधिकारी को डाक से RTI आवेदन भेजें, राज्य की तय फ़ीस के साथ।"
+- English: "For state matters, apply on your state's RTI portal if it has one, or post an RTI application to the Public Information Officer of that department with the fee set by your state."
+
+The check runs on the department only. An information text with "electricity" and the department "Ministry of Power" is not blocked.
+
+States for both: one state (the message). Empty and loading do not apply; success is the return to M-0 via "Start again".
+
+### 11.6 S1 read-back (steps 3 and 4) on this path [30 Nov A]
+
+Reused: the read-back layout of 4.4.4, the draft card, the editing note, the accept phrases and the [29 Nov P2] accept button "ठीक है, आगे बढ़ें / Looks right, continue" (D-45). The prompt area shows, in this order, each line shown and spoken word for word (D-63):
+1. "मैंने यह समझा: आप {department} से जानकारी माँग रहे हैं। / I understood: you are asking {department} for information." In Hindi mode the department is as the Hindi text has it; in English mode, as the English text has it.
+2. "RTI में ये सवाल होंगे। / The RTI will ask these questions." (directly above the draft card, as in 4.4.4)
+3. Each question, spoken with the lead-in "सवाल {n}: / Question {n}:". On this path the English lead-in "Question {n}:" is given by D-63. It applies to this path only, and O-2 for the stuck path is unchanged.
+4. The existing accept line: "अगर सब सही है, तो 'ठीक है' बोलिए। कुछ बदलना है, तो बताइए। / If everything is right, say 'theek hai'. If something needs changing, tell me." In English mode (D-54): "If everything is right, say 'yes'. If something needs changing, tell me. / अगर सब सही है, तो 'हाँ' बोलिए। कुछ बदलना है, तो बताइए।"
+
+No number or date sentence. The draft card shows the D-61 template text in the chosen language, with the D-38 applicant block if details are saved.
+
+**Corrections.**
+- **Accept:** goes to S3, as before.
+- **Remove a question** (D-2 phrase): the question is removed and the rest are renumbered in both texts. If it is the last question, the draft is unchanged (AC-113). The AC-21 refusal (4.4.4) is not named for this path in AC-113 (Q-9).
+- **Any other correction:** the draft is unchanged and this is shown and spoken:
+  - Hindi: "विभाग या आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।"
+  - English: "To change the department or the information you asked for, press 'Start again'."
+
+  The card colour for this message, and whether the D-7h message of 4.4.4 (which offers number, date and department changes) is ever shown on this path, are not decided (Q-9).
+- **Start again** on this screen: the existing "Start again" button of S2 and S3 is not on S1. Reaching Start again from read-back is not decided (Q-10).
+
+States: loading is M-WORK while an accept or correction is handled; error is the nudge cards; success is S3.
+
+### 11.7 S3 output screen on this path [30 Nov A]
+
+The S3 layout of 6.1 and the states of 6.3 are reused. The changes are:
+
+1. **Department note and central-only line.** Directly above the English-text line of 6.2 item 3 ("Paste this English text on RTI Online"), after the summary card and the D-48 messages, two plain paired text lines (D-63):
+   - "विभाग (जैसा आपने बताया): {department}। Jawab ने यह नाम RTI Online पर नहीं जाँचा है। / Department (as you said it): {department}. Jawab has not checked this name on RTI Online."
+   - Below it: "यह सिर्फ़ केंद्र सरकार के विभागों और दफ़्तरों के लिए है। / This is for central government departments and offices only."
+
+   Styled as the 6.2 item 5 explanation line (`--text-muted`, not a warning card). **[designer choice A-15]**
+2. **Summary card (D-37, D-63).** Rows: "मामला / Case" = "सूचना हेतु आवेदन / Information request"; the department in place of the authority row; "फ़ीस / Fee" = "₹10 / Rs 10". No number or date row. The label of the department row is not decided (Q-11).
+3. **Texts.** The English and Hindi texts are the D-61 templates, with the 6.2 labels, copy buttons and D-48 lines unchanged. The "Not given" card does not apply on this path (the department is always given when a draft exists).
+4. **Ready to file.** Six checks as 6.2 item 1. Check 1 is "a department is given" and keeps its existing display name "एक मामला चुना गया / One case selected" (D-61). Check 6 lists the Devanagari characters when a value was not retyped (AC-109), with the D-48 line.
+5. **Where it goes (6.2 item 7).** The "मंत्रालय/विभाग" and "लोक प्राधिकरण" values come from an authority row, and this path has none (D-63). What the block shows is not decided (Q-12).
+6. **Fee and BPL lines** are shown as in 6.2 item 8 (AC-108).
+7. **Filing steps.** Steps 1 to 3 and 5 to 8 are the 6.2 item 9 steps. Step 4 is replaced (D-63):
+   - Hindi: 'वह मंत्रालय/विभाग चुनें जो "{department}" से मेल खाता हो, या जिसके अंतर्गत यह आता हो, फिर उसका लोक प्राधिकरण चुनें।'
+   - English: 'Choose the Ministry/Department that matches "{department}", or the ministry it falls under, then its Public Authority.'
+8. **.ics.** The 6.2 item 11 file is reused with the day-30 reminder. The DESCRIPTION line "RTI: {public_authority}, {ministry_department}" has no authority values on this path (Q-12).
+9. **My RTIs entry** is saved as in 11.2.
+
+Screen lines (D-36, D-63): heading, explanation and next-step lines are those of 6.2 item 0, unchanged.
+
+### 11.8 Speech in and out
+
+**[30 Nov B] Speech to text through the server (D-64, AC-118 to AC-123).** No new wording and no new screen. The speak button states of 3.2 are the visible states:
+
+| What happens | What shows |
+|---|---|
+| Recording | Listening: "बोलिए… रोकने के लिए फिर दबाइए / Listening… tap again to stop" (3.2). Stops on the second tap, at 120 s (D-7m), or at the provider's per-request limit if shorter (D-64). The limit's value is not known yet (Q-13) |
+| Uploading and transcribing | Working: "सोच रहा हूँ… / Working…", `--thinking`, disabled, as M-WORK. The transcript appears in the transcript card as soon as it exists (AC-10). The provider call times out after 30 seconds, so Working can last up to 30 s here; the 15 s figure in 4.3 and 7 is for the LLM call |
+| Provider error, no text, or timeout | The D-7k speak-again message, as a `--error` card in the prompt area, in the words of 4.4.3 ("आवाज़ को टेक्स्ट में बदलने में दिक्कत हुई। कृपया फिर से बोलिए। / There was a problem turning your voice into text. Please speak again."). The button returns to Ready, the type box stays, and the next recording goes to the provider again (D-64, AC-120). This is not M-WE, which is for Wispr Flow with no Chrome |
+| Fall back to typing | The type box (D-46), always present. This is the only fallback with STT configured; browser speech is not used (AC-119) |
+| STT not configured | Nothing changes: Wispr Flow if its key is set, else browser speech where it exists, else M-I (AC-122). No "key not set" text for the STT key. The first line of M-I, "Speech to text: key not set.", is the existing D-15 wording; whether it can show when STT is off but the Wispr key is also off conflicts with AC-122 (Q-14) |
+| Microphone denied | M-MIC, as 4.5.1 |
+
+**[30 Nov C] Text to speech through the server (D-66, AC-125 to AC-130).** No new wording.
+
+| What happens | What shows |
+|---|---|
+| Playing a spoken line from Sarvam | Speaking: "बोल रहा हूँ… जवाब के लिए दबाइए / Speaking… tap to reply" (3.2, AC-128). Tapping it stops the audio and starts listening (D-20, D-43). If playback has not ended within the D-51 watchdog time, the app goes to Ready |
+| Fetching `/api/speak`, up to 10 s before audio | What the button shows is not decided (Q-15) |
+| Fallback to the browser voice (`tts: false`, error, empty audio, over 10 s, or no playback) | Nothing visible. The same Speaking state, with the browser voice, from that sentence to the end of that line. No label tells him which voice is in use (this follows the section 0 item 5 "no key status" rule) |
+| No browser Hindi voice, `tts: true` | Whether the D-7c notice of 4.2 item 4, and its "nothing is spoken" rule, still apply is not decided (Q-16) |
+
+Next-step lines stay unspoken (D-66, AC-126). With English chosen the existing rules of 4.2 item 6 (A-2) are not changed by this section.
+
+**Privacy line (D-64, D-66, AC-123, AC-130).** The line in 4.2 item 3 changes only when the setting is on. The provider's name is `{provider}` (Q-17, whether it is written "Sarvam AI" or "Sarvam"). Each substitution below is made word for word in both versions of the line (D-33, and the D-40 template):
+
+| Setting | Hindi, from | Hindi, to | English, from | English, to |
+|---|---|---|---|---|
+| `stt: true` [30 Nov B] | Google (Chrome) या Wispr Flow | Google (Chrome), Wispr Flow या {provider} | Google (Chrome) or Wispr Flow | Google (Chrome), Wispr Flow or {provider} |
+| `tts: true` [30 Nov C] | ऐप जो बोलकर सुनाता है उसका टेक्स्ट Google की आवाज़ सेवा को जा सकता है | ऐप जो बोलकर सुनाता है उसका टेक्स्ट {provider} को जाता है | the text the app reads aloud may go to Google's voice service | the text the app reads aloud goes to {provider} |
+
+With both settings off the line is unchanged. If only Change B ships, only the first row applies. The README line is a developer item, not part of this design.
+
+### 11.9 Reused lines that do not fit this path (reported, not rewritten)
+
+- The step-2 next-step line (4.3A) says "...जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए। / ...For anything you don't have, tap its 'don't have' button." This path has no such button (AC-117). D-63 says the D-36 lines are reused unchanged, so the line is kept until the main session decides (Q-18).
+- The read-back next-step line (4.3A) gives "'नंबर बदलो' / 'number badlo'" (English mode: "change the date") as the example change. On this path "number badlo" and "change the date" get the Start-again message (AC-113). Same handling, same question (Q-18).
+- The D-7h message (4.4.4) offers number, date and department changes. See Q-9.
+
+### 11.10 Designer choices (30 Nov, easy to change)
+
+- **A-13.** Path buttons stacked full width at 360 px, not side by side; no group label.
+- **A-14.** Path buttons disabled while recording or Working.
+- **A-15.** The department note and the central-only line are plain muted text above the English-text line, not a warning card.
+
+### 11.11 Questions for the main session
+
+Blocking build: Q-3, Q-4, Q-6, Q-12, Q-14, Q-15, Q-18. The rest can take the design default noted.
+
+- **Q-1.** Does the path group have a label pair (D-60 gives none)? Design default: none.
+- **Q-2.** When he switches back to "My application is stuck", is his D-44 answer kept or cleared? Design default: kept for the session.
+- **Q-3.** On the information path, is setup complete once a language is chosen (the number question is hidden), so the speak button and type box are then enabled? And what is the setup next-step line? The existing one says "choose the options above".
+- **Q-4.** When is the step-1 prompt spoken, and does it sit in the D-27 slot (on screen only today) or in the prompt area?
+- **Q-5.** Should the "how it works" strip item 1 ("tell your problem") change on this path? Design default: no.
+- **Q-6.** Does the "पता नहीं" line show under the department prompt, given a "pata nahi" answer uses up a prompt and no "don't have" button is offered?
+- **Q-7.** The D-62 prompt says "choose English". Are the language buttons on the follow-up screen (D-59 puts them on the details screen only)?
+- **Q-8.** Panel row labels on this path: "department" and "information text" wording, and is the "Have a number?" row dropped and "Your story" kept or replaced?
+- **Q-9.** Is the AC-21 refusal shown when the last question is removed here? What colour is the D-61 Start-again message? Is the D-7h message ever shown on this path?
+- **Q-10.** How does he reach "Start again" from read-back? Existing text only places it on S2 and S3.
+- **Q-11.** What is the label of the summary-card row that holds the department?
+- **Q-12.** With no authority row, what do the "where it goes" block (6.2 item 7) and the .ics line "RTI: {public_authority}, {ministry_department}" show?
+- **Q-13.** The provider's recording limit if shorter than 120 s (D-64 sets it when the provider is chosen).
+- **Q-14.** AC-122 says no "key not set" text for the STT key, yet M-I line 1 reads "Speech to text: key not set." when no recognition exists. Does M-I line 1 stay, change or go when STT is off?
+- **Q-15.** What does the speak button show while `/api/speak` is fetching (up to 10 s)? Existing states: Ready, Working, Speaking.
+- **Q-16.** With `tts: true` and no browser Hindi voice, does the D-7c notice still show?
+- **Q-17.** Is `{provider}` written "Sarvam AI" (spec 3.9) or "Sarvam"?
+- **Q-18.** The two reused next-step lines in 11.9: keep as they are, or give this path its own wording?
