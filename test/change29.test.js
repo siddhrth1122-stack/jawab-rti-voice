@@ -403,7 +403,7 @@ test('AC-93: "ठीक है, आगे बढ़ें / Looks right, continu
   assert.ok(readyCheck(session).failed.includes(2));
   assert.equal(acceptDraft(newSession()).view, null); // only in read-back
   const html = await read('public/index.html');
-  assert.ok(html.indexOf('id="accept"') > html.indexOf('id="edit-note"'));
+  assert.ok(html.indexOf('id="accept"') < html.indexOf('id="transcript"')); // D-70 D, AC-137: under the read-back sentences
   assert.ok(html.indexOf('id="case-buttons"') < html.indexOf('id="dont-have"'));
 });
 
