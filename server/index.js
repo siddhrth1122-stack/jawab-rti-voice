@@ -58,10 +58,10 @@ function send(res, status, body, type, headers = {}) {
 
 const sendJson = (res, status, obj) => send(res, status, JSON.stringify(obj), JSON_TYPE);
 
-async function route(req, res, config) {
+async function route(req, res, config, apiPath) {
   let pathname;
   try {
-    pathname = new URL(req.url, 'http://localhost').pathname;
+    pathname = apiPath || new URL(req.url, 'http://localhost').pathname;
   } catch {
     pathname = '';
   }
@@ -122,20 +122,24 @@ async function route(req, res, config) {
 }
 
 // log receives one line per request: method, path (no query), status, duration, outcome. Never bodies.
-export function createServer(config = readConfig(), log = console.log) {
-  return http.createServer((req, res) => {
-    const start = process.hrtime.bigint();
-    res.on('finish', () => {
-      const ms = Number((process.hrtime.bigint() - start) / 1000000n);
-      const { pathname = '', extra = '' } = res.locals || {};
-      log(`${req.method} ${pathname} ${res.statusCode} ${ms}ms${extra ? ` ${extra}` : ''}`);
-    });
-    route(req, res, config).catch((err) => {
-      res.locals.extra = `err=${err && err.name ? err.name : 'Error'}`;
-      if (!res.headersSent) sendJson(res, 500, { error: 'internal' });
-      else res.end();
-    });
+// The one request handler, used by createServer and by the Vercel functions in api/ (architecture §19.10).
+// apiPath, when given, is used instead of the pathname of req.url, so a rewrite cannot change the routing.
+export function handleRequest(req, res, config, log = console.log, apiPath = null) {
+  const start = process.hrtime.bigint();
+  res.on('finish', () => {
+    const ms = Number((process.hrtime.bigint() - start) / 1000000n);
+    const { pathname = '', extra = '' } = res.locals || {};
+    log(`${req.method} ${pathname} ${res.statusCode} ${ms}ms${extra ? ` ${extra}` : ''}`);
   });
+  return route(req, res, config, apiPath).catch((err) => {
+    res.locals.extra = `err=${err && err.name ? err.name : 'Error'}`;
+    if (!res.headersSent) sendJson(res, 500, { error: 'internal' });
+    else res.end();
+  });
+}
+
+export function createServer(config = readConfig(), log = console.log) {
+  return http.createServer((req, res) => { handleRequest(req, res, config, log); });
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

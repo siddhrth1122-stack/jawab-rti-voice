@@ -1,0 +1,11 @@
+{
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/api/reminder.ics", "destination": "/api/reminder" }
+  ],
+  "functions": {
+    "api/transcribe.js": { "maxDuration": 60 },
+    "api/speak.js": { "maxDuration": 60 },
+    "api/llm.js": { "maxDuration": 20 }
+  }
+}
