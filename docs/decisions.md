@@ -1593,3 +1593,20 @@ These override any conflicting wording in D-60 to D-66.
     - It keeps the existing accept wording of the chosen language.
     - The correction example becomes "सवाल 2 हटाओ" / "remove question 2".
     - It adds: "दफ़्तर या जानकारी बदलनी हो तो 'फिर से शुरू करें' दबाइए।" / "To change the office or the information, press Start again."
+
+## D-68. Answers to architecture.md §19.11 (Q-S1 to Q-S6), 30 Nov 2026
+
+Decided by the main session, as D-67 was. These override any conflicting wording in D-64 and architecture.md §19.
+
+- **Q-S1.** The server cuts the recording into n equal pieces, where n = ceil(duration / 29 s), so each piece is under 29 s.
+  - The pieces are transcribed in parallel and joined in order with a space. An empty piece is skipped.
+  - If any piece returns an HTTP error, the whole request fails.
+  - If every piece is empty, the result is the empty transcript, which shows the D-7b message.
+- **Q-S2.** Checked live with Siddharth's key; see docs/research.md, "Live check".
+  - `audios[0]` is a plain base64 string.
+  - Speaker `priya` works for hi-IN on bulbul:v3.
+  - Use `priya` for both languages. The developer makes one live en-IN call to confirm it. If it fails, use `ritu` and record which one worked.
+- **Q-S3.** No new variable. Tests pass the stub base URL through the config object.
+- **Q-S4.** The value retyped in English letters goes into My RTIs and the .ics.
+- **Q-S5.** vercel.json sets `maxDuration: 60` for /api/transcribe and /api/speak. The pieces run in parallel, so 60 s is enough. Fluid compute is not required.
+- **Q-S6.** In .env.example, `STT_PROVIDER` is `sarvam` and `STT_API_KEY` is left empty, with no placeholder text. The server treats an empty key as not set.
