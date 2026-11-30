@@ -1,5 +1,38 @@
 # Code review
 
+## 30 Nov evening: D-70
+
+Scope: `git diff cbe1345..f91cfee` (1f93eb8, 3a71574, 466a839, f91cfee) against spec.md AC-131 to AC-145 and docs/decisions.md D-70. `npm test`: 149 pass, 0 fail. No browser run, so the pixel criteria (AC-131 heights and overflow, AC-132, AC-133 bar at most 128 px, AC-134, AC-141, AC-143) were not measured in review.
+
+**What I checked and found correct**
+- Scope (AC-144): the only change outside index.html, styles.css and app.js is the four D-70 label pairs added to public/engine/strings.js:219-223, word for word as D-70 lists them. No existing string, engine, dialogue, server or RTI-text code changed. The app.js changes are display-only: moving the notices block into or out of the fold (app.js:269-272), closing the output folds (app.js:841) and closing the notices folds on Start again (app.js:943).
+- Tests: change29.test.js:125-127 swaps the order only on S3 (paste line, copy-en, text-en, Hindi line, text-hi, copy-hi). The full strict order is still asserted, and S6 keeps the old order. change29.test.js:408 now requires accept before transcript, which is AC-137, instead of after edit-note. info.test.js:105 only moves its anchor to the new neighbour. No check was dropped or loosened.
+- A: `#case-buttons` is a 2-column grid with an 8 px gap. Buttons keep `compact` (min 64 px). Case buttons, then "don't have" (including "I don't remember the date", which is its own full-width group), sit directly after `#prompt-area` and before the transcript.
+- B: `.hold` is 80x80 at every width, including `.inline` setup and S4 capture. The label is beside it in one row. The pulse is a scale of the element, so it follows the circle. Padding is 144 px (128 + 16) on `#s1 .content` and `#s4.capture .content`. The 80 px button is well above a 44 px tap target, keeps its aria-label and keeps the `button:focus-visible` ring.
+- C: `#notices-fold-s1` is hidden in phase `story` (the notices stay in place, with no summary) and holds them otherwise. `#notices-fold-s2` wraps the S2 notices. Both start closed after a load, and `startAgain` closes them. The output legal line is unchanged.
+- D: the DOM order is prompt, accept, start-again-s1, transcript, next-step, hold-slot/type box, questions-header, draft. accept and start-again-s1 are shown only in read-back (app.js:264-265), so follow-up is unaffected.
+- E: the three folds match AC-138 to AC-140 order. `renderOutput` closes them each time S3 is shown, including the return from Add my details. Copy uses `o.en` / `o.hi` (app.js:885-886), not the DOM, so copying while folded copies the full text.
+- Fold controls: native `<details>`/`<summary>` (tap and Enter/Space work natively), `min-height: 48px`, a ▶/▼ marker, a `summary:focus-visible` outline, and labels filled through `fillPair`, so AC-100 ordering and sizing apply.
+- `nudgeSetup` (app.js:688) and its call in `onPress` are untouched. `#lang-group`, `#number-group` and `.next-step` are not moved.
+- Also confirmed: `caseButtons` (dialogue.js:331) returns buttons only in phase `followup`, so every case-button prompt gets the folded notices and the type box below hold-slot. `showScreen('s3')` is called only from `renderOutput` (app.js:840), so no path reaches S3 with a fold left open. No stale 160/240/270/286 px constants remain. `git diff --stat ded5d33..f91cfee` outside docs and tests lists only the three public files plus strings.js. The changes match the design.md amendments listed in D-70.
+- Other screens: new rules are scoped to `#hold-bar`, `#case-buttons`, `.fold` and `#s1.two-col .notices-fold`. The `.hold` change applies only to the one hold button. At ≥768 px two-col, the fold spans both columns as `.notices` did before.
+
+### NON-BLOCKING
+
+1. **public/styles.css:367-368: the fold marker is CSS generated content (`content: "\25B6"` / `"\25BC"`).** Some screen readers (VoiceOver, NVDA in browse mode) read it aloud as "black right-pointing triangle" before the label, although `<summary>` already announces expanded/collapsed.
+   - Reproduce: VoiceOver on iOS Safari, swipe to any D-70 summary. The triangle name is read before the label.
+   - Suggested fix: `content: "\25B6" / "";` (with the same alt-text form for `\25BC`), or put the marker in an `aria-hidden` span.
+2. **public/index.html:108, 134, 173, 179, 198 with app.js:59-68: `fillPair` puts `<p class="hi">`/`<p class="en">` inside `<span data-pair>` inside `<summary>`.** `<p>` is not phrasing content, so this is invalid HTML. It is built by script, so browsers render it fine. Cosmetic only.
+   - Suggested fix: accept as is. It has no functional impact.
+3. **Not measured in review: AC-131 (group ≤600 px, no label overflow at 360 px), AC-132, AC-133 (bar ≤128 px at 375x812 in all four states, label beside the button), AC-134 (0 to 64 px gap above the bar), AC-141 and AC-143 heights.** The 144 px padding holds only if the bar really is ≤128 px. A two-line Hindi plus English label in about 232 px beside the circle should fit, but QA must measure it.
+4. **No new test covers the D-70 structure** (case buttons directly after the prompt, the fold elements and their labels, folds closed in `renderOutput`/`startAgain`). The existing tests were re-encoded, not weakened. Suggested: QA covers AC-131, AC-135 and AC-137 to AC-142 in qa-report.md.
+
+### BLOCKING
+
+None.
+
+VERDICT: APPROVED
+
 ## 30 Nov change
 
 Scope: `git diff 5add298..HEAD -- . ':!docs' ':!*.md'` (61c203f, e69d8a8, c19d579, e3bc29f, f8478ad, 3db9b5a) against spec.md AC-106 to AC-130, decisions D-60 to D-69 (D-67 to D-69 win over earlier wording), architecture.md §19 and design.md §11. `npm test`: 148 pass, 0 fail. No browser run and no Vercel preview run.

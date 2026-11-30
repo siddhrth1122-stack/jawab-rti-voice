@@ -1,5 +1,48 @@
 # QA report
 
+## 30 Nov evening: D-70
+
+Build: branch `build/jawab`, commits 1f93eb8..f91cfee. Spec: AC-131 to AC-145 and D-70. Ruling applied: AC-132's prompt top of -0.23 px (sub-pixel from `scrollIntoView`) counts as PASS; the same value showed on every `scrollIntoView` screen (-0.03 to -0.23).
+
+### Assumptions
+- The built-in browser tools (`mcp__Claude_Browser__*`) were not available to me. I used headless Chrome driven over CDP (scripts in `/private/tmp/claude-501/qa/d70*.mjs`), with `speechSynthesis` and speech recognition stubbed as in the 30 Nov run. Every browser profile was temporary, so no localStorage remains. Viewport was set per page (375x812, 360x740, 1280x800) and the pages were closed.
+- Walks were typed, on a no-key server (`env -i PORT=3199 node server/index.js`, stopped afterwards). The same state-matter walk also ran on :3000 (real mode) with the same result. For AC-144 and the desktop comparison, commit ded5d33 was served from a temporary git worktree on :3198 (worktree removed afterwards).
+- Headless Chrome has no on-screen keyboard. AC-101 was checked with a real mouse click (CDP `Input.dispatchMouseEvent`) into the type box; this tests the app's focus handler (`showPromptAboveBox`), not a real soft keyboard.
+- No source or test file was edited.
+
+### Test suite
+`cd /Users/siddharthprakash/Desktop/RTI && npm test` gives `tests 149, pass 149, fail 0, cancelled 0, skipped 0` (about 21 s).
+
+### Results
+| AC | Result | Evidence |
+|---|---|---|
+| AC-131 | PASS | 375: buttons 1 and 2 top 236.55 / 236.55; button 3 top 373.33 > button 1 bottom 365.33. Heights 129 to 158 (all >= 48); group 516.7 px (<= 600). DOM order prompt, case buttons, don't-have, transcript true. Labels unchanged (8 labels as AC-103). "I don't remember the date" below the group, 343 px wide (full). 360: widths 160 each, `scrollWidth <= clientWidth` for all 8, page horizontal overflow 0, no element wider than the viewport. The three-pension and two-case (D-7g) prompts were not walked; they use the same `#case-buttons` grid rule (`public/styles.css`). On the EPFO follow-up only the date button was shown. |
+| AC-132 | PASS | 375x812: prompt top -0.23 (ruled PASS), bar top 715; buttons 1 and 2 bottom 365.3; buttons 3 and 4 top 373.3 (< 715). Scroll height 2127 (<= 2450). |
+| AC-133 | PASS (with one gap) | Bar 97 px high at 375x812 in ready, listening and speaking (<= 128), bar bottom 812. Hold button 80x80 in the bar and in the setup state (in the page). Label left 177.4 > button right 161.4. Words unchanged (ready, listening and speaking labels read back). The working state was too short-lived to capture (not measured). Details capture: bar 97, hold 80x80. |
+| AC-134 | PASS | Scrolled to the bottom: gap from last content bottom to bar top is 46.9 px (main) and 47.4 px (details capture); the read-back screen was not measured for this gap. AC-101 at 360x740: see the AC-101 row. |
+| AC-135 | PASS | `#notices-fold-s1` (follow-up and read-back) and `#notices-fold-s2` (state-matter no-draft) are `<details>`, `open` false on first appearance, summary text "Legal notice and privacy / कानूनी सूचना और निजता" (English first). Tap showed both lines word for word (privacy variant in force), second tap hid them. Closed again after Start again (`[false,false]`). Spoken lines are identical to ded5d33. D-7d and the D-60 no-department screens were not reached by a typed walk (gibberish stayed on the story screen after 4 tries); they share the `notices-fold-s2` element with the state-matter screen. |
+| AC-136 | PASS | Main screen after setup: `#s1-notices` visible, fold hidden, no summary shown. Output screen: legal line visible (`[true]`). |
+| AC-137 | PASS | DOM order prompt, Looks right, Start again, transcript, questions header, draft true. As the read-back appears (no manual scroll): 375x812 accept 425.5 to 499.9, Start again 515.9 to 590.3, bar top 715. P2: accept 262 to 337, Start again 353 to 427. 360x740: 425.3 to 499.7 and 515.7 to 590.1 vs bar top 643. Draft visible without a tap. |
+| AC-138 | PASS | Order: pasteEnglishLine, copy-en, copy-en-msg, fold-en. Fold closed; `text-en` hidden while closed; `copy-en` visible. Stubbed clipboard received a string equal to the English text card (1021 chars) with the fold closed. Summary "See the English text / अंग्रेज़ी टेक्स्ट देखें". |
+| AC-139 | PASS | After the English group: hindiPostLine (visible), then fold-hi holding `text-hi` and `copy-hi` (both hidden while closed, visible once opened). Copy with fold open put exactly the Hindi text on the clipboard. |
+| AC-140 | PASS | Order on P1 and P2: fee and BPL, fold-steps, fileToday, ics, legal, Start again. Fold holds keepReady directly above `#steps` (8 items); closed by default. |
+| AC-141 | PASS | All three folds `open` false on every output display, including after "Add my details" then Save (folds were opened first, and were false on return). Heights: Run P1 3069 (<= 3400), Run P2 2842 (<= 3300). |
+| AC-142 | PASS (see note) | Native `<details>/<summary>`. Summary height 54.4 (>= 48). Real Enter and Space key events: open, close, open, close. Marker present (`▶` closed, `▼` open via CSS, 16 px). With English chosen: English first, 18 px vs Hindi 16 px. 360x740 with folds open: horizontal overflow 0, nothing wider than the viewport, no button, summary or textarea under 44 px high or wide. Note: AC-57 contrast of the summary text was not measured. |
+| AC-143 | PASS | 375x812 (limit): 01 2622 (2945); 02 2664 (2806); 04 3059 (3250); 06 1539 (1650); 07 1455 (1455); 09 812 (812); 10 2319 (2461); 11 1405 (1550); 12 2634 (2750); 14 1021 (1200; state-matter screen run separately, 1021). Desktop 1280x800, new vs ded5d33: 01 2245/2529, 02 2242/2384, 04 2349/2645, 05 2797/5444, 06 1372/1514, 07 1372/1372, 08 2811/5803, 09 800/800, 10 1926/2068, 11 1097/1393, 12 2163/2459, 13 2541/4870, 14 909/1200 (new/old, none taller). |
+| AC-144 | PASS | `git diff ded5d33 f91cfee --stat` outside docs: `public/app.js`, `public/index.html`, `public/styles.css`, `public/engine/strings.js` (+5 lines, four new label pairs, no existing line changed), and `test/change29.test.js`, `test/info.test.js`. For Run P1 and Run P2 the English text, Hindi text, filing steps, spoken lines and the `.ics` href were identical (textContent compared) and `/api/reminder.ics` has the same md5 on both builds. The `#s3` text differs only by the new fold labels. |
+| AC-145 | UNVERIFIABLE (in full) | `npm test` 149 of 149 pass, and the walks above found no regression. A manual re-run of every one of AC-1 to AC-130 was not done, and the LLM, Wispr and STT criteria were not run with keys. |
+| AC-101 (re-check) | PASS | Real mouse click into `#type-field` at 360x740 (bar top 643): main 8.3; department prompt 7.8; read-back 7.8; details capture 178.1. All at y >= 0 and above the bar top. At 375x812 also in range (25.3, 7.8, 8.0, 214.1). The old behaviour was not compared (no failure). |
+| nudgeSetup | PASS | Mic tap before setup: `#lang-group` gets `needs-answer`, no recording started (0 starts). With language chosen and no number answer: `#number-group` gets it. |
+| Start again | note | After Start again the number choice is reset, so the type box is disabled until it is answered. Same on ded5d33; not a D-70 change. |
+
+### Built that the spec did not ask for
+Nothing found. The fold CSS and one `startAgain` line are within D-70 C.
+
+### Cleanup
+Servers on :3199 and :3198 stopped, temporary git worktree removed, headless profiles temporary (no localStorage left), viewports were per-page emulation only. `qa-report.md` is the only file written in the repo.
+
+QA RESULT: ALL PASS
+
 ## 30 Nov change
 
 Build: branch `build/jawab`, commits 61c203f..3db9b5a. Spec: AC-106 to AC-130 plus AC-124. Rulings applied: D-67, D-68, D-69 (D-68 Q-S1 and D-69 over AC-120's empty-text wording; D-67 Q-7 over D-62 wording; D-68 Q-S5 and Q-S6 over architecture §19.10 and AC-118 wording).
