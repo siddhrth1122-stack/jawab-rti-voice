@@ -1718,3 +1718,43 @@ Siddharth: "No one wants to scroll this much." "The scrolling on the first page 
 - On the read-back, the only actions are 3 to 4 screens down.
 - The output is the tallest screen. Its 8 screens are mostly the two full texts and the filing steps, which are needed one at a time.
 - Each change is CSS, a move of existing elements, or a native `<details>`, so it can be built, QA'd and reviewed in the time left.
+
+## D-71. Claude suggests the office on the information path (30 Nov night)
+
+Siddharth: "Build this now". Product details were decided by the main session under the standing "PM decides" rule, because of the deadline.
+
+**When it runs.** On the information path, in LLM mode, once the information text is known and before the department prompt, the app asks the LLM to suggest the central public authority that holds this information.
+
+**The new LLM output** (a new task, or a new field on an existing one):
+- `department_suggestion`: a string or null.
+- It is the name of a central ministry, department or public authority, in English.
+- It has at most 100 characters.
+- It uses only the RTI Online character set from D-48.
+
+The server validates it the same way as the other fields. Any invalid value becomes null.
+
+**What the citizen sees when there is a suggestion.** The department prompt is replaced by a confirm prompt.
+- Prompt:
+  - "क्या यह सही दफ़्तर है? {suggestion}"
+  - "Is this the right office? {suggestion}"
+- Buttons:
+  - "हाँ, यही / Yes, this one", which sets department.first and department.en to the suggestion;
+  - "नहीं, दूसरा बताऊँगा / No, I'll name it", which shows today's department prompt (D-60).
+- Saying or typing an office name instead is treated as his own department answer, exactly as today.
+- An accept phrase (D-2 yes words) counts as "Yes, this one".
+
+**Rules that still apply to the suggestion:**
+- the D-63 and D-69 state check (if it fires, treat the suggestion as null);
+- the D-62 Latin-letters rule;
+- My RTIs and the .ics use it as the department.
+
+**No suggestion.** If there is no key, the call fails or times out, or the value is null or invalid, the flow is exactly today's flow, with no visible difference.
+
+**Output screen.** The D-63 note stays: "Department (as you said it): X. Jawab has not checked this name on RTI Online." When the suggestion was accepted, the wording is unchanged; the citizen confirmed it.
+
+**D-1 and the RTI text.**
+- The LLM still writes no fixed RTI text.
+- The department goes only where his own department answer would go.
+- The suggestion is shown to him and confirmed before use.
+
+**Cut rule.** If this is not through QA and review by 11:00 pm IST, it is dropped whole, and the live app stays at e2f17e4.
