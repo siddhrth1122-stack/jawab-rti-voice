@@ -63,7 +63,7 @@ Your voice goes to Google (Chrome), Wispr Flow or Sarvam AI (when its key is set
 
 ## Live link
 
-The app is not deployed yet.
+https://jawab-rti-voice.vercel.app
 
 ## Known limitations
 
