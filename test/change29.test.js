@@ -122,7 +122,9 @@ test('AC-90, AC-23: English text and copy first, each text under its D-48 line, 
   for (const [pre, sec] of [['', 's3'], ['e-', 's6']]) {
     const s = html.slice(html.indexOf(`<section id="${sec}"`), html.indexOf('</section>', html.indexOf(`<section id="${sec}"`)));
     const at = (needle) => { const i = s.indexOf(needle); assert.ok(i >= 0, `${sec} ${needle}`); return i; };
-    const order = [at('data-pair="pasteEnglishLine"'), at(`id="${pre}text-en"`), at(`id="${pre}copy-en"`),
+    const en = [at(`id="${pre}text-en"`), at(`id="${pre}copy-en"`)];
+    if (sec === 's3') en.reverse(); // D-70 E, AC-138: on S3 the English copy button sits above the folded text
+    const order = [at('data-pair="pasteEnglishLine"'), ...en,
       at('data-pair="hindiPostLine"'), at(`id="${pre}text-hi"`), at(`id="${pre}copy-hi"`)];
     assert.deepEqual([...order].sort((a, b) => a - b), order, sec);
   }

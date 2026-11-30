@@ -168,15 +168,21 @@
     <div id="info-note" class="muted-line" hidden></div><!-- D-63 -->
     <div class="group">
       <div data-pair="pasteEnglishLine"></div>
-      <div id="text-en" class="card text" lang="en"></div>
       <button id="copy-en" type="button" class="btn primary" data-pair="copyEn"></button>
       <div id="copy-en-msg" class="copy-msg" aria-live="polite"></div>
+      <details id="fold-en" class="fold"><summary><span data-pair="englishFold"></span></summary><!-- D-70 E -->
+      <div id="text-en" class="card text" lang="en"></div>
+      </details>
     </div>
     <div class="group">
       <div class="muted-line" data-pair="hindiPostLine"></div>
+      <details id="fold-hi" class="fold"><summary><span data-pair="hindiFold"></span></summary><!-- D-70 E -->
+      <div class="group">
       <div id="text-hi" class="card text" lang="hi"></div>
       <button id="copy-hi" type="button" class="btn primary" data-pair="copyHi"></button>
       <div id="copy-hi-msg" class="copy-msg" aria-live="polite"></div>
+      </div>
+      </details>
     </div>
     <div class="where">
       <div data-pair="ministryLabel"></div>
@@ -189,8 +195,12 @@
       <div data-pair="fee"></div>
       <div data-pair="bpl"></div>
     </div>
+    <details id="fold-steps" class="fold"><summary><span data-pair="stepsFold"></span></summary><!-- D-70 E -->
+    <div class="group">
     <div data-pair="keepReady"></div>
     <ol id="steps" class="steps"></ol>
+    </div>
+    </details>
     <div class="group">
       <div data-pair="fileToday"></div>
       <a id="ics" class="btn primary" href="/api/reminder.ics" download data-pair="icsButton"></a>

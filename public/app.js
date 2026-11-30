@@ -838,6 +838,7 @@ function renderNoDraft(view) {
 
 function renderOutput(o) {
   showScreen('s3');
+  for (const id of ['fold-en', 'fold-hi', 'fold-steps']) $(id).open = false; // D-70 E: closed each time S3 is shown
   renderFrame('s3', trackerStep(session.phase), 'output');
   const status = $('status');
   fillPair(status, o.ready ? S.readyYes : S.readyNo);

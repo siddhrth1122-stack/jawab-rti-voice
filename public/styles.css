@@ -365,7 +365,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
   list-style: none; cursor: pointer; color: var(--info);
 }
 .fold > summary::-webkit-details-marker { display: none; }
-.fold > summary::before { content: "\25B8"; flex: none; font-size: var(--fs-body); }
+.fold > summary::before { content: "\25B8"; flex: none; font-size: var(--fs-heading); line-height: 1; }
 .fold[open] > summary::before { content: "\25BE"; }
 .fold > summary > .pair { display: block; }
 .fold > summary + * { margin-top: 8px; }

@@ -102,7 +102,7 @@ test('AC-107, AC-108, AC-116: no-key run, English, no saved details', async () =
   assert.equal(out.public_authority, DEPT);
   assert.equal(out.ministry_department, '');
   const html = await read('public/index.html');
-  assert.ok(html.indexOf('id="info-note"') < html.indexOf('data-pair="pasteEnglishLine"></div>\n      <div id="text-en"'));
+  assert.ok(html.indexOf('id="info-note"') < html.indexOf('data-pair="pasteEnglishLine"></div>\n      <button id="copy-en"'));
   assert.match(html, /data-pair="fee"/);
   // AC-116 My RTIs entry and .ics link (app.js)
   const app = await read('public/app.js');

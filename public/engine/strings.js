@@ -218,6 +218,9 @@ export const S = {
   },
   // 30 Nov evening (D-70): fold labels, shown, not spoken.
   noticesFold: { hi: 'कानूनी सूचना और निजता', en: 'Legal notice and privacy' },
+  englishFold: { hi: 'अंग्रेज़ी टेक्स्ट देखें', en: 'See the English text' },
+  hindiFold: { hi: 'हिंदी टेक्स्ट देखें', en: 'See the Hindi text' },
+  stepsFold: { hi: 'RTI Online पर फ़ाइल करने के 8 कदम', en: '8 steps to file on RTI Online' },
 };
 
 // D-54 read-back next-step line: the English-mode line, or the D-43 line with the date example after "No".
