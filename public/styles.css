@@ -347,3 +347,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--info); outline-
   #case-panel .panel-toggle { display: none; }
   #case-panel #panel-body { display: block; }
 }
+
+/* 30 Nov: mic tapped before setup is done (nudgeSetup in app.js) */
+.needs-answer { outline: 3px solid var(--error); outline-offset: 4px; border-radius: 12px; animation: nudge 0.4s ease-in-out 2; }
+.next-step.needs-answer { background: var(--error-fill); }
+.next-step.needs-answer .hi, .next-step.needs-answer .en, .next-step.needs-answer .plain { color: var(--error); }
+@keyframes nudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .needs-answer { animation: none; } }

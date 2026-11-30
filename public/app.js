@@ -220,7 +220,9 @@ function setButton(requested) {
   buttonState = state;
   const b = $('hold');
   b.dataset.state = state;
-  b.disabled = state === 'working' || state === 'disabled';
+  // 30 Nov: greyed but still tappable while setup is missing, so a tap can say what is left (nudgeSetup)
+  b.disabled = state === 'working' || (state === 'disabled' && (blocked || !setupMissing()));
+  b.setAttribute('aria-disabled', String(state === 'disabled'));
   const label = LABELS[state];
   fillPair($('hold-label'), label);
   $('hold-label').classList.toggle('muted', state === 'disabled');
@@ -678,6 +680,20 @@ async function ensureMic() {
   }
 }
 
+// 30 Nov (Siddharth): a mic tap before the setup questions are answered shows which one is left, instead of doing nothing.
+function nudgeSetup() {
+  const group = !page.lang ? $('lang-group') : $('number-group');
+  const line = $('s1').querySelector('.next-step:not([hidden])');
+  for (const el of [group, line]) {
+    if (!el) continue;
+    el.classList.remove('needs-answer');
+    void el.offsetWidth; // restart the animation on a repeat tap
+    el.classList.add('needs-answer');
+    setTimeout(() => el.classList.remove('needs-answer'), 3000);
+  }
+  group.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
 // D-43: the first tap starts recording, the second tap stops it.
 function onTap(e) {
   e.preventDefault();
@@ -686,6 +702,7 @@ function onTap(e) {
 }
 
 async function onPress() {
+  if (!blocked && !holding && buttonState !== 'working' && setupMissing()) { nudgeSetup(); return; }
   if (blocked || holding || buttonState === 'working' || buttonState === 'disabled' || setupMissing()) return;
   if (buttonState === 'speaking') cancelSpeech(); // D-20(b)
   holding = true;
