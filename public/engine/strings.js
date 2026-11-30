@@ -460,6 +460,9 @@ export const INFO = {
     en: 'Which central government department or office should give this information?',
   },
   noDepartment: { hi: 'विभाग का नाम बताए बिना RTI नहीं बन सकता।', en: 'An RTI cannot be made without the name of the department.' },
+  suggest: (x) => ({ hi: `क्या यह सही दफ़्तर है? ${x}`, en: `Is this the right office? ${x}` }), // D-71
+  suggestYes: { hi: 'हाँ, यही', en: 'Yes, this one' },
+  suggestNo: { hi: 'नहीं, दूसरा बताऊँगा', en: "No, I'll name it" },
   latin: { // D-62 without "or choose English and speak" (D-67 Q-7)
     hi: 'RTI Online सिर्फ़ अंग्रेज़ी अक्षर लेता है। कृपया इसे अंग्रेज़ी अक्षरों में लिखिए।',
     en: 'RTI Online accepts only English letters. Please type it in English letters.',

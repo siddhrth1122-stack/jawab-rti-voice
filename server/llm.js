@@ -69,8 +69,8 @@ TOOLS.questions = {
   input_schema: {
     type: 'object',
     additionalProperties: false,
-    required: ['questions_en', 'questions_hi'],
-    properties: { questions_en: QUESTION_LIST, questions_hi: QUESTION_LIST },
+    required: ['questions_en', 'questions_hi', 'department_suggestion'],
+    properties: { questions_en: QUESTION_LIST, questions_hi: QUESTION_LIST, department_suggestion: nullable({ type: 'string', maxLength: 100 }) }, // D-71
   },
 };
 
@@ -119,7 +119,8 @@ Rules:
 - Add no name, place, date, number or fact he did not say. Write numbers exactly as he wrote them.
 - questions_en: the questions in English, using only the letters A-Z and a-z, the digits 0-9, spaces and these characters: , . - _ ( ) / @ : & ? \\ %
 - questions_hi: the same questions, in the same order, in Devanagari Hindi.
-- No numbering and no line breaks in any item. Each item is at most 300 characters.`,
+- No numbering and no line breaks in any item. Each item is at most 300 characters.
+- department_suggestion: the name of the central ministry, department or public authority that holds this information, in English, at most 100 characters, using only the characters allowed in questions_en. The rule about adding nothing he did not say does not apply to this field, but do not put this office into the questions. Use null if you are not sure or if it is a state government matter.`,
 };
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -157,8 +158,11 @@ function validCorrect(x, questionCount) {
 
 const isQuestionList = (a) => Array.isArray(a) && a.length >= 1 && a.length <= 5 && a.every((v) => typeof v === 'string');
 
+// D-71: an absent key is allowed; an invalid value has already been made null.
+const SUGGESTION_RE = /^[A-Za-z0-9 ,.\-_()/@:&?\\%]{1,100}$/;
+
 function validQuestions(x) {
-  return hasExactKeys(x, ['questions_en', 'questions_hi'])
+  return (hasExactKeys(x, ['questions_en', 'questions_hi']) || hasExactKeys(x, ['questions_en', 'questions_hi', 'department_suggestion']))
     && isQuestionList(x.questions_en) && isQuestionList(x.questions_hi)
     && x.questions_en.length === x.questions_hi.length;
 }
@@ -223,9 +227,11 @@ export async function handleLlm(body, config, timeoutMs = LLM_SERVER_TIMEOUT_MS)
   const input = block.input;
   // The model sometimes writes "null", "None", "N/A" or "" for an absent number (seen 29 Nov): treat as no number.
   // Same for case_id in the correct task (seen 29 Nov with the real model).
-  for (const k of task === 'questions' ? [] : ['number', 'case_id']) {
+  for (const k of task === 'questions' ? ['department_suggestion'] : ['number', 'case_id']) {
     if (input && typeof input[k] === 'string' && /^\s*(null|none|n\/?a)?\s*$/i.test(input[k])) input[k] = null;
   }
+  if (task === 'questions' && isObj(input) && 'department_suggestion' in input
+    && !(typeof input.department_suggestion === 'string' && SUGGESTION_RE.test(input.department_suggestion))) input.department_suggestion = null; // D-71
   const ok = task === 'questions' ? validQuestions(input)
     : task === 'extract' ? validExtract(input) : validCorrect(input, body.context.question_count);
   if (!ok) return fail('invalid');

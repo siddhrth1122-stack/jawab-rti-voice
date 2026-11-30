@@ -11,7 +11,7 @@ import {
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
-  INFO_MAX, DEPARTMENT_MAX, cleanValue, needsLatin, gateQuestions, infoQuestions,
+  INFO_MAX, DEPARTMENT_MAX, cleanValue, needsLatin, gateQuestions, infoQuestions, rtiOnlineBadChars,
 } from './template.js';
 import { todayKolkata } from './storage.js';
 
@@ -48,7 +48,8 @@ export function newSession() {
     questions: null, // D-61: { en: [], hi: [] } from the LLM, or null for verbatim mode
     llm_questions: 'none', // 'none' | 'pending' | 'ok' | 'rejected'
     info_prompts: 0, // D-60: follow-up prompts used, at most 3
-    info_asking: null, // 'department' | 'department_en' | 'info_en'
+    info_asking: null, // 'department' | 'department_en' | 'info_en' | 'suggestion'
+    department_suggestion: null, // D-71: the LLM's office, while the confirm prompt is shown
     info_latin_asked: [], // D-60: each English-letters prompt is asked once
   };
 }
@@ -413,6 +414,42 @@ function infoTooLongView(s, max, opts) { // D-62: does not use up a prompt
   return { session: s, view: mainView(s, [pair], [pair[opts.lang]]) };
 }
 
+// D-71: the LLM's suggested office, or null if it fails any check.
+function suggestionOf(reply) {
+  const v = reply && typeof reply === 'object' && typeof reply.department_suggestion === 'string' ? cleanValue(reply.department_suggestion) : '';
+  if (!v || [...v].length > DEPARTMENT_MAX || rtiOnlineBadChars(v).length || needsLatin(v)) return null;
+  if (hasStateKeyword(v) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return null; // D-63, D-69
+  return v;
+}
+
+function infoSuggest(s, opts) { // D-71: replaces the department prompt; does not use up a prompt
+  s.info_asking = 'suggestion';
+  s.phase = 'followup';
+  s.last_asked = [];
+  const pairs = [INFO.suggest(s.department_suggestion)];
+  s.last_prompt = pairs;
+  return { session: s, view: mainView(s, pairs, [pairs[0][opts.lang]]) };
+}
+
+export function suggestionButtons(session) {
+  if (session.phase !== 'followup' || session.info_asking !== 'suggestion') return [];
+  return [{ id: 'yes', pair: INFO.suggestYes }, { id: 'no', pair: INFO.suggestNo }];
+}
+
+// D-71: "Yes, this one" sets the department to the suggestion; "No, I'll name it" gives today's department prompt.
+export async function pickSuggestion(session, id, options = {}) {
+  const opts = { details: null, lang: 'hi', llmTimeoutMs: LLM_TIMEOUT_MS, ...options };
+  const s = structuredClone(session);
+  const button = suggestionButtons(s).find((b) => b.id === id);
+  if (!button) return { session: s, view: null };
+  s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+  const v = s.department_suggestion;
+  s.department_suggestion = null;
+  s.info_asking = null;
+  if (id === 'yes') s.department = { first: v, en: v };
+  return infoNext(s, opts);
+}
+
 async function infoNext(s, opts) {
   const canAsk = s.info_prompts < MAX_ROUNDS;
   if (!s.department) return canAsk ? infoAsk(s, 'department', opts) : noDraft(s, 'no_department', opts.lang);
@@ -438,11 +475,23 @@ async function handleInfo(s, t, opts) {
       s.llm_questions = 'pending';
       questionsCall = callLlm(opts.llm, 'questions', v, undefined, opts.llmTimeoutMs);
       opts = { ...opts, questionsReply: questionsCall };
+      s.department_suggestion = suggestionOf(await questionsCall); // D-71: callLlm never rejects
+      if (s.department_suggestion) return { ...infoSuggest(s, opts), questionsCall };
     }
     const r = await infoNext(s, opts);
     return { ...r, questionsCall };
   }
-  const field = s.info_asking;
+  let field = s.info_asking;
+  if (field === 'suggestion') { // D-71: an accept phrase is "Yes, this one"; anything else is his own department answer
+    const sug = s.department_suggestion;
+    s.department_suggestion = null;
+    field = 'department';
+    s.info_asking = field;
+    if (isAccept(v)) {
+      s.department = { first: sug, en: sug };
+      return infoNext(s, opts);
+    }
+  }
   const max = field === 'info_en' ? INFO_MAX : DEPARTMENT_MAX;
   if ([...v].length > max) return infoTooLongView(s, max, opts);
   if (field === 'department' || field === 'department_en') {

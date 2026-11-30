@@ -5,7 +5,7 @@
 import { S, FRAMES, trackerText, readbackNext, privacyPair, INFO, infoReadbackNext } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
-  setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft,
+  setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft, suggestionButtons, pickSuggestion,
 } from './engine/dialogue.js';
 import { buildOutput } from './engine/template.js';
 import {
@@ -281,14 +281,14 @@ function renderMain(view) {
 
 // D-45 P2: case buttons above the "don't have" buttons when the prompt asks the case.
 function renderCaseButtons() {
-  const buttons = caseButtons(session);
+  const buttons = [...caseButtons(session), ...suggestionButtons(session)]; // D-71: the confirm buttons use the same place
   $('case-buttons').hidden = !buttons.length;
   $('case-buttons').replaceChildren(...buttons.map(({ id, pair }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn secondary compact';
     fillPair(b, pair);
-    b.addEventListener('click', () => onPickCase(id));
+    b.addEventListener('click', () => (session.info_asking === 'suggestion' ? onPickSuggestion(id) : onPickCase(id)));
     return b;
   }));
 }
@@ -299,6 +299,14 @@ function onPickCase(id) {
   const r = pickCase(session, id, { details: page.details, lang: speakLang() });
   session = r.session;
   present(r.view);
+}
+
+// D-71: "Yes, this one" or "No, I'll name it".
+async function onPickSuggestion(id) {
+  if (holding || buttonState === 'working') return;
+  const r = await pickSuggestion(session, id, { details: page.details, lang: speakLang(), questionsReply: infoQuestionsCall });
+  session = r.session;
+  if (r.view) present(r.view);
 }
 
 function onAccept() {
