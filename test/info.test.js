@@ -201,6 +201,15 @@ test('AC-112: the state check runs on the department only', async () => {
   assert.equal(r.session.phase, 'readback');
 });
 
+test('D-69: central bodies with state-like words are not blocked on the information path', async () => {
+  for (const dept of ['Central Electricity Authority', 'Rajya Sabha Secretariat', 'Central Reserve Police Force', 'केंद्रीय विद्युत प्राधिकरण']) {
+    const { r } = await run([INFO_TEXT, dept]);
+    assert.notEqual(r.view.reason, 'state', dept);
+  }
+  const { r } = await run([INFO_TEXT, 'State Electricity Board']);
+  assert.equal(r.view.reason, 'state');
+});
+
 test('AC-113: corrections on the read-back', async () => {
   let { s } = await run([INFO_TEXT, DEPT]);
   const before = renderDraft(s).en;

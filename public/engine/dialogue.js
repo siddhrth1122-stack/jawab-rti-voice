@@ -17,6 +17,8 @@ import { todayKolkata } from './storage.js';
 
 export const LLM_TIMEOUT_MS = 15000; // AC-40, D-7j
 export const MAX_ROUNDS = 3;
+// D-69: a department naming one of these is central, even if it has a state keyword ("Central Electricity Authority").
+const CENTRAL_MARKERS = ['central', 'union', 'ministry', 'government of india', 'rajya sabha', 'lok sabha', 'kendriya', 'केंद्र', 'भारत सरकार', 'मंत्रालय'];
 
 export function newSession() {
   return {
@@ -445,7 +447,7 @@ async function handleInfo(s, t, opts) {
   if ([...v].length > max) return infoTooLongView(s, max, opts);
   if (field === 'department' || field === 'department_en') {
     if (isDontKnow(v)) return infoNext(s, opts); // D-7l: not a department; the prompt is used up
-    if (hasStateKeyword(v)) return noDraft(s, 'state', opts.lang); // D-63: the department only
+    if (hasStateKeyword(v) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return noDraft(s, 'state', opts.lang); // D-63: the department only; D-69: central markers
     s.department = field === 'department' ? { first: v, en: v } : { ...s.department, en: v };
   } else if (field === 'info_en') {
     s.info_text = { ...s.info_text, en: v };
