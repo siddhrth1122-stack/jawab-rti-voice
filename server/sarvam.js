@@ -124,3 +124,76 @@ export async function sarvamTranscribe(buf, lang, config, { timeoutMs = STT_TIME
   const text = results.map((r) => r.text).filter(Boolean).join(' ');
   return { status: 200, body: { text, detected_language: null }, log: `${tag} pieces=${pieces.length} outcome=${text ? 'ok' : 'empty'} ${bytes}` };
 }
+
+// Greedy split at spaces into parts of at most limit characters; a longer word is cut at the limit.
+export function splitText(text, limit = TTS_TEXT_LIMIT) {
+  const parts = [];
+  let cur = '';
+  for (let word of text.split(/\s+/).filter(Boolean)) {
+    while ([...word].length > limit) {
+      if (cur) { parts.push(cur); cur = ''; }
+      const chars = [...word];
+      parts.push(chars.slice(0, limit).join(''));
+      word = chars.slice(limit).join('');
+    }
+    if (!word) continue;
+    const next = cur ? `${cur} ${word}` : word;
+    if ([...next].length > limit) {
+      parts.push(cur);
+      cur = word;
+    } else cur = next;
+  }
+  if (cur) parts.push(cur);
+  return parts;
+}
+
+// POST /api/speak. Returns { status, body, type, log } where body is a Buffer (audio) or an object (JSON).
+export async function sarvamSpeak(input, config, { limit = TTS_TEXT_LIMIT, deadlineMs = TTS_DEADLINE_MS } = {}) {
+  if (!sttConfigured(config)) return { status: 503, body: { error: 'tts_not_configured' }, log: 'outcome=not_configured' };
+  const text = input && typeof input.text === 'string' ? input.text.trim() : '';
+  const lang = input && input.lang;
+  if (!text || [...text].length > TTS_TEXT_LIMIT || !LANGS.includes(lang)) {
+    return { status: 400, body: { error: 'bad_request' }, log: 'outcome=bad_request' };
+  }
+  const parts = splitText(text, limit);
+  const tag = `parts=${parts.length} chars=${[...text].length}`;
+  const fail = (outcome) => ({ status: 502, body: { error: 'tts_failed' }, log: `${tag} outcome=${outcome}` });
+  const started = Date.now();
+  const wavs = [];
+  for (const part of parts) {
+    const left = deadlineMs - (Date.now() - started);
+    if (left <= 0) return fail('timeout');
+    let res;
+    try {
+      res = await postJson(`${config.sarvamBaseUrl}/text-to-speech`, { 'api-subscription-key': config.sttKey }, {
+        text: part, language_code: lang, model: 'bulbul:v3', speaker: SPEAKER[lang],
+        speech_sample_rate: 22050, output_audio_codec: 'wav',
+      }, left);
+    } catch (err) {
+      const e = errorOutcome(err);
+      return fail(`${e.outcome} ${e.detail}`);
+    }
+    if (!res.ok) return fail(upstreamOutcome(res.status));
+    let data;
+    try {
+      data = JSON.parse(res.text);
+    } catch {
+      return fail('bad_json');
+    }
+    const b64 = data && Array.isArray(data.audios) ? data.audios[0] : null;
+    if (typeof b64 !== 'string' || !b64) return fail('no_audio');
+    const wav = Buffer.from(b64, 'base64');
+    if (wav.length < 12 || wav.toString('ascii', 0, 4) !== 'RIFF' || wav.toString('ascii', 8, 12) !== 'WAVE') return fail('no_audio');
+    const c = wavChunks(wav);
+    if (!c.fmt || !c.data || !c.data.length) return fail('no_audio');
+    wavs.push({ wav, ...c });
+  }
+  let out;
+  if (wavs.length === 1) out = wavs[0].wav;
+  else {
+    if (wavs.some((w) => !w.fmt.equals(wavs[0].fmt))) return fail('no_audio');
+    out = wavFile(wavs[0].fmt, Buffer.concat(wavs.map((w) => w.data)));
+  }
+  if (out.length > TTS_AUDIO_LIMIT) return fail('audio_too_large');
+  return { status: 200, body: out, type: 'audio/wav', log: `${tag} outcome=ok` };
+}

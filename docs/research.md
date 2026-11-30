@@ -147,3 +147,7 @@ Live check with Siddharth's key (30 Nov 2026, 11:20 IST):
   - the response had `request_id`, `transcript` and `language_code`, and no `language_probability`.
   - The transcript was correct, but Sarvam wrote the spoken "तीन" as the digit "3".
 - Speaker "anushka" returned 400 on bulbul:v3. The error message lists the valid bulbul:v3 speakers: aditya, ritu, ashutosh, priya, neha, rahul, pooja, rohan, simran, kavya, amit, dev, ishita, shreya, ratan, varun, manan, sumit, roopa, kabir, aayan, shubh, advait, anand, tanya, tarun, and more.
+
+Developer live check through the shipped code (30 Nov 2026, `node --env-file=.env`, calling `server/sarvam.js` with `readConfig()`; the key was not printed):
+- STT (`sarvamTranscribe`, saaras:v4, en-IN) on a 3.4 s 16 kHz mono 16-bit WAV made with macOS `say` and `afconvert` (109,406 bytes, passes `checkWav`): HTTP 200 in 0.6 s, one piece, `outcome=ok`. Transcript: "My passport application has been stuck for 3 months." (spoken "three" again came back as the digit "3").
+- TTS (`sarvamSpeak`, bulbul:v3, speaker `priya`, en-IN, `speech_sample_rate` 22050, wav) on "Please tell me which office you want information from.": HTTP 200 in 1.3 s, `parts=1 outcome=ok`, 131,756 bytes of 22.05 kHz mono 16-bit PCM WAV. Speaker `priya` works for en-IN, so `ritu` is not needed (D-68 Q-S2).

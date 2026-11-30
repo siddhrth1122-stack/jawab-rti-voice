@@ -6,7 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readConfig } from './config.js';
 import { transcribe } from './wispr.js';
-import { sarvamTranscribe, sttConfigured } from './sarvam.js';
+import { sarvamTranscribe, sarvamSpeak, sttConfigured } from './sarvam.js';
 import { handleLlm } from './llm.js';
 import { buildIcs } from './ics.js';
 import { rowById } from '../public/engine/authorities.js';
@@ -24,6 +24,7 @@ const API_METHODS = {
   '/api/config': 'GET',
   '/api/transcribe': 'POST',
   '/api/llm': 'POST',
+  '/api/speak': 'POST',
   '/api/reminder.ics': 'GET',
 };
 
@@ -70,7 +71,7 @@ async function route(req, res, config) {
     if (req.method !== API_METHODS[pathname]) return sendJson(res, 405, { error: 'method_not_allowed' });
     if (pathname === '/api/config') {
       const stt = sttConfigured(config);
-      return sendJson(res, 200, { wispr: Boolean(config.wisprKey), llm: Boolean(config.anthropicKey), stt });
+      return sendJson(res, 200, { wispr: Boolean(config.wisprKey), llm: Boolean(config.anthropicKey), stt, tts: stt });
     }
     if (pathname === '/api/reminder.ics') {
       const row = rowById(new URL(req.url, 'http://localhost').searchParams.get('case'));
@@ -95,6 +96,12 @@ async function route(req, res, config) {
       body = JSON.parse(buf.toString('utf8'));
     } catch {
       body = undefined;
+    }
+    if (pathname === '/api/speak') { // D-66
+      const r = await sarvamSpeak(body, config);
+      res.locals.extra = r.log;
+      if (Buffer.isBuffer(r.body)) return send(res, r.status, r.body, r.type, { 'cache-control': 'no-store' });
+      return sendJson(res, r.status, r.body);
     }
     const r = await handleLlm(body, config);
     res.locals.extra = r.log;

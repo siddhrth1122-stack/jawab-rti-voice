@@ -24,11 +24,12 @@ const LLM_CLIENT_TIMEOUT_MS = 15000; // AC-40
 const STT_CLIENT_TIMEOUT_MS = 25000; // architecture §9.3
 const SERVER_STT_CLIENT_TIMEOUT_MS = 35000; // D-64: one 30 s provider call (pieces in parallel, D-68) + 5 s
 const VOICE_WAIT_MS = 3000; // assumptions.md Q11
+const TTS_CLIENT_WAIT_MS = 10000; // D-66: then the browser voice
 const MIC_ERRORS = ['not-allowed', 'service-not-allowed', 'audio-capture'];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 
 const page = {
-  config: { wispr: false, llm: false, stt: false }, stt: 'none', voice: null, voiceEn: null, voiceDecided: false, details: null,
+  config: { wispr: false, llm: false, stt: false, tts: false }, stt: 'none', voice: null, voiceEn: null, voiceDecided: false, details: null,
   lang: null, // D-42: 'hi' or 'en', remembered in this browser
   panelOpen: false, // D-47: the panel's open state below 768 px, for this run
 };
@@ -41,6 +42,7 @@ let recordTimer = null;
 let micGranted = false;
 let blocked = null; // 'mic' | 'nostt' | 'wispr'
 let speakToken = 0;
+let speechAudio = null; // D-66: { ac, audio, url } while a /api/speak sentence is fetched or played
 const frameState = {}; // screen id -> { step, kind } last shown (D-36)
 const S1_KIND = { story: 'main', followup: 'followup', readback: 'readback' };
 const NUDGES = [S.notHeard, S.otherLanguage, S.notUnderstood, S.sttSpeakAgain]; // D-7 messages: --error cards
@@ -394,7 +396,7 @@ function pickVoice(lang = 'hi') {
 // D-7c notice: only for Hindi (or no choice yet) with no hi voice (design O-1).
 function updateVoiceNotice() {
   if (!page.voiceDecided) return;
-  document.querySelectorAll('.voice-notice').forEach((el) => { el.hidden = page.lang === 'en' || Boolean(page.voice); });
+  document.querySelectorAll('.voice-notice').forEach((el) => { el.hidden = page.lang === 'en' || Boolean(page.voice) || page.config.tts; }); // D-67 Q-16
 }
 
 function decideVoice(force) {
@@ -407,9 +409,56 @@ function decideVoice(force) {
   updateVoiceNotice();
 }
 
+function stopServerAudio() {
+  const a = speechAudio;
+  speechAudio = null;
+  if (!a) return;
+  if (a.ac) a.ac.abort();
+  if (a.audio) a.audio.pause();
+  if (a.url) URL.revokeObjectURL(a.url);
+}
+
 function cancelSpeech() {
   speakToken += 1;
+  stopServerAudio();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+
+// D-66: one sentence from /api/speak, played by an Audio element. Resolves 'end', 'timeout' (D-51
+// watchdog: playback never ended), 'fallback' (error, empty audio, over 10 s, or no playback) or 'stopped'.
+async function playServer(line) {
+  const cur = { ac: new AbortController(), audio: null, url: null };
+  speechAudio = cur;
+  const timer = setTimeout(() => cur.ac.abort(), TTS_CLIENT_WAIT_MS);
+  let blob;
+  try {
+    const r = await fetch('/api/speak', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: line, lang: page.lang === 'en' ? 'en-IN' : 'hi-IN' }),
+      signal: cur.ac.signal,
+    });
+    if (!r.ok) return speechAudio === cur ? 'fallback' : 'stopped';
+    blob = await r.blob();
+  } catch {
+    return speechAudio === cur ? 'fallback' : 'stopped';
+  } finally {
+    clearTimeout(timer);
+  }
+  if (speechAudio !== cur) return 'stopped';
+  if (!blob.size) return 'fallback';
+  cur.ac = null;
+  cur.url = URL.createObjectURL(blob);
+  cur.audio = new Audio(cur.url);
+  const result = await new Promise((resolve) => {
+    const t = setTimeout(() => resolve('timeout'), speechWatchdogMs(line));
+    const done = (x) => { clearTimeout(t); resolve(x); };
+    cur.audio.onended = () => done('end');
+    cur.audio.onerror = () => done('fallback');
+    cur.audio.play().catch(() => done('fallback'));
+  });
+  if (speechAudio === cur) stopServerAudio();
+  return result;
 }
 
 // Resolves 'end', or 'timeout' when onend has not fired in time (D-51 watchdog).
@@ -430,15 +479,25 @@ function speakOne(line, voice) {
 async function speak(lines, useButton) {
   cancelSpeech();
   const voice = page.lang === 'en' ? page.voiceEn : page.voice;
-  if (!voice || !lines.length) {
+  let server = page.config.tts; // D-66: Sarvam first, then the browser voice
+  if ((!voice && !server) || !lines.length) {
     if (useButton) setButton('ready');
     return;
   }
   const token = speakToken;
-  if (useButton) setButton('speaking');
+  if (useButton) setButton('speaking'); // D-67 Q-15: from the start of the fetch
   for (const line of lines.flatMap(splitSentences)) { // D-51: one utterance per sentence
-    const r = await speakOne(line, voice);
-    if (token !== speakToken) return;
+    let r = null;
+    if (server) {
+      r = await playServer(line);
+      if (token !== speakToken) return;
+      if (r === 'fallback') server = false; // D-66: this sentence and the rest of the utterance
+    }
+    if (!server) {
+      if (!voice) break;
+      r = await speakOne(line, voice);
+      if (token !== speakToken) return;
+    }
     if (r === 'timeout') { // D-51: the engine hung; stop and go to Ready
       cancelSpeech();
       break;
@@ -1204,10 +1263,11 @@ async function init() {
     const r = await fetch('/api/config');
     if (r.ok) {
       const c = await r.json();
-      page.config = { wispr: c.wispr === true, llm: c.llm === true, stt: c.stt === true };
+      page.config = { wispr: c.wispr === true, llm: c.llm === true, stt: c.stt === true, tts: c.tts === true };
     }
   } catch { /* defaults: no keys */ }
-  refreshPairs(); // D-64: the privacy line names the provider when STT is configured
+  refreshPairs(); // D-64, D-66: the privacy line names the provider when STT is configured
+  updateVoiceNotice(); // D-67 Q-16
   page.stt = page.config.stt ? 'server' : (page.config.wispr ? 'wispr' : (SR ? 'chrome' : 'none')); // D-64 order
   if (page.stt === 'none') showBlocked('nostt'); // D-7i, AC-9
 
