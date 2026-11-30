@@ -1,5 +1,36 @@
 # Code review
 
+## 30 Nov change
+
+Scope: `git diff 5add298..HEAD -- . ':!docs' ':!*.md'` (61c203f, e69d8a8, c19d579, e3bc29f, f8478ad, 3db9b5a) against spec.md AC-106 to AC-130, decisions D-60 to D-69 (D-67 to D-69 win over earlier wording), architecture.md §19 and design.md §11. `npm test`: 148 pass, 0 fail. No browser run and no Vercel preview run.
+
+**What I checked and found correct**
+- Keys: `STT_API_KEY` is read only in server/config.js, sent only in the `api-subscription-key` header (server/sarvam.js), and never appears in public/ or api/ or any response body. Log lines carry only provider, pieces/parts, char/byte counts, outcome and `errorOutcome`'s name/code. They hold no query string, text, audio or upstream body.
+- Size limits: I probed them against a live `createServer` with no keys. `/api/transcribe` with 5 MiB returns 413. `/api/speak` with a 20 KB body returns 413 (16 KiB `LLM_LIMIT`). `/api/speak` with no key returns 503 `tts_not_configured`.
+- WAV splitting (server/sarvam.js `splitPcm`): n = ceil(bytes / 928000), with equal pieces on sample boundaries, as D-68 Q-S1 requires. I checked 1 s, 29 s, 29.001 s, 30 s, 58.5 s, 60 s and 120 s. Each gives 1, 1, 2, 2, 3, 3 and 5 pieces, every piece is at most 928,000 bytes, and the pieces always add up to the input length. Pieces run in parallel, an empty piece is skipped, all-empty gives 200 with empty text, and any failure gives 502 (D-68, D-69). Odd, zero or missing `data` gives 400 `bad_audio`.
+- TTS: text is split greedily at spaces, and a word that is too long is cut at the limit. There is a 9 s deadline across all parts. Joined WAVs must share `fmt`, there is a 4 MiB cap, and the response is sent with `no-store`. Browser `playServer` falls back on a non-200 status, an empty blob, a fetch abort after 10 s, `play()` rejecting or an `error` event. After a fallback, the rest of the utterance stays on `speechSynthesis`. The D-51 watchdog covers server playback (public/app.js:460), and a timeout goes to Ready. `cancelSpeech` aborts the fetch and pauses the audio.
+- LLM `questions` task: the request has exactly the keys `task` and `transcript`, and the transcript is 1 to 1000 characters. Department and saved details are not sent: the browser sends `context: undefined`, which `JSON.stringify` drops. The system prompt says the transcript is data. The output reaches the RTI text only through `gateQuestions`, which applies the D-48 character set for English, rejects `{`, `}` and line breaks in Hindi, enforces 300 characters and 1 to 5 equal-length lists, and rejects any digit run not in his text. This is within D-61's allowance.
+- Vercel: the wrappers hold no logic, and `apiPath` pins the routing. The query is still read from `req.url` (`lang`, `case`, `department`). The raw stream goes through `readBody`, and `req.body` is never touched. `maxDuration` is 60/60/20 as D-68 Q-S5 sets it. `engines` is "24.x".
+- Docker with no .env: `readConfig({})` gives `stt`/`tts` false, and `/api/config` returns `{"wispr":false,"llm":false,"stt":false,"tts":false}`. The Dockerfile is unchanged and does not need `api/`. docker-compose uses `:-` interpolation.
+- Stuck path: the path defaults to `stuck` in `newSession` and is never stored. With the path set to stuck, every new branch (`renderDraft`, `readyCheck`, `readbackScript`, `buildOutput`, `casePanel`, `handleReadback`, `handleTranscript`) falls through to the old code. The `lang-group` move keeps the same DOM order, and the ICS `description` gives the same text when `ministry_department` is not empty.
+
+### NON-BLOCKING
+
+1. **server/index.js:79 with server/ics.js:22: the `.ics` department accepts control characters, and a bare CR reaches the file unescaped.**
+   - Reproduce: `GET /api/reminder.ics?case=info&department=Ministry%20X%0DEND:VEVENT%0DBEGIN:VEVENT%0DSUMMARY:evil` returns 200. The DESCRIPTION line contains raw `\r` characters, because `escapeText` only escapes `\r?\n`.
+   - Impact: the app itself never sends this, because `cleanValue` collapses `\s`. A crafted link could still make a calendar file with injected structure for parsers that treat a lone CR as a line break.
+   - Suggested fix: reject a `department` that contains any C0/C1 control character (400 `unknown_case`), or make `escapeText` also map a lone `\r`.
+2. **server/llm.js:198: the transcript is wrapped in `<transcript>` tags without escaping.** A transcript that contains `</transcript>` can close the tag early. This is the same pattern as the existing `extract` and `correct` tasks, and `gateQuestions` limits what reaches the RTI text, so the impact is small.
+   - Suggested fix (optional): send the transcript JSON-encoded, or strip `</transcript>` from it.
+3. **Open proxy spend on `/api/speak` and `/api/transcribe` (Sarvam).** Any visitor can spend the Sarvam credit, for example with up to 2500 characters per `/api/speak` call. This matches architecture §0 item 9 and §10 (no login, no rate limit, Open question 6), so it is not a defect. Siddharth should know about it before the live link.
+4. **Unverified on a Vercel preview (architecture §19.10 checks 1 to 4)**: whether the raw body stream can be read, whether the `/api/reminder.ics` rewrite keeps the query string, and whether `maxDuration` takes effect. This could not be checked in review.
+
+### BLOCKING
+
+None.
+
+VERDICT: APPROVED
+
 ## Round 1 (walkthrough fixes)
 
 Scope: `git diff c71153e..HEAD -- . ':!*.md'` (public/app.js, public/engine/{authorities,dialogue,extract,strings,template}.js, public/index.html, public/styles.css, tests) against D-51 to D-59 and AC-97 to AC-105, plus commit fde6bb1 (server/llm.js:190). `npm test`: 114 pass, 0 fail. No browser run.

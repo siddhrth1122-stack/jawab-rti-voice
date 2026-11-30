@@ -1,5 +1,70 @@
 # QA report
 
+## 30 Nov change
+
+Build: branch `build/jawab`, commits 61c203f..3db9b5a. Spec: AC-106 to AC-130 plus AC-124. Rulings applied: D-67, D-68, D-69 (D-68 Q-S1 and D-69 over AC-120's empty-text wording; D-67 Q-7 over D-62 wording; D-68 Q-S5 and Q-S6 over architecture §19.10 and AC-118 wording).
+
+### Assumptions
+- No-key checks used `env -i PORT=3099 node server/index.js` (stopped afterwards); real-mode checks used the running server at http://localhost:3000 (config `{"wispr":false,"llm":true,"stt":true,"tts":true}`). Headless Chrome (CDP) at 375x740 with `speechSynthesis` and speech recognition stubbed; every browser profile was temporary, so no localStorage remains. Scripts and audio are in the session scratchpad and `/private/tmp/claude-501/qa/`. No source or test file was edited.
+- AC-119 to AC-121 browser recording needs a microphone and `MediaRecorder`; neither was available, so that half is UNVERIFIABLE live. The server half was run against real Sarvam.
+- Keys were never printed by me. One slip: `docker compose config` expanded the `.env` value of `STT_API_KEY` into its own output, so that key appears in this session's tool output. Rotate it if the transcript is shared.
+
+### Test suite
+`cd /Users/siddharthprakash/Desktop/RTI && npm test` gives `tests 148, pass 148, fail 0, cancelled 0, skipped 0` (about 21 s).
+
+### Results
+| AC | Result | Evidence |
+|---|---|---|
+| AC-106 | PASS | Two path buttons between language and D-44 question. On first load, after reload (`location.reload()` with info chosen) and after Start again, `path-stuck` is `aria-pressed=true`. localStorage keys held only `jawab.lang` (no path key). Tapping info set `path-info` `aria-pressed=true` and hid `#number-group`. Heading became "Make an RTI to get government information". |
+| AC-107 | PASS | No-key, English, no details: story typed, department prompt shown, "Ministry of Jal Shakti" typed, read-back accepted. English and Hindi texts match D-61 with one question "1. How much money was spent on the Namami Gange project in Varanasi from 2020 to 2024". "Ready to file: Yes". No number or date asked. No `/api/llm` call is made in no-key mode (llm=false); not separately sniffed on the network. |
+| AC-108 | PASS | Output shows the D-63 department line, the central-only line, fee line; step 4 is the D-63 wording with "Ministry of Jal Shakti". BPL line is in step 7 of the steps list. Steps 1-3 and 5-8 as D-48 (read in the dump, not diffed against D-48 character by character). |
+| AC-109 | PASS | Hindi, Devanagari story, English department: prompt "आपको चाहिए जानकारी / Information you want"; typing the English text puts it in the English text, Hindi text keeps the Devanagari. English mode, "जल शक्ति मंत्रालय" gets the "विभाग / Department" prompt. Devanagari for the department (twice) and the information text: draft made, "Ready to file: No", failed check "RTI Online characters" lists the Devanagari characters, nothing transliterated. |
+| AC-110 | PASS | 1001-char text: too-long prompt with 1000, field not kept, no prompt used up (department prompt still next). 1000-char text accepted. 101-char department: prompt with 100. 100-char department accepted. With 1000 + 100 chars the English text is 1422 characters (under 3000). Note: a one-word text such as 1001 "x" gives D-7b (D-69 one-word rule), so words were used. |
+| AC-111 | PASS | "pata nahi" three times gives the no-draft screen (s2) "This RTI cannot be made yet", the D-60 message and Start again; no output screen. |
+| AC-112 | PASS | "nagar nigam Lucknow": D-7e screen with D-58 line, no draft. Text with "electricity" and "Ministry of Power": not blocked, read-back shown. D-69 test (central bodies with state-like words) passes in the suite. |
+| AC-113 | PASS | "remove question 1": refusal "At least one question must remain", draft unchanged (D-67 Q-9). "change the date" and "number badlo": D-61 Start-again message in an error-fill card (`card message`, rgb(254,226,226)), spoken, draft unchanged. LLM-mode removal of question 2 of 3 is covered by the suite only (not driven live). |
+| AC-114 | PASS | Suite: valid 3+3 reply, nine rejection cases, request body checks (all pass). Live, real Claude `questions` task: an English request with 2020-2024 gave 2 questions with those digits only; a Hinglish request gave 2 questions with "(thekedaar)" and no numbers; a Devanagari request gave 2 questions with no numbers. Counts 1-5, no invented numbers, characters inside the D-48 set. |
+| AC-115 | PASS | Suite test passes. Live real-Claude run on the UI path (English story, valid reply) reached the read-back with the LLM question "...from 2020 to 2024?". Devanagari-with-LLM case not driven live. |
+| AC-116 | PASS | Heading and step-1 prompt replace the stuck ones. Read-back shown and spoken word for word per D-63 (English; Hindi checked in the Hindi run). Tracker shows steps 1-6 as the flow advances. Panel: "Case / Information request, Office, Information wanted", no number or date row. Summary: case label and "Department (as you said it)", no number or date. `.ics` link `?case=info&department=...` returns an event at 30 Dec 2026 (day 30) with "RTI: Ministry of Jal Shakti". My RTIs entry: "Information request / सूचना हेतु आवेदन", authority "Ministry of Road Transport", "Appeal reminder 30-12-2026". With saved details, the "Yours faithfully, Applicant:" block follows the closing line in both texts. |
+| AC-117 | PASS | Prompts seen: department, English-letters (department), English-letters (information), never a fourth; dump showed no "don't have" button (`BTN []`) on every information-path prompt. Suite test passes. |
+| AC-118 | PASS | Real server `stt:true,tts:true`; no-env server `{"wispr":false,"llm":false,"stt":false,"tts":false}` and the main screen loaded (HTTP 200). `.env.example` lists `STT_PROVIDER=sarvam` and an empty `STT_API_KEY=` (D-68 Q-S6 over "placeholder values"). README lists both variables and the order (Sarvam, Wispr, browser). Suite test passes. |
+| AC-119 | UNVERIFIABLE | The browser recording path (start, stop, WAV post, Speech APIs never started) cannot be driven without a microphone. Live server half: Sarvam returned the right text for a 16 kHz mono 16-bit WAV with `lang=en-IN` ("How much money was spent on the Namami Gange project in Varanasi?") and with `lang=hi-IN` (the Devanagari sentence, exact). The suite covers the engine order and Wispr-not-called by stubs and static checks. |
+| AC-120 | PASS | Suite covers key forwarding, no file writes, error/timeout/bad-JSON giving an error status, and the next call going to Sarvam again. Live: the key string was searched with `grep -cF` in `/`, `/app.js`, `/styles.css`, `/engine/storage.js` and `/api/config` (0 hits each) and in `public/`, `docs/`, `README.md`, `.env.example` (no file). A non-WAV body gives HTTP 400. Empty-text case follows D-68/D-69 (200, D-7b), not the AC wording. The browser's D-7k message on a failed call was not driven live. |
+| AC-121 | UNVERIFIABLE | The 120 s browser stop was not driven (no microphone). Per D-68 Q-13 the limit stays 120 s and the server splits: a 37.6 s WAV (9 clips joined) returned 200 with all 9 sentences transcribed in order in 1.7 s, which a single 30 s call would not accept. The unit test for equal pieces under 29 s passes. |
+| AC-122 | PASS | No-key server: browser without speech recognition shows the D-7i message ("This browser cannot recognise speech; open it in Chrome.") and the type box; typing works. The M-I line "Speech to text: key not set." also appears there; it is the pre-change string (61c203f has it, `noSttKeyLine`) and D-67 Q-14 allows it, but a reader could take it as the STT key, so see Observation 1. Wispr and browser order unchanged (suite). |
+| AC-123 | PASS | With `stt:true` the main-screen privacy line reads "Your voice goes to Google (Chrome), Wispr Flow or Sarvam AI" and the Hindi "Google (Chrome), Wispr Flow या Sarvam AI को जाती है". With `stt:false` the line is the old one. README says audio goes to the provider when the key is set and is not stored (README line 62). |
+| AC-124 | PASS | `npm test`: 148 of 148 pass, including the AC-1 to AC-105 tests. With "My application is stuck" selected (default) the UI still shows the D-44 number question, the stuck heading and the D-27 opening line. LLM-mode items run with the real key on the information path only. Not re-driven: the full stuck-path UI flows of Round 1. |
+| AC-125 | PASS | `/api/config` gives `tts:true` on the real server and `tts:false` with no env (AC-1 loads). Suite test covers the provider and empty-key combinations. |
+| AC-126 | PASS | Live, real Sarvam, real mouse taps in headless Chrome: choosing English and the information path made 2 `/api/speak` calls, each played by an `Audio` element (`play`, `ok`, `ended`), and `speechSynthesis.speak` was called 0 times. The earlier synthetic-click run (no user gesture) was blocked by autoplay (`NotAllowedError`) and fell back to `speechSynthesis`, as D-66 intends. hi-IN per-call audio checked via `/api/speak` (valid WAV). No next-step line was sent (calls matched the two prompt sentences). |
+| AC-127 | PASS | Fallback seen live for the "audio does not play" case (autoplay block: 2 sentences went to `speechSynthesis.speak`, the flow continued). Error, empty audio and 10 s timeout are covered by the suite (502 `tts_failed` cases, browser wait and watchdog). Long text: a 1000-character sentence took over 9 s and `/api/speak` returned 502 (see Observation 2), so the browser falls back, as specified. |
+| AC-128 | PASS | While stub-free real audio played the button showed "Speaking… tap to reply" (also during the fetch, D-67 Q-15) and returned to "Tap and speak" after the audio ended. Tap-to-stop and the watchdog are covered by the suite only. |
+| AC-129 | PASS | Suite: stub receives text, lang and key; split at spaces with a lowered limit and audio joined in order; no file-writing import; no logging of text. Live: `/api/speak` returned `audio/wav` (RIFF, 16-bit mono 22.05 kHz, plays with `afinfo`) for en-IN (4.2 s) and hi-IN (2.9 s). Key not found in responses or served files (see AC-120). |
+| AC-130 | PASS | With `tts:true`: "the text the app reads aloud goes to Sarvam AI" and Hindi "ऐप जो बोलकर सुनाता है उसका टेक्स्ट Sarvam AI को जाता है". With `tts:false` (no-key server): the old Google line. README line 62 says it. |
+
+### Packaging checks
+| Item | Result | Evidence |
+|---|---|---|
+| Docker | PASS | `docker compose --env-file /dev/null config` is valid and shows `STT_API_KEY: ""` and `STT_PROVIDER: ""`. `docker-compose.yml` lines 14-15 use `${STT_PROVIDER:-}` and `${STT_API_KEY:-}`. `.env.example` has `STT_API_KEY=` empty. |
+| Vercel files | PASS | `vercel.json`: `outputDirectory: public`, rewrite `/api/reminder.ics` to `/api/reminder`, `maxDuration` 60 for transcribe and speak, 20 for llm. This differs from §19.10 (160 and 15) as D-68 Q-S5 rules. `api/config.js`, `llm.js`, `reminder.js`, `speak.js`, `transcribe.js` are thin: each calls `handleRequest(req, res, readConfig(), console.log, '<path>')`. The Vercel suite test passes. |
+| Vercel preview checks 1-4 (§19.10) | UNVERIFIABLE | Need a deployed preview. |
+
+### Real-mode summary
+- Sarvam STT: en-IN and hi-IN WAVs gave correct text (1.4 s and 0.5 s). A 37.6 s WAV was split and fully transcribed.
+- Sarvam TTS: en-IN and hi-IN return valid WAV. A 300-character text took 6.6 s (929 KB) and 600 characters took 8.4 s. 1000 and 2490 characters returned 502 after about 9 s, so they cannot be spoken and the app falls back to the browser voice.
+- Real Claude `questions`: three requests (English, Hinglish, Devanagari) passed the D-61 checks.
+
+### Observations (not FAILs)
+1. M-I shows "Speech to text: key not set." in a browser with no speech recognition on a no-key server. It is old text kept by D-67 Q-14, but AC-122 says no "key not set" text for the STT key. The PM may want to confirm it reads as the Wispr key.
+2. `/api/speak` has a 9 s deadline. Sarvam took 6.6 s for 300 characters, so long read-back questions (a 1000-character information text) will often fall back to the browser voice. Also, a text over 2500 characters is rejected (400) by design, so the real server never splits at 2500; splitting is tested only with a lowered limit.
+3. The "tracker shows steps 1 to 6 in order" part of AC-116 was seen as the usual per-step tracker (steps already done drop out, as in the existing flow).
+
+### Not asked for
+Nothing found that the spec did not ask for.
+
+QA RESULT: ALL PASS
+
+---
+
 ## Round 1 (walkthrough fixes + real AI mode)
 
 Build: branch `build/jawab`, HEAD e45d3bd. Spec: AC-97 to AC-105, D-51 to D-59, regression AC-94, and AC-39 plus LLM-mode items in real AI mode.

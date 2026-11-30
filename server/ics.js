@@ -20,7 +20,7 @@ const pad = (n, w = 2) => String(n).padStart(w, '0');
 const ymd = (x) => `${x.y}${pad(x.m)}${pad(x.d)}`;
 
 export function escapeText(s) {
-  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+  return s.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r\n|\r|\n/g, '\\n');
 }
 
 // Fold at 75 octets without splitting a UTF-8 sequence (RFC 5545 §3.1).
