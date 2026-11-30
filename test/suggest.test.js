@@ -100,3 +100,12 @@ test('D-71: the server checks department_suggestion and makes an invalid value n
     await stub.close();
   }
 });
+
+test('D-72: a bare "no", "nahi", "nahin" or "नहीं" at the confirm is "No, I\'ll name it", never a department', async () => {
+  for (const word of ['no', 'No.', 'nahi', 'NAHIN!', 'नहीं']) {
+    const { s, views } = await run([INFO_TEXT, word], { llm: llmWith(SUG) });
+    assert.deepEqual(views[1].promptPairs, [INFO.department], word);
+    assert.equal(s.department, null, word);
+    assert.equal(s.info_asking, 'department', word);
+  }
+});

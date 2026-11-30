@@ -302,9 +302,16 @@ function onPickCase(id) {
 }
 
 // D-71: "Yes, this one" or "No, I'll name it".
+let pickingSuggestion = false; // D-72: a second tap while the first is handled is ignored
 async function onPickSuggestion(id) {
-  if (holding || buttonState === 'working') return;
-  const r = await pickSuggestion(session, id, { details: page.details, lang: speakLang(), questionsReply: infoQuestionsCall });
+  if (holding || buttonState === 'working' || pickingSuggestion) return;
+  pickingSuggestion = true;
+  let r;
+  try {
+    r = await pickSuggestion(session, id, { details: page.details, lang: speakLang(), questionsReply: infoQuestionsCall });
+  } finally {
+    pickingSuggestion = false;
+  }
   session = r.session;
   if (r.view) present(r.view);
 }

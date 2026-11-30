@@ -491,6 +491,7 @@ async function handleInfo(s, t, opts) {
       s.department = { first: sug, en: sug };
       return infoNext(s, opts);
     }
+    if (['no', 'nahi', 'nahin', 'नहीं'].includes(v.toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, '').trim())) return infoNext(s, opts); // D-72: "No, I'll name it"
   }
   const max = field === 'info_en' ? INFO_MAX : DEPARTMENT_MAX;
   if ([...v].length > max) return infoTooLongView(s, max, opts);
