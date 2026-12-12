@@ -607,3 +607,35 @@ test('§3.11.8: the server keeps the optional fields, makes a bad one null, and 
     await c.close();
   }
 });
+
+// ---- PF order block (AC-163, AC-166) ----
+
+const ORDER_TITLE = { hi: 'आपका PF कैसे निकलवाएँ, क्रम से', en: 'Getting your PF released, in order' };
+const ORDER_LINE1_FALLBACK = { hi: '1. आज: EPFO के शिकायत पोर्टल पर शिकायत दर्ज करें।', en: '1. Today: file a complaint on the EPFO grievance portal.' };
+const ORDER_LINE2_NO_N = { hi: '2. अगर हल न हो, तो नीचे दिया RTI, RTI Online पर फ़ाइल करें।', en: '2. If it is not resolved, file the RTI below on RTI Online.' };
+
+test('AC-163: the W-A output has the order block, word for word, with no N in line 2, in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    const r = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(r.view.screen, 'output', mode);
+    const o = r.view.output;
+    assert.deepEqual(o.order, { title: ORDER_TITLE, lines: [ORDER_LINE1_FALLBACK, ORDER_LINE2_NO_N] }, mode);
+    for (const l of o.order.lines) assert.doesNotMatch(`${l.hi} ${l.en}`, /दिन में|in \d+ days|\{N\}/, mode);
+  });
+});
+
+test('AC-166: the N-1 output and the information-path output have no order block', async () => {
+  await bothModes(async (mode, opts) => {
+    const n1 = await run(['I booked a speed post on 3 November 2026 and it never reached. Receipt number EE123456789IN.', '3 November 2026', 'theek hai'],
+      start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(n1.view.screen, 'output', mode);
+    assert.equal(n1.view.output.caseId, 'post', mode);
+    assert.equal(n1.view.output.order ?? null, null, mode);
+  }, (task, t) => (task === 'extract' && t.startsWith('I booked')
+    ? { ...EXTRACT_NONE, case_ids: ['post'], number: 'EE123456789IN', date: { day: 3, month: 11, year: 2026 } }
+    : task === 'extract' && t === '3 November 2026' ? { ...EXTRACT_NONE, date: { day: 3, month: 11, year: 2026 } } : null));
+  const info = await run(['How much money was spent on the Namami Gange project in Varanasi from 2020 to 2024', 'Ministry of Jal Shakti', 'yes'],
+    start({ path: 'info' }), { lang: 'en' });
+  assert.equal(info.view.screen, 'output');
+  assert.equal(info.view.output.order ?? null, null);
+});
