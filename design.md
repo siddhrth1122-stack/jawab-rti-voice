@@ -8,6 +8,8 @@ Sources: /Users/siddharthprakash/Desktop/RTI/spec.md (including section 3.7, the
 
 **30 Nov change (D-60 to D-66).** Everything for it is in section 11 and is tagged [30 Nov A], [30 Nov B] or [30 Nov C]. Sections 1 to 10 describe the default "My application is stuck" path and are unchanged, apart from the two pointers in section 2 and 4.2. Delete only the tagged elements if a change is dropped (D-65).
 
+**(12 Dec) Final round change (spec.md §3.11, AC-146 to AC-175, Appendix T).** Everything for it is in section 12 and is marked "(12 Dec)". Sections 1 to 11 are unchanged except three marked pointers: the section 2 note, the 11.6 Start-again message, and the 11.9 note. If a §3.11.11 cut item is dropped, delete only the elements tagged with its number (section 12.12).
+
 ## 0. Assumptions
 
 1. **Design system.** The design system is D-16 (plain HTML, one hand-written CSS file and vanilla JS, no framework, no CDN) with the D-35 palette and D-36 layout on top. The core build already exists, so these existing pieces are reused and only restyled: in /Users/siddharthprakash/Desktop/RTI/public/styles.css the classes `.pair` (`.hi` and `.en` lines), `.card`, `.message`, `.btn` (`.primary`, `.secondary`), `.bottom-bar`, `.hold` and `.hold-label`, `.status`, `.error-list`, `.copy-msg`, `.where`, `.group`, `.steps`, `.case-list`; in /Users/siddharthprakash/Desktop/RTI/public/index.html the screens `#s1`, `#s2`, `#s3`, the `#hold` button, `#prompt-area`, `#transcript`, `#draft`, `#message-card`. Each is named where it is reused. New components (top bar, step tracker, next-step callout, how-it-works strip, summary card, row list) are defined here. Tokens are the D-35 custom properties, which replace the current `--accent`, `--accent-tint`, `--line` and `--disabled-bg` in styles.css.
@@ -80,6 +82,8 @@ Sources: /Users/siddharthprakash/Desktop/RTI/spec.md (including section 3.7, the
 | S6 **[P3]** | My RTI entry | S5 | S5 via "Back" or after delete |
 
 **[30 Nov A]** S1, S2 and S3 are also used by the information path. S2 gains the no-department variant and the D-7e variant with the D-58 line (section 11.5).
+
+**(12 Dec)** No new screen. S2 is also reached right after the story (early stop, 12.1). S1 gains new prompts and buttons (12.2 to 12.6), S3 gains two blocks for PF (12.7). See section 12.
 
 The session (facts, transcripts, draft) is not stored. Only [P2] saved details and [P3] saved RTIs persist, in the browser's `localStorage` (D-38, D-39, D-40). A reload always lands on S1 in M-0 (or M-I).
 
@@ -1249,6 +1253,7 @@ No number or date sentence. The draft card shows the D-61 template text in the c
 - **Any other correction:** the draft is unchanged and this is shown and spoken:
   - Hindi: "विभाग या आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।"
   - English: "To change the department or the information you asked for, press 'Start again'."
+  - **(12 Dec) Changed (spec §3.11.6):** the message is now Hindi "आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।" / English "To change the information you asked for, press 'Start again'." The department is changed with the "दफ़्तर बदलें / Change the office" button (12.5). If that button is cut ([cut 2]), the old wording stays.
 
   The card colour for this message, and whether the D-7h message of 4.4.4 (which offers number, date and department changes) is ever shown on this path, are not decided (Q-9).
 - **Start again** on this screen: the existing "Start again" button of S2 and S3 is not on S1. Reaching Start again from read-back is not decided (Q-10).
@@ -1315,6 +1320,7 @@ With both settings off the line is unchanged. If only Change B ships, only the f
 - The step-2 next-step line (4.3A) says "...जो जानकारी आपके पास नहीं है, उसका 'नहीं है' वाला बटन दबाइए। / ...For anything you don't have, tap its 'don't have' button." This path has no such button (AC-117). D-63 says the D-36 lines are reused unchanged, so the line is kept until the main session decides (Q-18).
 - The read-back next-step line (4.3A) gives "'नंबर बदलो' / 'number badlo'" (English mode: "change the date") as the example change. On this path "number badlo" and "change the date" get the Start-again message (AC-113). Same handling, same question (Q-18).
 - The D-7h message (4.4.4) offers number, date and department changes. See Q-9.
+- **(12 Dec)** Q-10 is answered by the code: "Start again" on the read-back is `#start-again-s1` in /home/user/jawab-rti-voice/public/index.html (D-52). Q-12 and Q-18 are not touched by this round.
 
 ### 11.10 Designer choices (30 Nov, easy to change)
 
@@ -1344,3 +1350,247 @@ Blocking build: Q-3, Q-4, Q-6, Q-12, Q-14, Q-15, Q-18. The rest can take the des
 - **Q-16.** With `tts: true` and no browser Hindi voice, does the D-7c notice still show?
 - **Q-17.** Is `{provider}` written "Sarvam AI" (spec 3.9) or "Sarvam"?
 - **Q-18.** The two reused next-step lines in 11.9: keep as they are, or give this path its own wording?
+
+---
+
+## 12. (12 Dec) Final round: "Grievance help, then fix"
+
+Sources: spec.md §3.11, AC-146 to AC-175, Appendix T. Paths below are the repo files at /home/user/jawab-rti-voice/public/ (the same files as the /Users/... paths used above): `index.html`, `styles.css`, `app.js`, `engine/strings.js`.
+
+**What this section is.** No new screen, no new component and no new style. Every new element reuses one that exists. Every string the spec fixes is quoted from spec.md and not repeated here where it is long: the spec section is named instead. Where this section writes a string, it is because spec.md gives it (quoted) or it is an existing string reused (named). **No new wording is invented in this section.** All new Hindi is the product manager's unreviewed draft (spec §3.11).
+
+**Language rule for every new pair (AC-100, D-50).** With English chosen, a new pair on S1, S2 or S3 shows the English line first and larger, using the existing `en-first` classes in styles.css (`.pair.en-first`, `.prompt .pair.en-first`, `.status.en-first`). Buttons, headings and labels keep Hindi on top, as in section 0 item 6. New prompts are spoken in the chosen language like every follow-up; button labels, the order block, the grievance block and the notes are not spoken.
+
+**Components reused (name, file).**
+- Prompt, "पता नहीं" line, nudges: `#prompt-area`, `.block.prompt`, `#message-card` (index.html), 3.3, 4.4.1, 4.4.3.
+- Choice buttons for statuses and railway options: `#case-buttons` (two-column `.group`, `.btn.secondary.compact`, D-70 A; index.html line 52, `renderCaseButtons` in app.js).
+- "I don't have this" buttons: `#dont-have` (`.btn.secondary.compact`, `renderDontHave` in app.js).
+- Read-back buttons: `#accept`, `#start-again-s1` (index.html).
+- Tracker: `.tracker`, `.seg.done/.current/.upcoming` (styles.css), names `STEP_NAMES` in engine/strings.js.
+- Output: `.card`, `.summary-title`, `.group`, `.btn.primary`, `.copy-msg`, `<details class="fold">`, `.muted-line`, `#left-out` (index.html S3).
+- S2: `#nodraft-message`, `#nodraft-note`, `#start-again-s2`.
+
+### 12.1 Early stop for state and city bodies (spec §3.11.3, AC-146, AC-147)
+
+**Flow.** He sends the story (speech, or Send). The speak button shows "सोच रहा हूँ… / Working…" and is disabled (M-WORK), the transcript shows. If the story names a body in the §3.11.3 list, the app goes straight to S2. No follow-up, department prompt, confirm prompt or English-letters prompt appears first, on both paths, in both modes, and no `/api/llm` call is made.
+
+**Screen: S2 (section 5, 11.5), unchanged layout.** Tracker step 2, heading "यह RTI अभी नहीं बन सकता / This RTI cannot be made yet", the D-7e message card (section 5, shown and spoken), then the D-58 line below it (11.5, shown, not spoken), the step-2 next-step line "अब: 'फिर से शुरू करें' दबाइए। / Now: press 'Start again'.", the folded notices, and "Start again" in the fixed bar. No case list (that is D-7d only). The D-7e message and the D-58 line are the existing strings, word for word.
+
+| State | What shows |
+|---|---|
+| Empty | not applicable |
+| Loading | M-WORK on S1 until S2 appears |
+| Error | none new; D-7a, D-7b, D-7f, D-7i, D-7k as before |
+| Success | S2 as above. "Start again" returns to M-0 with "My application is stuck" selected and the D-44 question empty (D-52, D-60) |
+
+**Not stopped** (rows P1-N, W-D, P4-2, AC-112): the app continues as today (central keyword on the stuck path, an exception phrase on the information path). Nothing on screen tells him why.
+
+### 12.2 PF follow-ups: status prompt (spec §3.11.2, AC-151)
+
+Applies to S1 step 2 when the case is `pf` and status is missing. Frame, heading, tracker step 2 and next-step line are the existing ones (4.3A).
+
+**Prompt area, top to bottom:**
+1. The round prompt for the other missing facts (4.4.1 rows). When only the status is missing, this part is absent and the status line below is the whole prompt.
+2. The status line, appended to the same pair, word for word as in spec §3.11.2 "Follow-ups": "और क्या आपका क्लेम खारिज हुआ था या अभी लंबित है? / And was your claim rejected, or is it still pending?" Spoken with the rest of the prompt.
+3. The "पता नहीं" pair (4.4.1), as its own pair.
+
+**Buttons, directly under the prompt** (D-70 A: before the transcript card), in `#case-buttons`, two columns:
+
+| Button | Hindi / English (spec §3.11.2) | Effect |
+|---|---|---|
+| 1 | खारिज हुआ / Rejected | status = rejected, no count |
+| 2 | अभी लंबित है / Still pending | status = pending |
+| 3 | पता नहीं / Don't know | status stays not given |
+
+Then, below them, the existing "don't have" buttons for the claim ID and the date when those are also asked (4.4.1). A tapped status button disappears with its group, and nothing is spoken (the D-45 rule). When every fact asked in the round is settled by buttons, the round ends at once. The tapped label is added to "Your answers" in the panel (4.6 row 6). The panel gets no new row (designer choice B-1).
+
+**With English chosen:** the prompt pair is English first. The three buttons keep Hindi on top.
+
+| State | What shows |
+|---|---|
+| Empty | the prompt and the three buttons |
+| Loading | M-WORK after a spoken or typed answer; a button tap handles at once |
+| Error | D-7b, D-7f, D-7k cards, with the prompt and the buttons shown again under them (A-6) |
+| Success | next prompt, or the identifier prompts (12.4), or read-back |
+
+The status is not asked when it is given in the story, or on the information path.
+
+### 12.3 Read-back for PF and for the new facts (spec §3.11.2, §3.11.5, AC-18 as amended by AC-167)
+
+The read-back screen (4.4.4) keeps its layout and order. After the number and date sentences and before "RTI में ये सवाल होंगे। / The RTI will ask these questions.", it shows, each as its own pair and each spoken in the chosen language, only the items that are given:
+
+- **`pf`**, in this order:
+  1. "EPFO दफ़्तर: {office} / EPFO office: {office}" (spec §3.11.2)
+  2. "राशि: ₹{amount} / Amount: Rs {amount}" (spec §3.11.2)
+  3. the UAN sentence: "मेरा UAN {uan} है। / My UAN is {uan}." (the text sentence of spec §3.11.2)
+  4. the status sentence (status_hi / status_en of spec §3.11.2: rejected with its count and date, or "इस पर अब तक निर्णय नहीं हुआ है। / It has not been decided yet.")
+- **Every other case:** the identifiers sentence, then each progress-fact sentence, as spec §3.11.5 words them ("मेरे आवेदन की पहचान के लिए विवरण: …" / "Details to identify my application: …", then the fixed fact sentences), in that order.
+
+Pairs for facts that are not given are left out, as today. The questions below it are the D-1 four, or R1 to R4 for a rejected PF claim (spec §3.11.2). The draft card shows the full text as built. A Devanagari office or identifier is shown in the read-back as he gave it and is left out of the English draft text only (12.4).
+
+**Corrections (spec §3.11.4, AC-152, AC-153).** No new screen element and no new message.
+- A reply with one or more recognised operations: M-WORK, then every operation is applied in the order said, the draft card and the read-back sentences are replaced by the updated ones, the panel rows update, the read-back is spoken again, and the tracker is step 3 (12.6). Nothing says which operations were applied; he sees them in the new read-back.
+- "Remove number" on the "Yes" path: the number sentence disappears from the read-back, and the number shows as "नहीं बताया गया / Not given" in the panel and summary card (as today). After "No" it shows "नहीं है / Don't have one" (D-53).
+- A reply with no recognised operation, or a UAN swap when the claim number is not exactly 12 digits: the existing D-7h message (4.4.4), draft unchanged, and the editing note from the second such reply in a row. D-7h wording is not changed.
+- The next-step line at read-back is unchanged ("... जैसे 'नंबर बदलो'").
+
+### 12.4 Identifier prompts when there is no reference number (spec §3.11.5, AC-154, AC-156)
+
+**When.** The number is not given by any route ("No" on D-44, the "don't have the number" button, a D-7l phrase), the case is known, and the follow-up rounds are done. Shown before read-back, one identifier per prompt, each asked once, in the spec's table order for the case. An identifier already given is not asked. These prompts do not use up one of the three rounds and are shown even after three rounds. The Aadhaar number is never asked. The passport file number is asked only after "No".
+
+**Screen: S1 step 2 (follow-up screen), existing frame.** Tracker step 2, follow-up heading and explanation (4.3A), the panel (4.6).
+
+**Prompt area:**
+1. The prompt, word for word from the spec §3.11.5 table (Hindi above English; English first when English is chosen), spoken. Example (pf): "कृपया अपना UAN बताइए। / Please tell me your UAN."
+2. The "पता नहीं" pair (4.4.1). A D-7l phrase leaves the identifier not given (designer choice B-2: the D-31 rule that every follow-up prompt ends with this pair is applied).
+
+**Button, directly under the prompt:** one `#dont-have` button, "मेरे पास यह नहीं है / I don't have this" (spec §3.11.5). A tap leaves that identifier not given, the prompt is not shown again, nothing is spoken, and the next identifier prompt or the read-back appears at once. The tapped label is added to "Your answers" in the panel. The next-step line is the existing step-2 line (4.3A), which already tells him to tap the "don't have" button.
+
+**Answer handling and messages.**
+- Speech or typing, cleaned as D-60, at most 100 characters. Over 100: the existing D-62 too-long prompt with {max} = 100 (11.4), not counted.
+- UAN not exactly 12 digits: not kept, and the same UAN prompt is shown again once more. No error message is shown, because spec.md gives no wording (question 3 in the report). The second answer, if again not 12 digits, leaves the UAN not given and the flow moves on.
+- D-7b, D-7f and D-7k nudges appear as in 4.4.3, with the prompt and the button shown again under them.
+
+**Tracker and panel.** No change to the panel's six rows. The identifier values are not shown in the panel (B-1).
+
+**On the output screen.**
+- Given identifiers go into the texts as spec §3.11.5 says. For `pf` they are the UAN and office fields.
+- A Devanagari identifier value (or office) is left out of the English text and the grievance text and kept in the Hindi text. The S3 left-out card (`#left-out`, 6.2 item 2D) shows the D-48 message with the field's label in place of {नाम/पता} / {name/address}. The label is the table's label, for example "EPFO दफ़्तर / EPFO office" or "पासपोर्ट सेवा केंद्र / Passport Seva Kendra". D-6 check 6 passes (AC-156). The last sentence of the D-48 message ("or type it in English letters in My details") does not fit an identifier. Spec.md fixes the wording, so it is kept as written (question 4 in the report).
+- After "No" the number row shows "नहीं है / Don't have one" (D-53). "Ready to file" is not affected by missing identifiers.
+
+| State | What shows |
+|---|---|
+| Empty | the prompt, the "पता नहीं" pair, the button |
+| Loading | M-WORK after an answer |
+| Error | nudge cards, too-long prompt, UAN asked again (above) |
+| Success | next identifier prompt, or read-back with the sentences in 12.3 |
+
+### 12.5 Smaller fixes on S1
+
+**Railway zone options (spec §3.11.6, AC-161; Claude mode, information path; [cut 3]).** Replaces the D-71 confirm prompt only when the LLM returned two or more valid `department_options`. With one valid suggestion, or none, the D-71 prompt of section 11 and engine/strings.js (`suggest`, `suggestYes`, `suggestNo`) is unchanged. No-key mode is unchanged.
+- Prompt area: "कौन-सा दफ़्तर सही है? / Which office is right?" (spec §3.11.6), spoken, with the "पता नहीं" pair as on the D-71 prompt.
+- Buttons in `#case-buttons`, two columns, 2 to 4 option buttons in the order returned, then "नहीं, दूसरा बताऊँगा / No, I'll name it" (the existing `suggestNo` string). An option button shows the department name once, in the button's first line, with no second line (a proper noun; designer choice B-3). No name containing "/" is ever shown (AC-161).
+- A tap, or a typed or spoken ordinal or name (spec), sets the department to that option exactly, then the department goes through the D-62, D-63 and §3.11.3 checks as for "Yes, this one". Nothing is spoken on a tap. The option names are not spoken; only the question is.
+- "No, I'll name it" gives the D-60 department prompt (11.4 prompt 1), as today.
+
+| State | What shows |
+|---|---|
+| Empty | not applicable |
+| Loading | the options prompt shows while `/api/llm` runs only if the options have already arrived; otherwise M-WORK as in 11.3 |
+| Error | stub error or timeout: the D-71 or D-60 behaviour, no options |
+| Success | read-back with the chosen department |
+
+**Change the office, information-path read-back (spec §3.11.6, AC-162; [cut 2]).**
+- A button "दफ़्तर बदलें / Change the office" (`.btn.secondary`, full width, same style as `#start-again-s1`), on the information-path read-back only, directly after "ठीक है, आगे बढ़ें / Looks right, continue" and before "फिर से शुरू करें / Start again". The D-70 D order of AC-137 is kept. It is never shown on the stuck path. It is hidden while recording or Working (A-11).
+- Tap, or a reply with an office word and a change word: the read-back sentences, draft card, questions header, editing note and the three read-back buttons are hidden, and the prompt area shows the D-60 department prompt (11.4 prompt 1, with the "पता नहीं" pair), spoken. The tracker is step 2 and the heading is the follow-up heading while it shows (designer choice B-4, per AC-52). No suggestion options are shown here. If the reply also names an office after those words, that name is used at once and this prompt is not shown.
+- Answer: the department goes through D-62 (English-letters prompt, too-long prompt), D-63 and §3.11.3 (state body: S2 with D-7e and the D-58 line, 12.1). On success the read-back is shown and spoken again with the new department in the first sentence (11.6 item 1), the same questions, tracker step 3, and the panel row for the department updated. These prompts do not use the three-prompt budget.
+- A D-7l phrase (for example "pata nahi") returns to the read-back with the department unchanged, and no message. An empty or under-2-word speech transcript gets the D-7b nudge and the prompt stays (the existing rule, AC-32). A typed empty box cannot be sent.
+- There is no cancel button; "pata nahi" is the way back (designer choice B-5).
+- "number badlo", "change the date" and other corrections on this path get the changed Start-again message (11.6, spec §3.11.6), shown and spoken.
+
+| State | What shows |
+|---|---|
+| Empty | not applicable |
+| Loading | M-WORK |
+| Error | D-7b, D-7f, D-7k nudges; English-letters and too-long prompts |
+| Success | read-back with the new department; or S2 for a state body |
+
+### 12.6 Tracker, Send button and microphone (spec §3.11.6)
+
+**Tracker, both paths ([cut 1], AC-160).** The tracker (3.4, `STEP_NAMES`) uses the existing marks (tick, filled number, outlined number) and the existing names. Step 4 is "चरण 4 / 6: स्वीकार या सुधार / Step 4 of 6: Accept or correct".
+
+| Moment | Segments | Text |
+|---|---|---|
+| Read-back shown, nothing yet done | 1 and 2 ticked, 3 current | चरण 3 / 6: ड्राफ़्ट जाँचिए |
+| First speak-button tap, or first character typed in the type box, or tap on "ठीक है, आगे बढ़ें / Looks right, continue" | 1 to 3 ticked, 4 current | चरण 4 / 6: स्वीकार या सुधार |
+| Reply handled: correction read back, or a D-7h or nudge message | back to 3 current | as row 1 |
+| Microphone denied (D-7a) | the step before the tap (4.3) | |
+| Output screen, reached by "Looks right, continue", by typed "yes" or by "theek hai" | 1 to 4 ticked, 5 current | चरण 5 / 6: कॉपी और फ़ाइल |
+| .ics button pressed | all six ticked | चरण 6 / 6: रिमाइंडर / Step 6 of 6: Reminder, with the D-36 step-6 next-step line (6.2 item 0) |
+
+Step 4 stays until the reply is handled, even if he deletes what he typed (designer choice B-6). Step 4 is never skipped: the output screen always shows 1 to 4 ticked.
+
+**Send button does not move when read-aloud ends (AC-158).** The "भेजें / Send" button (`#type-send`, in `#type-box`) keeps the same position, to within 1 px, from the moment speech starts until 1 second after it ends, at 375×667, on the main screen after setup, on follow-up screens and on the read-back screen, whatever ends the speech (`onend`, the D-51 watchdog, or the end of the audio). Design requirements:
+1. The speak bar (`#hold-bar`, `.hold-label`) has the same height in every state. The label area reserves the height of the tallest label at that width (the Listening and Speaking labels wrap to more lines than "दबाइए और बोलिए / Tap and speak"), so changing the label never changes the height. This applies when the bar is in the page (setup state, 768 px and wider, `.bottom-bar.inline`) and when it is fixed.
+2. The content's bottom padding (`#s1 .content`) does not depend on the button state.
+3. Nothing above the type box is added, removed or resized when speech ends: no notice, no card, no scroll-to-prompt. The app's own scroll (the `scrollIntoView` calls in app.js) runs when a new prompt appears, not when speech ends.
+4. The likely cause is the label height change in requirement 1. This is a hypothesis; the build reproduces it first (CLAUDE.md rule 5).
+
+**Microphone visible without scrolling at 375×667 (AC-159).** After the last setup tap (language, path, and on the stuck path the D-44 answer), the speak button is in the fixed bar (`.bottom-bar`, D-70 B, at most 128 px high, so its top is at y = 539 or lower) and lies fully inside the viewport, with no scroll by the tester. The in-page copy used in the setup state is removed at that tap, so the button is not shown twice. At its centre point `document.elementFromPoint` returns the button or inside it, so the bar is above the page content and nothing (type box, cards, the page's own scroll) covers it. This holds with Hindi and English chosen, on both paths, and with saved details and one My RTIs entry (these only add the two M-0 buttons, which scroll). On the information path setup is complete once a language is chosen (D-67 Q-3, `setupMissing` in app.js). After the app's own scroll to the next-step line, the next-step line and the type box fill the 539 px above the bar.
+
+### 12.7 S3 output for PF: order block and grievance block (spec §3.11.7, AC-163 to AC-166)
+
+Only the `pf` case on the stuck path. The other seven cases, and the information path, show the S3 of section 6 and 11.7 with no order block and no grievance block, and keep the D-3 file-today line (AC-166).
+
+**Position.** After the status box and the "Not given" card, and before the summary card, as one wrapper (`.group`). Inside it, top to bottom: the order block, then the grievance block. The wrapper is directly above the summary card, and the grievance block is directly below the order block. spec.md AC-163 ("order block directly above the summary card") and AC-164 ("grievance block directly below the order block") cannot both hold for two separate siblings; the wrapper satisfies both for the block as a whole (question 1 in the report).
+
+```
+| [status, failed checks, Not given]       |
+| +-- order block (.card) ---------------+ |
+| | आपका PF कैसे निकलवाएँ, क्रम से         | |  title, like .summary-title
+| | Getting your PF released, in order   | |
+| | 1. आज: ... / 1. Today: ...           | |
+| | 2. अगर {N} दिन में ... / 2. If ...    | |
+| +--------------------------------------+ |
+| +-- grievance block (.group) ----------+ |
+| | EPFO शिकायत पोर्टल के लिए शिकायत ...   | |  title pair
+| | {portal name} {portal URL}           | |  plain text, breaks inside words
+| | Jawab ने यह पोर्टल ख़ुद नहीं जाँचा है। | |  .muted-line, while unverified
+| | [ शिकायत कॉपी करें / Copy complaint ] | |  .btn.primary, visible
+| | (copy feedback line)                 | |
+| | > शिकायत का टेक्स्ट देखें / See ...    | |  closed <details class="fold">
+| +--------------------------------------+ |
+| +-- सारांश / Summary (existing) --------+ |
+```
+
+**Order block** (a `.card`; title style as `.summary-title`: Hindi bold `--info`, English muted; the two numbered lines as plain pairs). Wording is spec §3.11.7, word for word: the title "आपका PF कैसे निकलवाएँ, क्रम से / Getting your PF released, in order", line 1 "1. आज: नीचे दी गई शिकायत EPFO के शिकायत पोर्टल पर दर्ज करें। / 1. Today: file the complaint below on the EPFO grievance portal.", line 2 "2. अगर {N} दिन में हल न हो, तो नीचे दिया RTI, RTI Online पर फ़ाइल करें। / 2. If it is not resolved in {N} days, file the RTI below on RTI Online."
+- {N}: shown only when research.md records N with a source ([cut 4]: never). Without it line 2 has no "{N} दिन में" / "in {N} days" (spec). Nothing on screen marks N as unverified, because spec.md gives no wording for that.
+- **If the grievance text is cut ([cut 5], AC-165):** the grievance block is absent and line 1 is "1. आज: EPFO के शिकायत पोर्टल पर शिकायत दर्ज करें। / 1. Today: file a complaint on the EPFO grievance portal."
+- The "file today" line (6.2 item 10) is not shown for `pf`. The `.ics` button, its reminder and the step-6 behaviour are unchanged.
+
+**Grievance block** ([cut 5]; a `.group`, the same pattern as the English-text group in 6.1):
+1. Title pair, spec §3.11.7: "EPFO शिकायत पोर्टल के लिए शिकायत (अंग्रेज़ी में) / Complaint for the EPFO grievance portal (in English)".
+2. The portal name and URL exactly as recorded in research.md, as plain text (not a link, like "rtionline.gov.in" in the filing steps, 6.2 item 9). Long Latin strings break inside words.
+3. While research.md marks them unverified: the `.muted-line` "Jawab ने यह पोर्टल ख़ुद नहीं जाँचा है। / Jawab has not checked this portal itself."
+4. Copy button, `.btn.primary`, "शिकायत कॉपी करें / Copy complaint", visible without a tap, with its `.copy-msg` line using the existing D-17 messages "कॉपी हो गया / Copied" and "कॉपी नहीं हुआ। टेक्स्ट चुनकर खुद कॉपी करें। / Copy failed. Select the text and copy it yourself." (6.3). It copies exactly the grievance text (AC-164).
+5. A closed `<details class="fold">` (no `open` attribute each time S3 is shown), summary "शिकायत का टेक्स्ट देखें / See the complaint text" (at least 48 px high, with the fold marker, as the D-70 E folds), holding the text in a `.card.text` with `lang="en"`.
+
+**Text.** English only, spec §3.11.7 template, built from the same facts as the RTI text. A Devanagari value is left out (12.4).
+
+**English chosen.** The order block and grievance block pairs are English first (AC-100). The summary-title style follows `.summary-title.en-first`.
+
+| State | What shows |
+|---|---|
+| Empty | not applicable (S3 is reached with a draft) |
+| Loading | none; rendered at once |
+| Error | copy failure line, as 6.3. Grievance text cut: block absent, fallback line 1 |
+| Success | order block, then grievance block, with the fold closed |
+
+**Height.** AC-167 caps the two blocks, fold closed, at 400 px at 375 px width. With the spec's fixed words at 18 and 16 px, the two blocks come to about 800 px (estimate, not measured). Nothing is shortened to reach the cap. QA records the measured value and the main session rules on it, as for the D-70 pixel caps (question 2 in the report).
+
+### 12.8 Designer choices (12 Dec, easy to change)
+
+- **B-1.** The panel gets no PF rows and no identifier rows. Only "Your answers" gains the tapped or typed answers.
+- **B-2.** Identifier prompts show the "पता नहीं" pair (D-31).
+- **B-3.** Railway option buttons show the name once, no English second line.
+- **B-4.** While the office-change prompt shows, the tracker is step 2.
+- **B-5.** The office-change prompt has no cancel button; "pata nahi" returns.
+- **B-6.** Step 4 stays after he deletes what he typed, until the reply is handled.
+- **B-7.** The grievance block sits inside one wrapper with the order block (12.7).
+- **B-8.** The portal name and URL are plain text, not a link.
+
+### 12.9 Not in this design (spec §4 and §3.11)
+
+Hindi grievance text, grievance help for other cases or the information path, CPGRAMS, filing for the user, regional office routing and addresses, railway choice in no-key mode, progress facts outside the list, and any change to the main screen, the strip or the other seven cases' wording. S6 (My RTI entry) is unchanged: the grievance text is not saved there (spec §3.11.7 does not ask for it).
+
+### 12.10 Questions that the spec leaves open
+
+Listed in the report to the main session: the order and grievance block position (12.7), the 400 px cap (12.7), the UAN re-ask message (12.4), and the D-48 message tail for identifiers (12.4).
+
+### 12.11 Appendix T cross-reference
+
+W-A, W-A-corr, S1 and C1 to C7: 12.2, 12.3, 12.7. W-B, P1-1 to P1-3 and P1-N: 12.1. W-C, S2 and C8: 12.5. W-D, P4-1 to P4-3: 12.4, 12.6. P2-1 to P2-3: 12.2, 12.3, 12.4. N-1: 12.7 (no blocks).
+
+### 12.12 Cut items (spec §3.11.11)
+
+[cut 1] 12.6 tracker rows 2, 3 and 5 to 6 (step 4 and step 6). [cut 2] the "दफ़्तर बदलें / Change the office" button, its prompt, and the 11.6 message change. [cut 3] the railway options. [cut 4] {N} in order line 2. [cut 5] the grievance block, with order line 1 as its fallback. A cut item's elements and wording do not appear. Never cut: 12.1 to 12.4, 12.3 corrections, the mic visible at 375×667, the Send button fix, the order block.
