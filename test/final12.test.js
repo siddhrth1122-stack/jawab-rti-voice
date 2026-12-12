@@ -4,8 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { startApp, startStub, llmAdapter, transcriptOf, toolUse } from './helpers.js';
-import { newSession, handleTranscript, setHasNumber } from '../public/engine/dialogue.js';
-import { S } from '../public/engine/strings.js';
+import * as dialogue from '../public/engine/dialogue.js';
+import { newSession, handleTranscript, setHasNumber, acceptDraft, dontHave } from '../public/engine/dialogue.js';
+import { S, QUESTIONS, followupPrompt } from '../public/engine/strings.js';
+import { renderDraft, buildOutput, readbackScript } from '../public/engine/template.js';
 import { BODY_NAMES, INFO_STOP_EXCEPTIONS } from '../public/engine/authorities.js';
 import { earlyStop } from '../public/engine/extract.js';
 
@@ -122,4 +124,148 @@ test('AC-147: each body name alone stops a story on both paths; each exception p
   }
   assert.equal(earlyStop('police verification of my passport', 'stuck'), false); // D-5 keyword: the central row is used
   assert.ok(earlyStop('ज़मीन का मामला', 'stuck') && earlyStop('Electricity Board', 'info'));
+});
+
+// ---- Problem 2: PF facts, text, R1-R4, status follow-up (AC-148 to AC-151) ----
+
+const R_EN = [
+  'A copy of each order or note by which my above claim was rejected, and the reasons for each rejection recorded in the file.',
+  'The rule, circular or instruction relied on for each rejection, with a copy of the relevant part.',
+  'The names and designations of the officers who decided each rejection.',
+  'The current status of my above claim, and the date-wise progress made on it from the date of receipt to the date of your reply, including the movement of the file.',
+];
+const R_HI = [
+  'मेरे उपरोक्त दावे को खारिज करने वाले प्रत्येक आदेश या नोट की प्रति, तथा फ़ाइल में दर्ज प्रत्येक अस्वीकृति के कारण।',
+  'प्रत्येक अस्वीकृति के लिए जिस नियम, परिपत्र या निर्देश का सहारा लिया गया, उसके संबंधित अंश की प्रति सहित।',
+  'प्रत्येक अस्वीकृति का निर्णय लेने वाले अधिकारियों के नाम और पदनाम।',
+  'मेरे उपरोक्त दावे की वर्तमान स्थिति, तथा दावा प्राप्ति की तारीख से आपके उत्तर की तारीख तक उस पर हुई तारीख-वार प्रगति, फ़ाइल की आवाजाही सहित।',
+];
+const D1_EN = [1, 2, 3, 4].map((n) => QUESTIONS.en[n]);
+const D1_HI = [1, 2, 3, 4].map((n) => QUESTIONS.hi[n]);
+const NOT_DECIDED_EN = 'It has not been decided yet.';
+const NOT_DECIDED_HI = 'इस पर अब तक निर्णय नहीं हुआ है।';
+const CLAIM_ID = { hi: 'क्लेम आईडी', en: 'claim ID' };
+
+const hasQuestions = (text, list) => list.every((q, i) => text.includes(`${i + 1}. ${q}`));
+const contains = (text, parts, label) => { for (const p of parts) assert.ok(text.includes(p), `${label}: missing ${p}\n${text}`); };
+
+// The 7 Dec live reply to story A (HANDOFF.md): the UAN as the claim number, no follow-up.
+const pfClaude = (task, t) => {
+  if (task !== 'extract') return null;
+  if (t === STORY_A) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100234567890', date: { day: null, month: 3, year: 2025 } };
+  if (t.startsWith('My EPF final settlement')) return { ...EXTRACT_NONE, case_ids: ['pf'], number: 'UPNOI00123450000012345', date: { day: 10, month: 6, year: 2025 } };
+  if (t.startsWith('PF ka paisa')) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100234567890', date: { day: null, month: 8, year: 2025 }, still_missing: ['number'] };
+  if (t.startsWith('मैंने जनवरी 2026')) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100987654321', date: { day: null, month: 1, year: 2026 } };
+  if (t.includes('PUPUN')) return { ...EXTRACT_NONE, number: 'PUPUN00123450000098765' };
+  if (/PF/.test(t)) return { ...EXTRACT_NONE, case_ids: ['pf'] };
+  return null;
+};
+
+test('AC-148: row W-A gives its expected result in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    const r = await run([STORY_A], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(r.session.phase, 'followup', mode);
+    assert.deepEqual(r.view.promptPairs[0], followupPrompt(['number'], CLAIM_ID), `${mode}: only the claim number is asked`);
+    const r2 = await run(['PUPUN00123450000098765'], r.session, { ...opts, lang: 'en' });
+    assert.equal(r2.session.phase, 'readback', mode);
+    const out = acceptDraft(r2.session).view.output;
+    contains(out.en, ['(application/claim number: PUPUN00123450000098765)', 'for Rs 48000', '(EPFO office: Pune)', 'My UAN is 100234567890.', 'It was rejected 2 times.'], `W-A ${mode}`);
+    assert.equal(out.en.split('100234567890').length, 2, `${mode}: the UAN appears once`);
+    assert.ok(!out.en.includes(NOT_DECIDED_EN));
+    assert.ok(hasQuestions(out.en, R_EN) && hasQuestions(out.hi, R_HI), `${mode}: R1-R4`);
+    contains(out.hi, ['(आवेदन/दावा संख्या: PUPUN00123450000098765)', 'राशि ₹48000', '(EPFO दफ़्तर: Pune)', 'मेरा UAN 100234567890 है।', 'यह दावा 2 बार खारिज किया गया।'], `W-A hi ${mode}`);
+    assert.ok(!out.hi.includes(NOT_DECIDED_HI));
+  }, pfClaude);
+});
+
+test('AC-149: rows P2-1, P2-2 and P2-3 give their expected results in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    // P2-1
+    let r = await run(['My EPF final settlement claim for Rs 1,20,000 in Form 19 was rejected 3 times by the Noida PF office. I applied on 10 June 2025. UAN 101234567890, claim ID UPNOI00123450000012345.'], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(r.session.phase, 'readback', `P2-1 ${mode}: no follow-up`);
+    let out = acceptDraft(r.session).view.output;
+    contains(out.en, ['(Form 19)', '10 June 2025', '(application/claim number: UPNOI00123450000012345)', 'for Rs 120000', '(EPFO office: Noida)', 'My UAN is 101234567890.', 'It was rejected 3 times.'], `P2-1 ${mode}`);
+    assert.ok(hasQuestions(out.en, R_EN));
+    // P2-2
+    r = await run(['PF ka paisa nikalne ke liye August 2025 mein claim dala tha, 35000 rupaye ka. Mera UAN 1002 3456 7890 hai. Do baar reject ho gaya, koi reason nahi bataya. Delhi wale office mein hai.'], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(r.session.phase, 'followup', `P2-2 ${mode}`);
+    assert.deepEqual(r.view.promptPairs[0], followupPrompt(['number'], CLAIM_ID), `P2-2 ${mode}: only the claim number`);
+    r = dontHave(r.session, 'number', { lang: 'en' });
+    assert.equal(r.session.phase, 'readback', `P2-2 ${mode}: no identifier prompt`);
+    out = acceptDraft(r.session).view.output;
+    contains(out.en, ['August 2025', 'for Rs 35000', '(EPFO office: Delhi)', 'My UAN is 100234567890.', 'It was rejected 2 times.'], `P2-2 ${mode}`);
+    assert.ok(out.notGiven && out.notGiven.en.includes('claim ID'), `P2-2 ${mode}: claim ID not given`);
+    // P2-3
+    r = await run(['मैंने जनवरी 2026 में पीएफ क्लेम लगाया था, तब से पेंडिंग है। पचास हज़ार रुपये का है, लखनऊ ऑफिस में। मेरा यूएएन 100987654321 है।'], start({ has: 'yes' }), { ...opts, lang: 'hi' });
+    assert.equal(r.session.phase, 'followup', `P2-3 ${mode}`);
+    assert.deepEqual(r.view.promptPairs[0], followupPrompt(['number'], CLAIM_ID), `P2-3 ${mode}: only the claim number`);
+    r = await run(['पता नहीं'], r.session, { ...opts, lang: 'hi' });
+    assert.equal(r.session.phase, 'readback', `P2-3 ${mode}`);
+    out = acceptDraft(r.session).view.output;
+    contains(out.en, ['for Rs 50000', 'My UAN is 100987654321.', NOT_DECIDED_EN], `P2-3 ${mode}`);
+    assert.ok(!out.en.includes('EPFO office'), `P2-3 ${mode}: no office part in English`);
+    assert.ok(hasQuestions(out.en, D1_EN));
+    contains(out.hi, ['₹50000', '(EPFO दफ़्तर: लखनऊ)'], `P2-3 hi ${mode}`);
+    assert.ok(!/[\u0900-\u097F]/.test(out.en), `P2-3 ${mode}: no Devanagari in English`);
+  }, pfClaude);
+});
+
+const pfBase = (over = {}) => ({ ...newSession(), case_id: 'pf', has_number: 'yes', date: { day: null, month: 3, year: 2025 }, number: 'PUPUN1', ...over });
+
+test('AC-150: pf status sentences, R1-R4, D-1 questions', () => {
+  const cases = [
+    [{ status: 'rejected', rejection_count: 1 }, 'It was rejected once.', 'यह दावा एक बार खारिज किया गया।'],
+    [{ status: 'rejected', rejection_count: 2 }, 'It was rejected 2 times.', 'यह दावा 2 बार खारिज किया गया।'],
+    [{ status: 'rejected' }, 'It was rejected.', 'यह दावा खारिज किया गया।'],
+    [{ status: 'rejected', rejection_count: 2, rejection_date: { day: 5, month: 5, year: 2025 } }, 'It was rejected 2 times, most recently on 5 May 2025.', 'यह दावा 2 बार खारिज किया गया, आख़िरी बार 5 मई 2025 को।'],
+  ];
+  for (const [over, en, hi] of cases) {
+    const d = renderDraft(pfBase(over));
+    assert.ok(d.en.includes(` ${en} Please provide the following information:`), en);
+    assert.ok(d.hi.includes(` ${hi} कृपया निम्नलिखित सूचना प्रदान करें:`), hi);
+    assert.ok(!d.en.includes(NOT_DECIDED_EN) && !d.hi.includes(NOT_DECIDED_HI));
+    assert.ok(hasQuestions(d.en, R_EN) && hasQuestions(d.hi, R_HI));
+  }
+  let d = renderDraft(pfBase({ status: 'pending' }));
+  assert.ok(d.en.includes(NOT_DECIDED_EN) && d.hi.includes(NOT_DECIDED_HI));
+  assert.ok(hasQuestions(d.en, D1_EN) && hasQuestions(d.hi, D1_HI));
+  d = renderDraft(pfBase());
+  assert.ok(!d.en.includes(NOT_DECIDED_EN) && !d.en.includes('rejected') && !d.hi.includes(NOT_DECIDED_HI));
+  assert.ok(hasQuestions(d.en, D1_EN) && hasQuestions(d.hi, D1_HI));
+  // the full sentence, every part
+  d = renderDraft(pfBase({ form: 'Form 19', amount: '120000', office: 'Noida', uan: '101234567890', status: 'pending', date: { day: 10, month: 6, year: 2025 } }));
+  assert.ok(d.en.includes('I applied for a PF claim (Form 19) on 10 June 2025 (application/claim number: PUPUN1) for Rs 120000 (EPFO office: Noida). My UAN is 101234567890. It has not been decided yet. Please provide the following information:'));
+  assert.ok(d.hi.includes('मैंने 10 जून 2025 को पीएफ दावे (Form 19) के लिए आवेदन किया था (आवेदन/दावा संख्या: PUPUN1), राशि ₹120000 (EPFO दफ़्तर: Noida)। मेरा UAN 101234567890 है। इस पर अब तक निर्णय नहीं हुआ है। कृपया निम्नलिखित सूचना प्रदान करें:'));
+});
+
+test('AC-150: "do baar office gaya" sets no rejection; a UAN or amount is never the claim number; sawal do hatao on R1-R4', async () => {
+  let r = await run(['Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi'], start({ has: 'yes' }));
+  assert.notEqual(r.session.status, 'rejected');
+  assert.equal(r.session.rejection_count, null);
+  r = await run(['My PF claim for 48000 rupees, claim filed in March 2025, my UAN is 100234567890'], start({ has: 'yes' }));
+  assert.equal(r.session.uan, '100234567890');
+  assert.equal(r.session.amount, '48000');
+  assert.equal(r.session.number, null);
+  r = await run(['sawal do hatao'], { ...pfBase({ status: 'rejected' }), phase: 'readback' });
+  const d = renderDraft(r.session);
+  assert.ok(hasQuestions(d.en, [R_EN[0], R_EN[2], R_EN[3]]) && !d.en.includes('4. '));
+});
+
+test('AC-151: PF follow-ups ask the status with three buttons, in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    let r = await run(['Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi'], start({ has: 'yes' }), opts);
+    assert.deepEqual(r.view.promptPairs[0], followupPrompt(['number', 'date'], CLAIM_ID), `${mode}: AC-12 story`);
+    assert.deepEqual(dialogue.statusButtons(r.session), [], `${mode}: no status buttons`);
+    r = await run(['I applied for my PF claim in March 2025, claim number 12345'], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    assert.equal(r.session.phase, 'followup', mode);
+    assert.deepEqual(r.view.promptPairs[0], S.statusLine, `${mode}: the status line is the prompt`);
+    assert.deepEqual(dialogue.statusButtons(r.session).map((b) => b.pair), [S.statusRejected, S.statusPending, S.statusDontKnow]);
+    const rej = dialogue.pickStatus(r.session, 'rejected', { lang: 'en' });
+    assert.equal(rej.session.phase, 'readback');
+    let d = renderDraft(rej.session);
+    assert.ok(d.en.includes(' It was rejected. ') && hasQuestions(d.en, R_EN), mode);
+    const dk = dialogue.pickStatus(r.session, 'dont_know', { lang: 'en' });
+    d = renderDraft(dk.session);
+    assert.ok(!d.en.includes('rejected') && !d.en.includes(NOT_DECIDED_EN), mode);
+  }, (task, t) => (task === 'extract' && /PF/.test(t) ? { ...EXTRACT_NONE, case_ids: ['pf'], number: t.includes('12345') ? '12345' : null, date: t.includes('2025') ? { day: null, month: 3, year: 2025 } : null } : null));
 });
