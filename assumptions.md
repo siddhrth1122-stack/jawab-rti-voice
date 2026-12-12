@@ -172,7 +172,7 @@ Wording reviews (open questions 50 and 51) stay with him; the text ships as draf
 - `package.json` asks for Node 24.x; this session has Node 22. Tests pass on 22; nothing changed.
 - The AC-12 story "do baar office gaya" would set the office to "baar" under a naive "word before office" rule; assumption 7 avoids it. Reported in case the PM wants the stop-word list reviewed.
 
-## (12 Dec, 21:40 IST) Siddharth's approval of this plan
+## (13 Dec, 00:28 IST) Siddharth's approval of this plan
 
 Approved by Siddharth ("go with your recommendations, start the build"). His answers to the plan's questions:
 - **S-1:** he checks that the Claude and Sarvam keys are set for Vercel's Preview environment, not only Production.
