@@ -184,3 +184,7 @@ Approved by Siddharth ("go with your recommendations, start the build"). His ans
 ### (13 Dec, about 00:45 IST) Main-session ruling R-1
 
 Row W-A ("I applied for PF withdrawal in March 2025 from the Pune office") conflicts with D-32 addition (a) ("from" after a date never counts). Ruling: the English "from" counts as a D-32 after-marker only when it is not followed by "the", "a", "my" or "our"; se / से / since / tak / तक are unchanged. Kept behind one constant (`FROM_PLACE_WORDS` in public/engine/extract.js). Reason: Appendix T fixes the W-A result in both modes, and "from the Pune office" names a place, not a date range.
+
+## (13 Dec) Main-session ruling R-2: height of the PF order and grievance blocks
+
+Siddharth approved (12 Dec, "go with your recommendations") that the spec's fixed wording stays and the main session rules on the measured height. Measured by the developer at 375 px, fold closed: 736 px (Hindi) and 739 px (English). Ruling: the cap of 400 px in design 12.13 is replaced by 800 px, which the designer's estimate of the fixed wording already assumed. No text is shortened. QA records the measured value again and passes it if it is at most 800 px.
