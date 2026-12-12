@@ -760,3 +760,52 @@ export function ruleCorrections(text, caseId) {
   if (rows.length === 1 && (rows[0] !== caseId || !ops.length)) ops.push({ op: 'set_case', case_id: rows[0], pos: at((w) => true) });
   return ops.sort((a, b) => a.pos - b.pos);
 }
+
+// ---- §3.11.5 progress facts and identifiers said in the story (12 Dec) ----
+
+const POLICE_VERIFICATION = ['police verification', 'पुलिस वेरिफिकेशन'];
+const DONE_WORDS = ['done', 'complete', 'completed', 'ho gaya', 'ho gayi', 'ho chuka', 'हो गया', 'हो गई', 'हो गयी', 'हो चुका', 'पूरा', 'clear', 'cleared'];
+const NOT_DONE_WORDS = ['nahi', 'nahin', 'नहीं', 'नही', 'not', 'pending', 'पेंडिंग'];
+const EVERIFY = ['e-verify', 'e-verified', 'everify', 'everified', 'e verify', 'e verified', 'ई-वेरिफाई', 'ई वेरिफाई'];
+const BIOMETRIC = ['biometric', 'biometrics', 'बायोमेट्रिक'];
+const DOCUMENTS = ['documents submitted', 'document submitted', 'submitted the documents', 'submitted documents', 'submitted all documents',
+  'submitted all the documents', 'jama kar diye', 'jama kar diya', 'दस्तावेज़ जमा', 'कागज़ जमा'];
+const PSK_WORDS = ['passport seva kendra', 'पासपोर्ट सेवा केंद्र', 'psk'];
+
+// The §3.11.5 progress-fact ids said in a transcript, in the PROGRESS order (assumption 15).
+export function progressFacts(text) {
+  const tokens = tokenize(text);
+  const out = new Set();
+  for (let i = 0; i < tokens.length; i += 1) {
+    const pv = phraseMatchesAt(tokens, i, POLICE_VERIFICATION);
+    if (pv && !out.has('passport_done') && !out.has('passport_not_done')) {
+      for (let k = i + pv; k < i + pv + 4 && k < tokens.length; k += 1) { // the first done-word or negation within 4 words
+        if (phraseMatchesAt(tokens, k, NOT_DONE_WORDS)) { out.add('passport_not_done'); break; }
+        if (phraseMatchesAt(tokens, k, DONE_WORDS)) { out.add('passport_done'); break; }
+      }
+    }
+    const ev = phraseMatchesAt(tokens, i, EVERIFY);
+    if (ev && !negatedAt(tokens, i, ev)) out.add('itr_everified');
+    const bio = phraseMatchesAt(tokens, i, BIOMETRIC);
+    if (bio && !negatedAt(tokens, i, bio)) out.add('aadhaar_biometric');
+    const doc = phraseMatchesAt(tokens, i, DOCUMENTS);
+    if (doc && !negatedAt(tokens, i, doc)) out.add('documents');
+  }
+  return ['passport_done', 'passport_not_done', 'itr_everified', 'aadhaar_biometric', 'documents'].filter((id) => out.has(id));
+}
+
+// Identifiers said in a story: the Passport Seva Kendra (the place word before it) and an assessment year (2025-26).
+export function storyIdentifiers(text) {
+  const tokens = clauseTokens(text);
+  const out = {};
+  for (let i = 0; i < tokens.length; i += 1) {
+    if (!out.passport_psk && phraseMatchesAt(tokens, i, PSK_WORDS)) {
+      let k = i - 1;
+      while (tokens[k] && tokens[k].clause === tokens[i].clause && PLACE_STOP.has(tokens[k].norm) && k > i - 3) k -= 1;
+      if (isPlaceToken(tokens[k]) && tokens[k].clause === tokens[i].clause) out.passport_psk = tokens[k].raw;
+    }
+    const ay = toLatinDigits(tokens[i].raw).match(/^(20\d{2})-(\d{2})$/);
+    if (ay && !out.itr_ay && Number(ay[2]) === (Number(ay[1]) + 1) % 100) out.itr_ay = `${ay[1]}-${ay[2]}`;
+  }
+  return out;
+}

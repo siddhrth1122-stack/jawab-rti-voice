@@ -227,6 +227,22 @@ export const S = {
   statusPending: { hi: 'अभी लंबित है', en: 'Still pending' },
   statusDontKnow: { hi: 'पता नहीं', en: "Don't know" },
   officeLabel: { hi: 'EPFO दफ़्तर', en: 'EPFO office' }, // §3.11.2, §3.11.5
+  // §3.11.5 (12 Dec): identifier prompts, one per prompt, with this button; the 12.13 UAN message.
+  dontHaveThis: { hi: 'मेरे पास यह नहीं है', en: "I don't have this" },
+  uanTwelve: { hi: 'UAN में 12 अंक होते हैं। कृपया फिर से बताइए।', en: 'UAN has 12 digits. Please say it again.' },
+  identifierPrompts: {
+    pf_uan: { hi: 'कृपया अपना UAN बताइए।', en: 'Please tell me your UAN.' },
+    pf_office: { hi: 'आपका PF किस शहर के EPFO दफ़्तर में है?', en: "Which city's EPFO office is your PF with?" },
+    passport_file: { hi: 'आपकी रसीद पर पासपोर्ट फ़ाइल नंबर होता है। वह बताइए।', en: 'Your receipt shows a passport file number. Please tell me it.' },
+    passport_psk: { hi: 'आपने किस पासपोर्ट सेवा केंद्र में आवेदन किया था?', en: 'At which Passport Seva Kendra did you apply?' },
+    itr_ay: { hi: 'रिफंड किस असेसमेंट ईयर का है, जैसे 2025-26?', en: 'Which assessment year is the refund for, for example 2025-26?' },
+    civil_pension_department: { hi: 'आप किस मंत्रालय या विभाग से रिटायर हुए?', en: 'Which ministry or department did you retire from?' },
+    nps_employer: { hi: 'आपका NPS किस नियोक्ता या नोडल दफ़्तर से है?', en: 'Which employer or nodal office is your NPS with?' },
+    esi_employer: { hi: 'आपकी कंपनी (नियोक्ता) का नाम क्या है?', en: "What is your employer's name?" },
+    esi_branch: { hi: 'आपकी ESIC शाखा किस जगह है?', en: 'Where is your ESIC branch?' },
+    aadhaar_centre: { hi: 'आपने किस जगह के आधार केंद्र पर आवेदन किया था?', en: "At which place's Aadhaar centre did you apply?" },
+    post_office: { hi: 'किस डाकघर से भेजा था या खाता खोला था?', en: 'Which post office did you send it from, or open the account at?' },
+  },
   stepsFold: { hi: 'RTI Online पर फ़ाइल करने के 8 कदम', en: '8 steps to file on RTI Online' },
 };
 
@@ -451,6 +467,30 @@ export const QUESTIONS_R = {
     3: 'प्रत्येक अस्वीकृति का निर्णय लेने वाले अधिकारियों के नाम और पदनाम।',
     4: 'मेरे उपरोक्त दावे की वर्तमान स्थिति, तथा दावा प्राप्ति की तारीख से आपके उत्तर की तारीख तक उस पर हुई तारीख-वार प्रगति, फ़ाइल की आवाजाही सहित।',
   },
+};
+
+// §3.11.5: each case's identifiers, in the table order, with their labels. The Aadhaar number is never asked.
+export const IDENTIFIERS = {
+  pf: [{ key: 'pf_uan', label: { hi: 'UAN', en: 'UAN' } }, { key: 'pf_office', label: { hi: 'EPFO दफ़्तर', en: 'EPFO office' } }],
+  passport: [
+    { key: 'passport_file', label: { hi: 'पासपोर्ट फ़ाइल नंबर', en: 'Passport file number' }, afterNoOnly: true }, // Open question 52
+    { key: 'passport_psk', label: { hi: 'पासपोर्ट सेवा केंद्र', en: 'Passport Seva Kendra' } },
+  ],
+  itr: [{ key: 'itr_ay', label: { hi: 'असेसमेंट ईयर', en: 'Assessment year' } }],
+  civil_pension: [{ key: 'civil_pension_department', label: { hi: 'जिस विभाग से रिटायर हुए', en: 'Department retired from' } }],
+  nps: [{ key: 'nps_employer', label: { hi: 'नियोक्ता या नोडल दफ़्तर', en: 'Employer or nodal office' } }],
+  esi: [{ key: 'esi_employer', label: { hi: 'नियोक्ता', en: 'Employer' } }, { key: 'esi_branch', label: { hi: 'ESIC शाखा', en: 'ESIC branch' } }],
+  aadhaar: [{ key: 'aadhaar_centre', label: { hi: 'आधार केंद्र', en: 'Aadhaar centre' } }],
+  post: [{ key: 'post_office', label: { hi: 'डाकघर', en: 'Post office' } }],
+};
+
+// §3.11.5 progress facts: fixed sentences, in this order, for the cases listed.
+export const PROGRESS = {
+  passport_done: { cases: ['passport'], en: 'Police verification has been completed.', hi: 'पुलिस वेरिफिकेशन पूरा हो चुका है।' },
+  passport_not_done: { cases: ['passport'], en: 'Police verification has not been done yet.', hi: 'पुलिस वेरिफिकेशन अभी तक नहीं हुआ है।' },
+  itr_everified: { cases: ['itr'], en: 'I have e-verified the return.', hi: 'मैंने रिटर्न ई-वेरिफाई कर दिया है।' },
+  aadhaar_biometric: { cases: ['aadhaar'], en: 'My biometrics have been taken.', hi: 'मेरा बायोमेट्रिक लिया जा चुका है।' },
+  documents: { cases: ['passport', 'itr', 'civil_pension', 'nps', 'esi', 'aadhaar', 'post'], en: 'I have submitted the documents.', hi: 'मैंने दस्तावेज़ जमा कर दिए हैं।' },
 };
 
 export const MONTHS_HI = ['जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];

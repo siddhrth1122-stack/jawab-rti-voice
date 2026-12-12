@@ -3,11 +3,11 @@
 
 import { AUTHORITIES, CASE_IDS, PENSION_CANDIDATES, rowById } from './authorities.js';
 import {
-  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber, INFO, infoTooLong,
+  S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber, INFO, infoTooLong, IDENTIFIERS,
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection, toLatinDigits,
-  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts, ruleCorrections,
+  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts, ruleCorrections, progressFacts, storyIdentifiers,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
@@ -59,6 +59,12 @@ export function newSession() {
     rejection_date: null,
     office: null, // the EPFO office, as said
     form: null, // 'Form 19' | 'Form 10C' | 'Form 31'
+    // §3.11.5 (12 Dec)
+    identifiers: {}, // key (strings.js IDENTIFIERS) -> value as said, for cases other than pf
+    progress: [], // progress-fact ids (strings.js PROGRESS)
+    id_asking: null, // the identifier asked now
+    id_asked: [], // identifiers already asked (each once)
+    uan_retry: false, // the UAN prompt was shown again once
   };
 }
 
@@ -99,6 +105,17 @@ function mergePfFacts(s, f) {
   }
   if (s.status === 'rejected' && f.rejection_count && !s.rejection_count) s.rejection_count = f.rejection_count;
 }
+
+// §3.11.5: progress facts and story identifiers from every transcript; one passport verification fact only.
+function mergeProgress(s, t) {
+  for (const id of progressFacts(t)) {
+    const passport = id.startsWith('passport_');
+    if (!s.progress.includes(id) && !(passport && s.progress.some((x) => x.startsWith('passport_')))) s.progress.push(id);
+  }
+  s.progress.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+  s.identifiers = { ...storyIdentifiers(t), ...s.identifiers };
+}
+const ORDER = ['passport_done', 'passport_not_done', 'itr_everified', 'aadhaar_biometric', 'documents'];
 
 // §3.11.2: the claim number is never a value taken as the UAN or the amount.
 const sameDigits = (a, b) => Boolean(a && b) && String(a).replace(/\D/g, '') === String(b).replace(/\D/g, '');
@@ -237,6 +254,7 @@ async function handleFacts(s, t0, opts) {
   const asked = s.last_asked;
   const t = normalizeNumbers(t0); // §3.11.4 number forms
   mergePfFacts(s, pfFacts(t));
+  mergeProgress(s, t);
   const llmExt = normaliseExtract(await callLlm(opts.llm, 'extract', t, {
     case_id: s.case_id,
     candidate_case_ids: s.candidate_case_ids,
@@ -287,10 +305,10 @@ async function handleFacts(s, t0, opts) {
 // After an answer or a D-45 tap: read-back, no draft, or the next round for the facts still missing.
 function nextRound(s, opts, llmExt) {
   let missing = missingFacts(s);
-  if (!missing.length) return toReadback(s, opts.details, opts.lang);
+  if (!missing.length) return identifierOrReadback(s, opts);
   if (s.rounds_used >= MAX_ROUNDS) {
     if (missing.includes('case')) return noDraft(s, 'unmatched', opts.lang);
-    if (!missing.includes('year')) return toReadback(s, opts.details, opts.lang);
+    if (!missing.includes('year')) return identifierOrReadback(s, opts);
     missing = ['year']; // D-56: the year is still asked once the rounds are used
   }
 
@@ -319,6 +337,67 @@ function nextRound(s, opts, llmExt) {
   return { session: s, view: mainView(s, pairs, pairs.map((p) => p[opts.lang])) };
 }
 
+// ---- §3.11.5 identifier prompts: number not given, case known, rounds done; outside the three rounds ----
+
+function identifierGiven(s, key) {
+  if (key === 'pf_uan') return Boolean(s.uan);
+  if (key === 'pf_office') return Boolean(s.office);
+  return Boolean(s.identifiers[key]);
+}
+
+function nextIdentifier(s) {
+  if (s.path !== 'stuck' || !s.case_id || s.number) return null;
+  if (s.has_number !== 'no' && !s.not_given.includes('number')) return null;
+  return (IDENTIFIERS[s.case_id] || []).find((d) => !s.id_asked.includes(d.key) && !identifierGiven(s, d.key)
+    && (!d.afterNoOnly || s.has_number === 'no')) || null;
+}
+
+// The next identifier prompt, or the read-back. before: pairs shown above the prompt (the 12.13 UAN message).
+function identifierOrReadback(s, opts, before = []) {
+  const d = nextIdentifier(s);
+  if (!d) {
+    s.id_asking = null;
+    return toReadback(s, opts.details, opts.lang);
+  }
+  s.phase = 'followup';
+  s.id_asking = d.key;
+  s.last_asked = [];
+  const pairs = [...before, S.identifierPrompts[d.key], S.pataNahiLine]; // design 12.4, B-2
+  s.last_prompt = pairs;
+  return { session: s, view: mainView(s, pairs, pairs.map((p) => p[opts.lang])) };
+}
+
+function handleIdentifier(s, t0, opts) {
+  const key = s.id_asking;
+  const v = cleanValue(t0); // D-60
+  if ([...v].length > DEPARTMENT_MAX) return infoTooLongView(s, DEPARTMENT_MAX, opts); // D-62, 100 characters, not counted
+  const t = normalizeNumbers(t0);
+  mergePfFacts(s, pfFacts(t));
+  mergeProgress(s, t);
+  if (isDontKnow(v)) { // D-7l: not given
+    s.id_asked.push(key);
+    return identifierOrReadback(s, opts);
+  }
+  if (key === 'pf_uan') {
+    const digits = toLatinDigits(t).replace(/\D/g, '');
+    if (digits.length !== 12) { // not kept; asked once more with the 12.13 message
+      if (s.uan_retry) {
+        s.id_asked.push(key);
+        return identifierOrReadback(s, opts);
+      }
+      s.uan_retry = true;
+      return identifierOrReadback(s, opts, [S.uanTwelve]);
+    }
+    s.uan = digits;
+  } else if (key === 'pf_office') {
+    s.office = s.office || v;
+  } else {
+    s.identifiers = { ...s.identifiers, [key]: v };
+  }
+  if (!s.id_asked.includes(key)) s.id_asked.push(key);
+  return identifierOrReadback(s, opts);
+}
+
 // ---- D-45 "don't have" buttons (P1: number and date) ----
 
 const resolved = (s, f) => {
@@ -336,6 +415,7 @@ function numberLabel(s) {
 // One button per number or date fact asked in this round and not yet resolved.
 export function dontHaveButtons(session) {
   if (session.phase !== 'followup') return [];
+  if (session.id_asking) return [{ fact: 'identifier', pair: S.dontHaveThis }]; // §3.11.5
   const out = [];
   if (session.last_asked.includes('number') && !resolved(session, 'number')) {
     out.push({ fact: 'number', pair: dontHaveNumber(numberLabel(session)) });
@@ -351,6 +431,11 @@ export function dontHave(session, fact, options = {}) {
   const s = structuredClone(session);
   const button = dontHaveButtons(s).find((b) => b.fact === fact);
   if (!button) return { session: s, view: null };
+  if (fact === 'identifier') { // §3.11.5: not given, and not asked again
+    s.id_asked.push(s.id_asking);
+    s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+    return identifierOrReadback(s, opts);
+  }
   s.not_given.push(fact);
   s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
   if (!s.last_asked.every((f) => resolved(s, f))) return { session: s, view: null };
@@ -662,6 +747,7 @@ export async function handleTranscript(session, transcript, options = {}) {
   else if (s.phase === 'followup' || s.phase === 'readback') s.answers.push(t);
   if (s.phase === 'readback') return handleReadback(s, t, opts);
   if (s.path === 'info' && (s.phase === 'story' || s.phase === 'followup')) return handleInfo(s, t, opts);
+  if (s.phase === 'followup' && s.id_asking) return handleIdentifier(s, t, opts); // §3.11.5
   if (s.phase === 'story' || s.phase === 'followup') return handleFacts(s, t, opts);
   return { session: s, view: null };
 }

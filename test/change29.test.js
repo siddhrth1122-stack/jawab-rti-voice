@@ -230,9 +230,14 @@ test('AC-86: the "No" path', async () => {
   assert.equal(session.phase, 'followup');
   assert.deepEqual(session.last_asked, ['date']);
   assert.deepEqual(view.promptPairs[0], { hi: 'कृपया बताइए, आपने आवेदन किस तारीख़ को किया था?', en: 'Please tell me the date you applied.' });
-  const r = await handleTranscript(session, '12 March 2026 ko aavedan kiya tha, number 55555');
+  let r = await handleTranscript(session, '12 March 2026 ko aavedan kiya tha, number 55555');
   assert.deepEqual(r.session.date, { day: 12, month: 3, year: 2026 });
   assert.equal(r.session.number, null);
+  // AC-167: after the date, the UAN and EPFO office prompts are shown (AC-154)
+  assert.deepEqual(r.view.promptPairs[0], S.identifierPrompts.pf_uan);
+  r = dontHave(r.session, 'identifier');
+  assert.deepEqual(r.view.promptPairs[0], S.identifierPrompts.pf_office);
+  r = dontHave(r.session, 'identifier');
   assert.equal(r.session.phase, 'readback');
   const out = buildOutput({ ...r.session, accepted: true });
   for (const t of [out.hi, out.en]) assert.ok(!t.includes('55555') && !t.includes('संख्या') && !t.includes('number:'));
@@ -256,7 +261,10 @@ test("AC-87: don't-have buttons for the number and the date", async () => {
   assert.equal(one.view, null);
   assert.deepEqual(dontHaveButtons(one.session).map((b) => b.fact), ['date']);
   assert.deepEqual(one.session.answers, ['मेरे पास क्लेम आईडी नहीं है / I don\'t have the claim ID']);
-  const two = dontHave(one.session, 'date');
+  let two = dontHave(one.session, 'date');
+  // AC-167: after both buttons, the UAN and EPFO office prompts come before read-back
+  assert.deepEqual(two.view.promptPairs[0], S.identifierPrompts.pf_uan);
+  two = dontHave(dontHave(two.session, 'identifier').session, 'identifier');
   assert.equal(two.session.phase, 'readback');
   assert.equal(two.view.screen, 'main');
   assert.equal(two.session.rounds_used, 1);
@@ -290,7 +298,7 @@ test('AC-88: type box wording; typed text is handled like a transcript', async (
   const yes = setHasNumber(newSession(), 'yes');
   assert.deepEqual((await run(['passport'], yes)).view.promptPairs, [S.notHeard]);
   assert.deepEqual((await run(['என் பாஸ்போர்ட் விண்ணப்பம்'], yes)).view.promptPairs, [S.otherLanguage]);
-  const r = await run(['My passport application has been stuck since March', 'pata nahi', 'theek hai'], yes);
+  const r = await run(['My passport application has been stuck since March', 'pata nahi', 'pata nahi', 'theek hai'], yes); // AC-167: "pata nahi" at the PSK prompt
   assert.equal(r.view.screen, 'output');
   const app = await read('public/app.js');
   const typed = app.slice(app.indexOf('function onTyped'), app.indexOf('\n}\n', app.indexOf('function onTyped')));

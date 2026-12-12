@@ -2,7 +2,7 @@
 
 import { rowById } from './authorities.js';
 import {
-  S, QUESTIONS, QUESTIONS_R, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
+  S, QUESTIONS, QUESTIONS_R, IDENTIFIERS, PROGRESS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
   leftOutMessage, changeCharsLine, INFO, infoReadbackFact, infoDepartmentNote, infoFilingSteps,
 } from './strings.js';
 import { toLatinDigits } from './extract.js';
@@ -42,6 +42,26 @@ export function pfIntroEn(session, claimLabel = 'application/claim number') {
   return `I applied for a PF claim${session.form ? ` (${session.form})` : ''}${d ? ` ${d.prepEn} ${d.en}` : ''}`
     + `${n ? ` (${claimLabel}: ${n})` : ''}${session.amount ? ` for Rs ${session.amount}` : ''}`
     + `${office ? ` (EPFO office: ${office})` : ''}.${session.uan ? ` My UAN is ${session.uan}.` : ''}${st ? ` ${st.en}` : ''}`;
+}
+
+// §3.11.5: the identifiers sentence of a case other than pf. A Devanagari value is kept in Hindi and left out
+// of English (leftOut lists its label); asSaid keeps it in English too (the read-back).
+export function identifierSentence(session, asSaid = false) {
+  if (session.case_id === 'pf') return { hi: null, en: null, leftOut: [] };
+  const given = (IDENTIFIERS[session.case_id] || []).filter((d) => (session.identifiers || {})[d.key]);
+  const value = (d) => session.identifiers[d.key];
+  const en = given.filter((d) => asSaid || englishValue(value(d))).map((d) => `${d.label.en}: ${asSaid ? value(d) : englishValue(value(d))}`);
+  return {
+    hi: given.length ? `मेरे आवेदन की पहचान के लिए विवरण: ${given.map((d) => `${d.label.hi}: ${value(d)}`).join(', ')}।` : null,
+    en: en.length ? `Details to identify my application: ${en.join(', ')}.` : null,
+    leftOut: asSaid ? [] : given.filter((d) => !englishValue(value(d))).map((d) => d.label),
+  };
+}
+
+// §3.11.5: the progress-fact sentence pairs for this case, in the fixed order. For pf, status is the progress fact.
+export function progressPairs(session) {
+  return (session.progress || []).filter((id) => PROGRESS[id] && PROGRESS[id].cases.includes(session.case_id))
+    .map((id) => ({ hi: PROGRESS[id].hi, en: PROGRESS[id].en }));
 }
 
 function pfIntroHi(session) {
@@ -170,8 +190,11 @@ export function renderDraft(session, details = null) {
   const pf = row.id === 'pf';
   const Q = questionSet(session);
 
+  const ids = identifierSentence(session);
+  const extraEn = [ids.en, ...progressPairs(session).map((p) => p.en)].filter(Boolean).map((x) => ` ${x}`).join('');
+  const extraHi = [ids.hi, ...progressPairs(session).map((p) => p.hi)].filter(Boolean).map((x) => ` ${x}`).join('');
   const enIntro = pf ? `${pfIntroEn(session)} Please provide the following information:` : `I applied for ${row.service_en}${d ? ` ${d.prepEn} ${d.en}` : ''}`
-    + `${nEn ? ` (application/claim number: ${nEn})` : ''}. It has not been decided yet. Please provide the following information:`;
+    + `${nEn ? ` (application/claim number: ${nEn})` : ''}.${extraEn} It has not been decided yet. Please provide the following information:`;
   const en = [
     'To,',
     'The Central Public Information Officer,',
@@ -188,7 +211,7 @@ export function renderDraft(session, details = null) {
   ].join('\n');
 
   const hiIntro = pf ? `${pfIntroHi(session)} कृपया निम्नलिखित सूचना प्रदान करें:` : `मैंने${d ? ` ${d.hi} ${d.postHi}` : ''} ${row.service_hi} के लिए आवेदन किया था`
-    + `${n ? ` (आवेदन/दावा संख्या: ${n})` : ''}। इस पर अब तक निर्णय नहीं हुआ है। कृपया निम्नलिखित सूचना प्रदान करें:`;
+    + `${n ? ` (आवेदन/दावा संख्या: ${n})` : ''}।${extraHi} इस पर अब तक निर्णय नहीं हुआ है। कृपया निम्नलिखित सूचना प्रदान करें:`;
   const hi = [
     'सेवा में,',
     'केंद्रीय जन सूचना अधिकारी,',
@@ -265,6 +288,10 @@ export function readbackScript(session, lang = 'hi') {
     if (session.uan) facts.push({ hi: `मेरा UAN ${session.uan} है।`, en: `My UAN is ${session.uan}.` });
     const st = pfStatus(session);
     if (st) facts.push(st);
+  } else { // §3.11.5, design 12.3: the identifiers sentence, then each progress fact
+    const hiIds = identifierSentence(session).hi;
+    if (hiIds) facts.push({ hi: hiIds, en: identifierSentence(session, true).en });
+    facts.push(...progressPairs(session));
   }
   const qs = remainingQuestions(session);
   const lead = lang === 'en' ? 'Question' : 'सवाल';
@@ -338,7 +365,8 @@ export function buildOutput(session, details = null) {
       ? { hi: CHECK_NAMES[6].hi, en: `${CHECK_NAMES[6].en} ${check.badChars.join(' ')}` }
       : CHECK_NAMES[n])),
     charsLine: check.badChars.length ? changeCharsLine(check.badChars) : null, // D-48
-    leftOut: [...englishDetails(details).leftOut, ...(row.id === 'pf' && session.office && needsLatin(session.office) ? [S.officeLabel] : [])].map(leftOutMessage), // D-48, §3.11
+    leftOut: [...englishDetails(details).leftOut, ...(row.id === 'pf' && session.office && needsLatin(session.office) ? [S.officeLabel] : []),
+      ...identifierSentence(session).leftOut].map(leftOutMessage), // D-48, §3.11
     notGiven: notGiven.length ? notGivenLine(notGiven) : null,
     ministry_department: row.ministry_department,
     public_authority: row.public_authority,

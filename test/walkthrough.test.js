@@ -59,7 +59,7 @@ test('AC-97: watchdog is characters x 90 ms + 3 s, at most 25 s', () => {
 
 test('AC-99: after "No", the number is never "Not given"; summary and panel say "Don\'t have one"; Ready is Yes', async () => {
   const no = setHasNumber(newSession(), 'no');
-  const { session } = await run([PF_STORY, '12 March 2026 ko aavedan kiya tha'], no);
+  const { session } = await run([PF_STORY, '12 March 2026 ko aavedan kiya tha', 'pata nahi', 'pata nahi'], no); // AC-167: UAN and office prompts
   assert.equal(session.phase, 'readback');
   const panel = casePanel(session);
   assert.deepEqual(panel[3].value, { pair: S.dontHaveOne, chip: null });

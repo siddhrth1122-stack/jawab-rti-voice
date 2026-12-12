@@ -55,7 +55,7 @@ test('AC-15: after three rounds the app reads back and lists missing facts under
 });
 
 test('AC-16: "pata nahi" / "yaad nahi" marks the asked facts Not given and they are not asked again', async () => {
-  const a = await run([PF_STORY, 'pata nahi']);
+  const a = await run([PF_STORY, 'pata nahi', 'pata nahi', 'pata nahi']); // AC-167: then the UAN and office prompts (§3.11.5)
   assert.deepEqual(a.session.not_given.sort(), ['date', 'number']);
   assert.equal(a.session.phase, 'readback');
   const b = await run([PF_STORY, 'claim id 98765 hai, tareekh yaad nahi']);
@@ -194,6 +194,7 @@ test('AC-38: two cases get the D-7g prompt naming both; the draft covers only th
   let r = await handleTranscript(session, 'pehle passport wala');
   assert.equal(r.session.case_id, 'passport');
   r = await handleTranscript(r.session, 'pata nahi');
+  r = await handleTranscript(r.session, 'pata nahi'); // AC-167: the Passport Seva Kendra prompt (§3.11.5)
   const out = (await handleTranscript(r.session, 'theek hai')).view.output;
   assert.ok(out.en.includes('MEA - Consular, Passport & Visa Division (CPV)'));
   assert.ok(!out.en.includes('Provident'));
