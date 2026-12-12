@@ -7,7 +7,7 @@ import { startApp, startStub, llmAdapter, transcriptOf, toolUse } from './helper
 import * as dialogue from '../public/engine/dialogue.js';
 import { newSession, handleTranscript, setHasNumber, acceptDraft, dontHave } from '../public/engine/dialogue.js';
 import { S, QUESTIONS, followupPrompt, GRIEVANCE_PORTAL, INFO } from '../public/engine/strings.js';
-import { renderDraft, buildOutput, readbackScript, grievanceText, rtiOnlineBadChars } from '../public/engine/template.js';
+import { renderDraft, buildOutput, readbackScript, grievanceText, rtiOnlineBadChars, infoQuestions } from '../public/engine/template.js';
 import { readFile } from 'node:fs/promises';
 import { BODY_NAMES, INFO_STOP_EXCEPTIONS } from '../public/engine/authorities.js';
 import { earlyStop } from '../public/engine/extract.js';
@@ -730,4 +730,55 @@ test('AC-161: a suggestion with "/" and no options gives the D-60 prompt; fewer 
     const r = await run([STORY_C], start({ path: 'info' }), { llm, lang: 'en' });
     assert.deepEqual(r.view.promptPairs[0], INFO.department, '" or " is not a suggestion; a non-list is dropped by the server');
   });
+});
+
+// ---- Change the office, [cut 2] (AC-162, C8) ----
+
+const NUDGE_PAIRS = [INFO.startAgain, S.refuseLastQuestion];
+
+test('AC-162: "Change the office" on the information-path read-back, the C8 rows, and the edge answers, in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    for (const lang of ['hi', 'en']) {
+      const base = await run([STORY_C, 'Ministry of Railways'], start({ path: 'info' }), { ...opts, lang });
+      assert.equal(base.session.phase, 'readback', `${mode} ${lang}`);
+      const qs = infoQuestions(base.session);
+      const changed = (r, label) => {
+        assert.equal(r.session.phase, 'readback', label);
+        assert.deepEqual(r.session.department, { first: 'East Central Railway', en: 'East Central Railway' }, label);
+        assert.deepEqual(infoQuestions(r.session), qs, `${label}: same questions`);
+        const out = acceptDraft(r.session).view.output;
+        assert.ok(out.en.includes('East Central Railway') && out.hi.includes('East Central Railway') && out.public_authority === 'East Central Railway', label);
+      };
+      // the button: the D-60 department prompt, spoken; then the new office
+      const tap = dialogue.changeOffice(base.session, { lang });
+      assert.deepEqual(tap.view.promptPairs, [INFO.department]);
+      assert.deepEqual(tap.view.speak, [INFO.department[lang]]);
+      assert.equal(tap.session.phase, 'followup');
+      changed(await run(['East Central Railway'], tap.session, { ...opts, lang }), `${mode} ${lang} tap`);
+      // C8 in four forms
+      changed(await run(['Change the office to East Central Railway.'], base.session, { ...opts, lang }), `${mode} ${lang} C8 EN`);
+      changed(await run(['office badlo, East Central Railway'], base.session, { ...opts, lang }), `${mode} ${lang} C8 HL`);
+      for (const t of ['ऑफिस बदलना है', 'विभाग बदलिए']) {
+        const p = await run([t], base.session, { ...opts, lang });
+        assert.deepEqual(p.view.promptPairs, [INFO.department], `${mode} ${lang} ${t}`);
+        changed(await run(['East Central Railway'], p.session, { ...opts, lang }), `${mode} ${lang} ${t}`);
+      }
+      // a state body gives D-7e; "pata nahi" returns to the read-back unchanged
+      const state = await run(['nagar nigam Lucknow'], tap.session, { ...opts, lang });
+      assert.equal(state.view.screen, 'no_draft');
+      assert.equal(state.view.reason, 'state');
+      const back = await run(['pata nahi'], tap.session, { ...opts, lang });
+      assert.equal(back.session.phase, 'readback');
+      assert.deepEqual(back.session.department, base.session.department);
+      assert.equal(back.view.promptPairs.some((p) => NUDGE_PAIRS.includes(p)), false, 'no message');
+      // "number badlo": the §3.11.6 Start-again message, draft unchanged
+      const nb = await run(['number badlo'], base.session, { ...opts, lang });
+      assert.deepEqual(nb.view.promptPairs, [{ hi: "आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।", en: "To change the information you asked for, press 'Start again'." }]);
+      assert.equal(renderDraft(nb.session).en, renderDraft(base.session).en);
+    }
+  });
+  // never on the stuck path
+  const stuck = await run([STORY_A, 'PUPUN00123450000098765'], start({ has: 'yes' }), { lang: 'en' });
+  assert.equal(stuck.session.phase, 'readback');
+  assert.equal(dialogue.changeOffice(stuck.session, { lang: 'en' }).view, null);
 });

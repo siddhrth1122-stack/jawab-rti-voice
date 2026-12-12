@@ -111,6 +111,7 @@ export const S = {
   icsButton: { hi: '30 दिन का रिमाइंडर डाउनलोड करें', en: 'Download 30-day reminder (.ics)' },
   tryAgain: { hi: 'फिर कोशिश करें', en: 'Try again' },
   startAgain: { hi: 'फिर से शुरू करें', en: 'Start again' },
+  changeOffice: { hi: 'दफ़्तर बदलें', en: 'Change the office' }, // §3.11.6 [cut 2]
   // D-36 "how it works" strip (main screen only, not spoken).
   strip1: { hi: 'बटन दबाइए और अपनी समस्या बोलिए, या लिखिए।', en: 'Tap the button and tell your problem, or type it.' }, // D-43
   strip2: { hi: 'Jawab के सवालों के जवाब दें।', en: "Answer Jawab's questions." },
@@ -542,9 +543,9 @@ export const INFO = {
   },
   fieldDepartment: { hi: 'विभाग', en: 'Department' },
   fieldInfo: { hi: 'आपको चाहिए जानकारी', en: 'Information you want' },
-  startAgain: {
-    hi: "विभाग या आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।",
-    en: "To change the department or the information you asked for, press 'Start again'.",
+  startAgain: { // §3.11.6 [cut 2]: the office now changes without Start again
+    hi: "आपकी माँगी जानकारी बदलने के लिए 'फिर से शुरू करें' दबाइए।",
+    en: "To change the information you asked for, press 'Start again'.",
   },
   caseLabel: { hi: 'सूचना हेतु आवेदन', en: 'Information request' },
   central: { hi: 'यह सिर्फ़ केंद्र सरकार के विभागों और दफ़्तरों के लिए है।', en: 'This is for central government departments and offices only.' },

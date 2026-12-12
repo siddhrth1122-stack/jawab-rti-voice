@@ -52,6 +52,7 @@ export function newSession() {
     info_asking: null, // 'department' | 'department_en' | 'info_en' | 'suggestion' | 'options'
     department_suggestion: null, // D-71: the LLM's office, while the confirm prompt is shown
     department_options: null, // §3.11.6 [cut 3]: 2 to 4 LLM offices, while the options prompt is shown
+    office_change_first: null, // §3.11.6 [cut 2]: a Devanagari new office, while its English letters are asked
     info_latin_asked: [], // D-60: each English-letters prompt is asked once
     // §3.11.2 (12 Dec): pf facts, kept from the story and every answer
     uan: null,
@@ -695,6 +696,7 @@ async function handleInfo(s, t, opts) {
     return { ...r, questionsCall };
   }
   let field = s.info_asking;
+  if (field === 'change_office' || field === 'change_office_en') return changeOfficeAnswer(s, v, field, opts); // §3.11.6 [cut 2]
   if (field === 'suggestion' || field === 'options') { // D-71: an accept phrase is "Yes, this one"; anything else is his own department answer
     const sug = s.department_suggestion;
     const list = s.department_options;
@@ -725,8 +727,69 @@ async function handleInfo(s, t, opts) {
   return infoNext(s, opts);
 }
 
+// §3.11.6 [cut 2]: "Change the office" on the information-path read-back. Not counted in the D-60 budget.
+const OFFICE_WORDS = ['office', 'daftar', 'दफ़्तर', 'ऑफिस', 'vibhag', 'विभाग', 'department'];
+const CHANGE_WORDS = ['badlo', 'बदलो', 'बदलिए', 'बदलना', 'change'];
+const NAME_FILLERS = ['to', 'the', 'it', 'is', 'as', 'hai', 'है', 'ko', 'को', 'karo', 'karna', 'करो', 'करना'];
+const noNukta = (x) => x.toLowerCase().replace(/\u093C/g, '');
+
+// null when the reply has no office word and change word; else { name } with the office named after them, or null.
+export function officeChange(t) {
+  const text = String(t || '');
+  const tokens = [...text.matchAll(/[\p{L}\p{M}\p{N}]+/gu)];
+  const isIn = (list, w) => list.some((x) => noNukta(x) === noNukta(w));
+  let office = false;
+  let change = false;
+  const at = tokens.find((m) => { // the name starts after the word that completes the pair
+    office ||= isIn(OFFICE_WORDS, m[0]);
+    change ||= isIn(CHANGE_WORDS, m[0]);
+    return office && change;
+  });
+  if (!at) return null;
+  let rest = text.slice(at.index + at[0].length).replace(/^[\s,.:;\-–—।]+/u, '');
+  for (let m; (m = rest.match(/^([\p{L}\p{M}]+)[\s,.:;]*/u)) && NAME_FILLERS.includes(m[1].toLowerCase());) rest = rest.slice(m[0].length);
+  const name = cleanValue(rest.replace(/[\s.।!?]+$/u, ''));
+  return { name: /[\p{L}]/u.test(name) ? name : null };
+}
+
+export function changeOffice(session, options = {}) {
+  const opts = { details: null, lang: 'hi', ...options };
+  const s = structuredClone(session);
+  if (s.path !== 'info' || s.phase !== 'readback') return { session: s, view: null };
+  s.info_asking = 'change_office';
+  s.phase = 'followup';
+  s.last_asked = [];
+  s.last_prompt = [INFO.department];
+  return { session: s, view: mainView(s, [INFO.department], [INFO.department[opts.lang]]) };
+}
+
+function changeOfficeAnswer(s, v, field, opts) {
+  const back = () => { // D-7l or empty: the read-back, department unchanged, no message
+    s.info_asking = null;
+    s.office_change_first = null;
+    return toReadback(s, opts.details, opts.lang);
+  };
+  if (!v || isDontKnow(v)) return back();
+  if ([...v].length > DEPARTMENT_MAX) return infoTooLongView(s, DEPARTMENT_MAX, opts); // D-62
+  if (field === 'change_office' && (hasStateKeyword(v) || earlyStop(v, 'info')) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return noDraft(s, 'state', opts.lang); // D-63, §3.11.3
+  if (field === 'change_office' && needsLatin(v)) { // D-62: the English letters are asked once
+    s.office_change_first = v;
+    s.info_asking = 'change_office_en';
+    const pairs = [INFO.fieldDepartment, INFO.latin];
+    s.last_prompt = pairs;
+    return { session: s, view: mainView(s, pairs, [pairs.at(-1)[opts.lang]]) };
+  }
+  s.department = field === 'change_office' ? { first: v, en: v } : { first: s.office_change_first, en: v };
+  return back();
+}
+
 async function handleInfoReadback(s, t, opts) {
   if (isAccept(t)) return accept(s, opts);
+  const oc = officeChange(t); // §3.11.6 [cut 2]
+  if (oc) {
+    const r = changeOffice(s, opts);
+    return oc.name ? handleInfo(r.session, oc.name, opts) : r;
+  }
   const r = ruleCorrection(t); // D-61: the LLM is not used for corrections on this path
   const count = infoQuestions(s).en.length;
   if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1 && r.question <= count) {

@@ -5,7 +5,7 @@
 import { S, FRAMES, trackerText, readbackNext, privacyPair, INFO, infoReadbackNext } from './engine/strings.js';
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
-  setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft, suggestionButtons, pickSuggestion,
+  setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft, suggestionButtons, pickSuggestion, changeOffice,
   statusButtons, pickStatus,
 } from './engine/dialogue.js';
 import { buildOutput } from './engine/template.js';
@@ -151,6 +151,21 @@ function syncControls() {
   field.disabled = busy || setupMissing(); // the same gate as the speak button (D-42, D-44)
   $('type-send').disabled = field.disabled || !field.value.trim();
   for (const id of ['lang-hi', 'lang-en', 'path-stuck', 'path-info', 'num-yes', 'num-no']) $(id).disabled = busy; // A-14
+  syncChangeOffice();
+}
+
+// §3.11.6 [cut 2]: on the information-path read-back only; hidden while recording or Working (design 12.5).
+function syncChangeOffice() {
+  const busy = buttonState === 'listening' || buttonState === 'working';
+  $('change-office').hidden = !(session.path === 'info' && session.phase === 'readback') || busy || Boolean(blocked);
+}
+
+function onChangeOffice() {
+  if (holding || buttonState === 'listening' || buttonState === 'working') return;
+  cancelSpeech();
+  const r = changeOffice(session, { details: page.details, lang: speakLang() });
+  session = r.session;
+  if (r.view) present(r.view);
 }
 
 function renderChoice(id, pair, selected) {
@@ -264,6 +279,7 @@ function renderMain(view) {
   $('edit-note').hidden = !view.editNote;
   $('accept').hidden = session.phase !== 'readback'; // D-45 P2
   $('start-again-s1').hidden = session.phase !== 'readback'; // D-52
+  syncChangeOffice();
   $('path-group').before($('lang-group')); // back from the details screen (D-59)
   renderCaseButtons();
   renderDontHave();
@@ -412,7 +428,7 @@ function showBlocked(kind) {
   }
   $('try-again').hidden = kind === 'nostt';
   $('message-card').hidden = false;
-  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have', 'case-buttons', 'accept', 'start-again-s1']) $(id).hidden = true;
+  for (const id of ['prompt-area', 'm0-buttons', 'transcript', 'questions-header', 'draft', 'edit-note', 'dont-have', 'case-buttons', 'accept', 'change-office', 'start-again-s1']) $(id).hidden = true;
   setButton('disabled');
   renderFrame('s1', frameState.s1.step, frameState.s1.kind); // a D-7 message keeps the step (D-36)
 }
@@ -1380,6 +1396,7 @@ async function init() {
   $('type-send').addEventListener('click', onTyped);
   $('type-field').addEventListener('focus', () => setTimeout(showPromptAboveBox, 0)); // after the browser's own focus scroll
   $('accept').addEventListener('click', onAccept);
+  $('change-office').addEventListener('click', onChangeOffice); // §3.11.6 [cut 2]
   $('panel-toggle').addEventListener('click', () => {
     page.panelOpen = !page.panelOpen;
     renderPanel();
