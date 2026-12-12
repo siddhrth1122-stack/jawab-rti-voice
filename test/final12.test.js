@@ -383,3 +383,137 @@ test('AC-153: W-A-corr in both modes; a UAN swap with a claim number that is not
     assert.equal(renderDraft(r.session).en, before, `${mode}: unchanged`);
   }, s1Claude);
 });
+
+// ---- Problem 4: identifiers and progress facts (AC-154 to AC-156) ----
+
+const idClaude = (task, t) => {
+  if (task !== 'extract') return null;
+  if (t === STORY_D) return { ...EXTRACT_NONE, case_ids: ['passport'], date: { day: null, month: 1, year: null }, still_missing: [] };
+  if (t.includes('जनवरी 2026')) return { ...EXTRACT_NONE, date: { day: null, month: 1, year: 2026 } };
+  if (/passport renewal/.test(t)) return { ...EXTRACT_NONE, case_ids: ['passport'], date: { day: null, month: 2, year: 2026 } };
+  if (/^Passport ke liye/.test(t)) return { ...EXTRACT_NONE, case_ids: ['passport'], date: { day: 5, month: 3, year: 2026 } };
+  if (/इनकम टैक्स/.test(t)) return { ...EXTRACT_NONE, case_ids: ['itr'], date: { day: null, month: 7, year: 2025 } };
+  if (/pata nahi/.test(t)) return { ...EXTRACT_NONE, dont_know: ['number'] };
+  if (/passport/i.test(t)) return { ...EXTRACT_NONE, case_ids: ['passport'] };
+  return null;
+};
+const ID = (key) => S.identifierPrompts[key];
+
+test('AC-154: rows W-D, P4-1, P4-2 and P4-3 give their expected results in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    // W-D
+    let r = await run([STORY_D, 'जनवरी 2026'], start({ has: 'no' }), { ...opts, lang: 'hi' });
+    assert.deepEqual(r.view.promptPairs[0], ID('passport_file'), `W-D ${mode}: file number prompt`);
+    assert.deepEqual(dialogue.dontHaveButtons(r.session).map((b) => b.pair), [S.dontHaveThis], `W-D ${mode}`);
+    r = dontHave(r.session, 'identifier', { lang: 'hi' });
+    assert.deepEqual(r.view.promptPairs[0], ID('passport_psk'), `W-D ${mode}: PSK prompt`);
+    r = await run(['Lucknow', 'ठीक है'], r.session, { ...opts, lang: 'hi' });
+    assert.equal(r.view.screen, 'output', `W-D ${mode}`);
+    let out = r.view.output;
+    const iDate = out.en.indexOf('January 2026');
+    const iId = out.en.indexOf('Details to identify my application: Passport Seva Kendra: Lucknow.');
+    const iFact = out.en.indexOf('Police verification has been completed.');
+    const iNd = out.en.indexOf(NOT_DECIDED_EN);
+    assert.ok(iDate > 0 && iId > iDate && iFact > iId && iNd > iFact, `W-D ${mode}: order\n${out.en}`);
+    assert.ok(out.hi.includes('पुलिस वेरिफिकेशन पूरा हो चुका है।'), `W-D ${mode}`);
+    assert.deepEqual(out.summary[2].lines, ['नहीं है', "Don't have one"]);
+    // P4-1
+    r = await run(['I applied for my passport renewal in February 2026 at the Lucknow Passport Seva Kendra. Police verification is done but I have not received the passport.'], start({ has: 'no' }), { ...opts, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], ID('passport_file'), `P4-1 ${mode}`);
+    r = dontHave(r.session, 'identifier', { lang: 'en' });
+    assert.equal(r.session.phase, 'readback', `P4-1 ${mode}: the only identifier prompt is the file number`);
+    out = acceptDraft(r.session).view.output;
+    contains(out.en, ['Details to identify my application: Passport Seva Kendra: Lucknow.', 'Police verification has been completed.'], `P4-1 ${mode}`);
+    // P4-2
+    r = await run(['Passport ke liye 5 March 2026 ko apply kiya tha, police verification abhi tak nahi hua, teen mahine ho gaye.'], start({ has: 'no' }), { ...opts, lang: 'en' });
+    r = dontHave(r.session, 'identifier', { lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], ID('passport_psk'), `P4-2 ${mode}`);
+    r = await run(['Ghaziabad'], r.session, { ...opts, lang: 'en' });
+    out = acceptDraft(r.session).view.output;
+    contains(out.en, ['Passport Seva Kendra: Ghaziabad', 'Police verification has not been done yet.'], `P4-2 ${mode}`);
+    assert.ok(!out.en.includes('has been completed'));
+    // P4-3
+    r = await run(['मेरा इनकम टैक्स रिफंड नहीं आया। जुलाई 2025 में रिटर्न भरा था और ई-वेरिफाई भी कर दिया था।'], start({ has: 'no' }), { ...opts, lang: 'hi' });
+    assert.deepEqual(r.view.promptPairs[0], ID('itr_ay'), `P4-3 ${mode}`);
+    r = await run(['2025-26'], r.session, { ...opts, lang: 'hi' });
+    out = acceptDraft(r.session).view.output;
+    contains(out.en, ['Details to identify my application: Assessment year: 2025-26.', 'I have e-verified the return.'], `P4-3 ${mode}`);
+    assert.ok(out.hi.includes('मैंने रिटर्न ई-वेरिफाई कर दिया है।'));
+  }, idClaude);
+});
+
+test('AC-154: identifier prompt rules', async () => {
+  // "Yes" and a number given: no identifier prompt
+  let r = await run(['My passport application is stuck, file number BP1234567 applied on 3 March 2026'], start({ has: 'yes' }), { lang: 'en' });
+  assert.equal(r.session.phase, 'readback');
+  // passport, "Yes", "pata nahi" for the number: the PSK prompt, not the file-number prompt
+  r = await run(['My passport application is stuck, applied on 3 March 2026', 'pata nahi'], start({ has: 'yes' }), { lang: 'en' });
+  assert.deepEqual(r.view.promptPairs[0], ID('passport_psk'));
+  r = dontHave(r.session, 'identifier', { lang: 'en' });
+  assert.equal(r.session.phase, 'readback', 'a tapped identifier is not asked again');
+  // after three rounds, the identifier prompts are still shown
+  r = await run(['mera ESI ka paisa atka hai', 'kuch nahi', 'kuch nahi', 'kuch nahi'], start({ has: 'no' }), { lang: 'en' });
+  assert.equal(r.session.rounds_used, 3);
+  assert.deepEqual(r.view.promptPairs[0], ID('esi_employer'));
+  // pf: UAN then office; a UAN that is not 12 digits is asked once more with the 12.13 message, then left
+  r = await run(['Mera PF ka paisa atka hai, 12 March 2026 ko aavedan kiya tha'], start({ has: 'no' }), { lang: 'en' });
+  assert.deepEqual(r.view.promptPairs[0], ID('pf_uan'));
+  r = await run(['1234'], r.session, { lang: 'en' });
+  assert.deepEqual(r.view.promptPairs.slice(0, 2), [S.uanTwelve, ID('pf_uan')]);
+  assert.deepEqual(r.view.speak.slice(0, 2), [S.uanTwelve.en, ID('pf_uan').en]);
+  r = await run(['5678'], r.session, { lang: 'en' });
+  assert.deepEqual(r.view.promptPairs[0], ID('pf_office'));
+  r = await run(['Nashik'], r.session, { lang: 'en' });
+  assert.equal(r.session.phase, 'readback');
+  assert.equal(r.session.uan, null);
+  assert.equal(r.session.office, 'Nashik');
+  // no prompt asks for the Aadhaar number
+  for (const key of Object.keys(S.identifierPrompts)) assert.ok(!/aadhaar number|आधार नंबर/i.test(S.identifierPrompts[key].en + S.identifierPrompts[key].hi));
+  r = await run(['Mera aadhaar update atka hai, 12 March 2026 ko aavedan kiya tha'], start({ has: 'no' }), { lang: 'en' });
+  assert.deepEqual(r.view.promptPairs[0], ID('aadhaar_centre'));
+  // over 100 characters: the D-62 too-long prompt, the identifier is still asked
+  r = await run(['x '.repeat(60)], r.session, { lang: 'en' });
+  assert.equal(r.session.id_asking, 'aadhaar_centre');
+});
+
+test('AC-155: progress-fact sentences, negations, and their order', async () => {
+  const facts = [
+    ['passport', 'police verification ho gaya', 'Police verification has been completed.', 'पुलिस वेरिफिकेशन पूरा हो चुका है।'],
+    ['passport', 'पुलिस वेरिफिकेशन हो गया', 'Police verification has been completed.', 'पुलिस वेरिफिकेशन पूरा हो चुका है।'],
+    ['passport', 'police verification complete', 'Police verification has been completed.', 'पुलिस वेरिफिकेशन पूरा हो चुका है।'],
+    ['passport', 'police verification nahi hua', 'Police verification has not been done yet.', 'पुलिस वेरिफिकेशन अभी तक नहीं हुआ है।'],
+    ['passport', 'police verification not done', 'Police verification has not been done yet.', 'पुलिस वेरिफिकेशन अभी तक नहीं हुआ है।'],
+    ['passport', 'police verification pending', 'Police verification has not been done yet.', 'पुलिस वेरिफिकेशन अभी तक नहीं हुआ है।'],
+    ['passport', 'पुलिस वेरिफिकेशन नहीं हुआ', 'Police verification has not been done yet.', 'पुलिस वेरिफिकेशन अभी तक नहीं हुआ है।'],
+    ['itr', 'maine e-verify kar diya', 'I have e-verified the return.', 'मैंने रिटर्न ई-वेरिफाई कर दिया है।'],
+    ['itr', 'return e-verified', 'I have e-verified the return.', 'मैंने रिटर्न ई-वेरिफाई कर दिया है।'],
+    ['itr', 'ई-वेरिफाई कर दिया', 'I have e-verified the return.', 'मैंने रिटर्न ई-वेरिफाई कर दिया है।'],
+    ['aadhaar', 'biometric ho gaya', 'My biometrics have been taken.', 'मेरा बायोमेट्रिक लिया जा चुका है।'],
+    ['aadhaar', 'बायोमेट्रिक हो गया', 'My biometrics have been taken.', 'मेरा बायोमेट्रिक लिया जा चुका है।'],
+    ['esi', 'documents submitted', 'I have submitted the documents.', 'मैंने दस्तावेज़ जमा कर दिए हैं।'],
+    ['nps', 'maine jama kar diye', 'I have submitted the documents.', 'मैंने दस्तावेज़ जमा कर दिए हैं।'],
+    ['post', 'दस्तावेज़ जमा कर दिए', 'I have submitted the documents.', 'मैंने दस्तावेज़ जमा कर दिए हैं।'],
+    ['civil_pension', 'कागज़ जमा कर दिए', 'I have submitted the documents.', 'मैंने दस्तावेज़ जमा कर दिए हैं।'],
+  ];
+  const { progressFacts } = await import('../public/engine/extract.js');
+  for (const [caseId, said, en, hi] of facts) {
+    const s = { ...newSession(), case_id: caseId, has_number: 'yes', number: 'X12345', progress: progressFacts(said) };
+    const d = renderDraft(s);
+    assert.ok(d.en.includes(` ${en} It has not been decided yet.`), `${said}\n${d.en}`);
+    assert.ok(d.hi.includes(` ${hi} इस पर अब तक निर्णय नहीं हुआ है।`), said);
+  }
+  for (const said of ['e-verify nahi kiya', 'not e-verified', 'biometric nahi hua', 'documents not submitted', 'दस्तावेज़ जमा नहीं किए']) {
+    assert.deepEqual(progressFacts(said), [], said);
+  }
+  const s = { ...newSession(), case_id: 'passport', has_number: 'no', identifiers: { passport_psk: 'Lucknow' }, progress: progressFacts('police verification ho gaya, documents submitted') };
+  const d = renderDraft(s);
+  assert.ok(d.en.includes('I applied for a passport. Details to identify my application: Passport Seva Kendra: Lucknow. Police verification has been completed. I have submitted the documents. It has not been decided yet.'), d.en);
+  assert.ok(d.hi.includes('मेरे आवेदन की पहचान के लिए विवरण: पासपोर्ट सेवा केंद्र: Lucknow। पुलिस वेरिफिकेशन पूरा हो चुका है। मैंने दस्तावेज़ जमा कर दिए हैं। इस पर'), d.hi);
+  // a Devanagari identifier is kept in Hindi, left out of English, with its label in the D-48 message
+  const dev = { ...s, identifiers: { passport_psk: 'लखनऊ', passport_file: 'LKO123' }, accepted: true };
+  const out = buildOutput(dev);
+  assert.ok(out.en.includes('Details to identify my application: Passport file number: LKO123.') && !/[ऀ-ॿ]/.test(out.en));
+  assert.ok(out.hi.includes('पासपोर्ट फ़ाइल नंबर: LKO123, पासपोर्ट सेवा केंद्र: लखनऊ'));
+  assert.ok(out.leftOut.some((m) => m.en.startsWith('Your Passport Seva Kendra has characters')));
+  assert.equal(out.ready, true);
+});
