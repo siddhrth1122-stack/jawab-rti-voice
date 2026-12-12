@@ -6,6 +6,8 @@ import { randomUUID } from 'node:crypto';
 import { startApp, startStub, llmAdapter, transcriptOf, toolUse } from './helpers.js';
 import { newSession, handleTranscript, setHasNumber } from '../public/engine/dialogue.js';
 import { S } from '../public/engine/strings.js';
+import { BODY_NAMES, INFO_STOP_EXCEPTIONS } from '../public/engine/authorities.js';
+import { earlyStop } from '../public/engine/extract.js';
 
 const NOW = new Date('2026-12-13T10:00:00+05:30');
 
@@ -94,4 +96,30 @@ test('AC-146: W-B, P1-1, P1-2, P1-3 stop right after the story, with no /api/llm
       if (stub) assert.equal(stub.requests.length, before, `${name}: no /api/llm request`);
     }
   });
+});
+
+test('AC-147: P1-N, W-D and P4-2 are not stopped, in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    let r = await run(['How many beds are vacant in AIIMS, a government hospital in Delhi?'], start({ path: 'info' }), { ...opts, lang: 'en' });
+    assert.equal(r.view.screen, 'main', `P1-N ${mode}`);
+    assert.equal(r.session.phase, 'followup', `P1-N ${mode}`);
+    r = await run([STORY_D], start({ has: 'no' }), { ...opts, lang: 'hi' });
+    assert.equal(r.view.screen, 'main', `W-D ${mode}`);
+    r = await run(['Passport ke liye 5 March 2026 ko apply kiya tha, police verification abhi tak nahi hua, teen mahine ho gaye.'], start({ has: 'no' }), { ...opts, lang: 'en' });
+    assert.equal(r.view.screen, 'main', `P4-2 ${mode}`);
+  }, (task, t) => (task === 'extract' && /passport|पासपोर्ट/i.test(t) ? { ...EXTRACT_NONE, case_ids: ['passport'] } : null));
+});
+
+test('AC-147: each body name alone stops a story on both paths; each exception phrase prevents it on the information path', async () => {
+  for (const name of BODY_NAMES) {
+    assert.ok(earlyStop(name, 'stuck'), name);
+    assert.ok(earlyStop(name, 'info'), name);
+    for (const path of ['stuck', 'info']) {
+      const { view } = await run([`${name} mein kaam atka hai`], start({ path, has: path === 'stuck' ? 'yes' : null }));
+      assert.equal(view.reason, 'state', `${name} ${path}`);
+    }
+    for (const ex of INFO_STOP_EXCEPTIONS) assert.equal(earlyStop(`${name} ${ex}`, 'info'), false, `${name} + ${ex}`);
+  }
+  assert.equal(earlyStop('police verification of my passport', 'stuck'), false); // D-5 keyword: the central row is used
+  assert.ok(earlyStop('ज़मीन का मामला', 'stuck') && earlyStop('Electricity Board', 'info'));
 });

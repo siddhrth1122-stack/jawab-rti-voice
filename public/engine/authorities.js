@@ -139,3 +139,19 @@ export const PENSION_OPTION_WORDS = {
   nps: ['nps', 'एनपीएस'],
 };
 export const PENSION_CANDIDATES = ['pf', 'civil_pension', 'nps'];
+
+// §3.11.3 (12 Dec): state and city body names, checked on the story on both paths, before any /api/llm call.
+export const BODY_NAMES = [
+  'nagar nigam', 'nagar palika', 'nagar parishad', 'municipal', 'municipality', 'नगर निगम', 'नगर पालिका',
+  'panchayat', 'पंचायत', 'police', 'पुलिस', 'thana', 'थाना', 'ration', 'राशन',
+  'tehsil', 'तहसील', 'patwari', 'पटवारी', 'khasra', 'khatauni', 'land records', 'zameen', 'ज़मीन', 'जमीन',
+  'bijli vibhag', 'bijli board', 'electricity board', 'electricity department', 'बिजली विभाग', 'बिजली बोर्ड',
+  'RTO', 'आरटीओ', 'regional transport office',
+  'sarkari school', 'government school', 'सरकारी स्कूल',
+  'sarkari aspatal', 'government hospital', 'district hospital', 'zila aspatal', 'सरकारी अस्पताल', 'जिला अस्पताल',
+];
+// §3.11.3: on the information path, a story with one of these is not stopped.
+export const INFO_STOP_EXCEPTIONS = [
+  'Ministry of', 'Government of India', 'central government', 'भारत सरकार', 'केंद्र सरकार',
+  'Kendriya Vidyalaya', 'केंद्रीय विद्यालय', 'AIIMS', 'एम्स',
+];

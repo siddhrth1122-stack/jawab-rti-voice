@@ -3,6 +3,7 @@
 
 import {
   AUTHORITIES, STATE_KEYWORDS, STATE_KEYWORDS_CASE_SENSITIVE, PENSION_KEYWORDS, PENSION_OPTION_WORDS,
+  BODY_NAMES, INFO_STOP_EXCEPTIONS,
 } from './authorities.js';
 
 const DEV_DIGITS = '०१२३४५६७८९';
@@ -94,6 +95,15 @@ export function hasStateKeyword(text) {
   if (containsAny(words, STATE_KEYWORDS)) return true;
   const raw = tokenize(text).map((t) => t.raw);
   return STATE_KEYWORDS_CASE_SENSITIVE.some((k) => raw.includes(k));
+}
+
+// §3.11.3: the story names a state or city body. On the stuck path a D-5 keyword prevents the stop;
+// on the information path an exception phrase does.
+export function earlyStop(text, path) {
+  const words = wordsOf(text);
+  if (!containsAny(words, BODY_NAMES)) return false;
+  if (path === 'info') return !containsAny(words, INFO_STOP_EXCEPTIONS);
+  return matchRows(text).length === 0;
 }
 
 export function hasPensionKeyword(text) {

@@ -7,7 +7,7 @@ import {
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
-  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword,
+  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
@@ -497,7 +497,7 @@ async function handleInfo(s, t, opts) {
   if ([...v].length > max) return infoTooLongView(s, max, opts);
   if (field === 'department' || field === 'department_en') {
     if (isDontKnow(v)) return infoNext(s, opts); // D-7l: not a department; the prompt is used up
-    if (hasStateKeyword(v) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return noDraft(s, 'state', opts.lang); // D-63: the department only; D-69: central markers
+    if ((hasStateKeyword(v) || earlyStop(v, 'info')) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return noDraft(s, 'state', opts.lang); // D-63: the department only; D-69: central markers; §3.11.3
     s.department = field === 'department' ? { first: v, en: v } : { ...s.department, en: v };
   } else if (field === 'info_en') {
     s.info_text = { ...s.info_text, en: v };
@@ -563,6 +563,7 @@ export async function handleTranscript(session, transcript, options = {}) {
   if (words === 0 || (words < 2 && s.phase === 'story')) return nudge(s, S.notHeard, opts.details, opts.lang); // D-7b, Q5
   if (hasOtherScript(t) || isOtherLanguageTag(opts.detectedLanguage)) return nudge(s, S.otherLanguage, opts.details, opts.lang); // D-7f
   if (s.phase === 'story') s.story_transcript = t; // D-47 panel
+  if (s.phase === 'story' && earlyStop(t, s.path)) return noDraft(s, 'state', opts.lang); // §3.11.3: before any /api/llm call
   else if (s.phase === 'followup' || s.phase === 'readback') s.answers.push(t);
   if (s.phase === 'readback') return handleReadback(s, t, opts);
   if (s.path === 'info' && (s.phase === 'story' || s.phase === 'followup')) return handleInfo(s, t, opts);
