@@ -1,5 +1,142 @@
 # QA report
 
+## 12 Dec final round (§3.11, AC-146 to AC-175, Appendix T): PARTIAL, stopped early on the usage limit
+
+Build: branch `spec/grievance-help`, HEAD 4e98e2e (last code commit 9d0df8e; 4e98e2e is assumptions only). Spec: §3.11, AC-146 to AC-175, Appendix T, lines marked "(12 Dec)", rulings R-1 and R-2. Stopped on Siddharth's usage-limit instruction; the Claude-mode run of the 28 correction rows (C1-C7 x 4 forms) was killed unfinished, and criteria not checked are marked NOT YET CHECKED.
+
+### Assumptions
+- A1. Claude mode = the Vercel preview, with `/api/config` rewritten inside the browser to `{llm:true, stt:false, tts:false, wispr:false}` so input is typed and no Sarvam calls are made. The real `/api/config` is `{"wispr":false,"llm":true,"stt":true,"tts":true}` (curl). `/api/llm` is real Claude (no stub) on the preview.
+- A2. No-key mode = `npm start` on http://localhost:3000, no keys (`/api/config` all false). Typed input stands for speech. Speech synthesis, recognition and clipboard are stubbed (see `lib.mjs`). Mic permission is granted with Chromium fake-device flags for the speak-tap check.
+- A3. "Order block directly above the summary card" is read as design 12.7 says: one wrapper `#pf-help` holding order block then grievance block, directly above `#summary`.
+- A4. R-2 applies: PF block cap 800 px (the AC-167 text says 400). R-1 applies ("from the Pune office" counts as an office).
+- A5. Sources of the checks: `git diff 0de8c52..HEAD`, spec lines 200-383 and 1170-1345, design section 12, assumptions.md. AC-1 to AC-143 are covered by `npm test` plus the spot checks below.
+- No source or test file was edited. One extra git worktree was created at `/tmp/claude-0/s/628332768041/scratchpad/wt0` (detached at 0de8c52); it is still registered. Remove with `git worktree remove --force /tmp/claude-0/s/628332768041/scratchpad/wt0` (not run: no git allowed after the stop order). Servers I started (ports 3000, 3001) are stopped.
+
+### Test suite
+- `npm test` on HEAD: tests 186, pass 186, fail 0, cancelled 0, skipped 0 (duration about 20 s). The 26 final-round tests are in `test/final12.test.js` (AC-146 to AC-164, R-1, AC-167 AC-18).
+
+### Preview and push (AC-170, partly)
+- `git ls-remote origin main` = 0de8c52d8ea506bae545439a5c7e2a0ecf72f1fe (unchanged); `spec/grievance-help` = 4e98e2ead84b6ad62650df0dcef7782ea1f8843f. PASS: nothing pushed to main.
+- Preview https://jawab-rti-voice-git-spec-grievance-help-sidprak.vercel.app: HTTP 200, no login, `/api/config` llm:true. Its served `app.js`, `engine/strings.js`, `dialogue.js`, `extract.js`, `template.js`, `authorities.js` and `styles.css` are byte-identical (cmp) to `public/` at HEAD; `app.js` contains the newest-code string "first character typed on the read-back" (commit 9d0df8e). `index.html` differs only by Vercel's injected feedback script. PASS: preview is live and current.
+- AC-170 production part (explicit yes, before 5 pm IST Sun 13 Dec, then AC-49 and W-A on production): UNVERIFIABLE, pending Siddharth's yes. AC-49 on the preview (AC-10 to AC-30 in full): NOT YET CHECKED beyond the Appendix T flows below.
+
+### AC-169: reproduction commits (fail on 0de8c52 / before the fix, pass now)
+Method: worktree at each test commit (source equal to 0de8c52 plus earlier fixes), `node --test test/final12.test.js`. HEAD's test file cannot run on 0de8c52 itself: it fails at import (`BODY_NAMES` is not exported by `public/engine/authorities.js` there), so the whole file fails there.
+
+| Problem | Reproduction | Result before the fix | After |
+|---|---|---|---|
+| 1 early stop | a5cd4e6 (src identical to 0de8c52) | not ok 1 AC-146 (pass 0 fail 1) | fix 4adea73, passes |
+| 2 PF | d9cc0a6 | not ok AC-148, 149, 150 (x2), 151 (pass 3 fail 5) | fix 41b59fd, passes |
+| 3 corrections | a76fa69 | not ok AC-152, AC-153 (pass 10 fail 2) | fix aa7a498, passes |
+| 4 identifiers/facts | 77f1b47 | not ok AC-154 (x2), AC-155 (pass 12 fail 3) | fix 1fe5d35, passes |
+| order block (AC-163) | 3bef4af | not ok AC-163 (pass 19 fail 1) | fix 7ab0dc7, passes |
+| 5 Send button | none in repo | NOT reproduced: see below | no code change |
+| 6a tracker | no committed test; my script `q/t5.mjs` on 0de8c52 (info path): after typing one character the tracker stays "Step 3 of 6" (DDCUUU) | reproduces | fix 9d0df8e; HEAD gives "Step 4 of 6" (DDDCUU) |
+| 6b mic | none in repo | NOT reproduced: see below | no code change |
+| 6c railway | test AC-161 added in the fix commit f8fd599; on 0de8c52 `department_options` appears 0 times in server/llm.js, dialogue.js, strings.js (HEAD: 5 and 8) | feature absent | passes |
+| 6d office | test AC-162 added in the fix commit ac46018; my script `q/q6d.mjs` on 0de8c52: "office badlo, East Central Railway" at S2 gives the old Start-again message and department stays "Ministry of Railways" | reproduces | HEAD: department "East Central Railway", read-back |
+
+- Problem 5 (AC-158): on 0de8c52 the `#type-send` top and left move 0.0 px when speech ends, for `onend`, watchdog and audio, on A/en and D/hi flows (script `q/ph1.mjs`; the old-build logs were not kept except the console output, the onend rows PASS, the watchdog/audio logs `q/ph1-old-b.log` PASS 12/12). `#hold-bar` height is 97 px in ready and speaking, `#hold` 80 px, on both builds (`q/ph3.mjs`). No commit changes styles.css or the speak bar. The original 48 px movement does not reproduce in headless Chromium here.
+- Problem 6b (AC-159): on 0de8c52 the speak button is fully inside 375x667 and the hit test passes for all 8 combinations and 8 more tap orders (`q/ph2.mjs`, `q/ph8.mjs`). Same: no code change, not reproduced.
+- AC-169 result: FAIL for problems 5 and 6b (no test or recorded steps that fail on 0de8c52 exist, and QA could not make them fail); PASS for 1, 2, 3, 4, 6a, 6c, 6d and the order block. `npm test` part: PASS (186/186).
+
+### Appendix T, no-key mode (localhost:3000), results
+Scripts are in `/tmp/claude-0/s/628332768041/scratchpad/q/` (`lib.mjs` helpers; `rows1.mjs` W-A; `rows2.mjs` S1, W-A-corr, AC-153; `rows3.mjs` C rows; `rows4.mjs` early stop; `rows5.mjs` P rows and N-1; `rows6.mjs` W-C, C8, AC-162, AC-107; `rows7.mjs` tracker and .ics; `rows8.mjs`, `t6.mjs` AC-154; `t2.mjs` file-today line; `ph4.mjs` W-D at 375x667). Run: `cd q; BASE=http://localhost:3000 node rowsN.mjs`.
+
+| Row | Mode: no-key | Evidence |
+|---|---|---|
+| W-A | PASS | only follow-up asks the claim ID; read-back next. EN has "(application/claim number: PUPUN00123450000098765)", "for Rs 48000", "(EPFO office: Pune)", "My UAN is 100234567890." (UAN string occurs once), "It was rejected 2 times."; no "not been decided"; R1-R4 in EN and HI; HI has "आवेदन/दावा संख्या: PUPUN...", "₹48000", "(EPFO दफ़्तर: Pune)", "मेरा UAN 100234567890 है।", "यह दावा 2 बार खारिज किया गया।". Order block shown; grievance text has the facts. |
+| W-A-corr | PASS | After 1: "My UAN is 100234567890.", no claim-number part, "It was rejected 2 times.", R1-R4, no D-7h. After 2: no D-7h, text unchanged. After 3: "(application/claim number: PUPUN00123450000098765)". |
+| S1 | PASS | no follow-up; claim 100234567890, no UAN, pending, Pune, Rs 48000, March 2025. |
+| W-B hi, en | PASS | S2 at once with D-7e and D-58 line, no draft, 0 `/api/llm` requests |
+| W-C hi, en | PASS | department prompt, "East Central Railway", no "/" or " or "; Change the office to "Northern Railway": same questions, no Start again, output texts and authority use it. (Hindi chosen: my first regex flagged the Hindi prompt text; judged by eye and by the output check, PASS.) |
+| W-D (375x667, Hindi) | PASS | prompts: year, passport file number, Passport Seva Kendra. EN order: "January 2026" < "Details to identify my application: Passport Seva Kendra: Lucknow." < "Police verification has been completed." < "It has not been decided yet."; HI has "पुलिस वेरिफिकेशन पूरा हो चुका है।"; number row "Don't have one". AC-158 Send moves 0.0 px at three points; AC-159 mic inside viewport, hit-test ok. |
+| P1-1, P1-2, P1-3 | PASS | each gives S2 with D-7e + D-58 line, 0 `/api/llm`, no draft |
+| P1-N | PASS | not stopped: department prompt shown |
+| P2-1 | PASS | no follow-up; all 8 contains (Form 19, 10 June 2025, UPNOI..., Rs 120000, Noida, UAN, 3 times, R1) |
+| P2-2 | PASS | only follow-up is the claim number; button leads to read-back; all contains; claim ID under "Not given" |
+| P2-3 | PASS | only follow-up asks the claim number; "for Rs 50000", UAN, "has not been decided yet", D-1 questions, no office in EN; HI "₹50000", "(EPFO दफ़्तर: लखनऊ)". EN and grievance have no Devanagari |
+| P4-1, P4-2, P4-3 | PASS | exact contains met; P4-1 only the file-number prompt, "Don't have one" |
+| N-1 | PASS | EE123456789IN, 3 November 2026, D-1 questions; no order or grievance block, file-today line shown |
+| C1-C7 x EN/HL/HD/HI (28) | PASS | each: no D-7h, read-back, expected result (UAN sentence; claim number removed and claim ID under "Not given"; "It was rejected." + R1-R4; "for Rs 52000"; "15 April 2025"; "My UAN is 100234567891."). C4 HD, HI: HI has "(EPFO दफ़्तर: नासिक)", EN/grievance no Devanagari, left-out message names "EPFO दफ़्तर / EPFO office", failed-checks empty |
+| C8 (EN, HL, HD, HI; English chosen) | PASS | "East Central Railway", same questions, no Start again. HD/HI: prompt shown, then typed. Hindi-chosen C8 is covered by the unit test only |
+| S2 | PASS | "Ministry of Railways" at read-back |
+
+### Appendix T, Claude mode (preview), results so far
+Scripts and log: `q/claude-a.log`, `q/claude-b.log` (rows1, rows2, rows4, rows5, c2, rows6c, ph4). Run: `cd q; BASE=<preview URL> MODE=claude node rowsN.mjs`.
+
+| Row | Claude mode | Evidence |
+|---|---|---|
+| W-A | PASS | same contains as no-key; the follow-up wording is Claude's ("claim or application number"), only the claim number is asked. My regex expected "claim ID" and flagged it; judged PASS |
+| W-A-corr, S1, AC-153 | PASS | same results as no-key |
+| W-B hi/en, P1-1, P1-2, P1-3 | PASS | S2 at once, 0 `/api/llm` requests after the story |
+| P1-N | PASS | D-71 confirm "Is this the right office? All India Institute of Medical Sciences, New Delhi" (my regex flagged it; judged PASS) |
+| W-C hi, en | PASS | real Claude gave options [Northern Railway, East Central Railway, Ministry of Railways]; prompt "Which office is right?"; tapped East Central; Change the office to Northern Railway: same questions, output uses it. The two Hindi "FAIL" lines in the log are my regex reading the Hindi draft; the output check passed |
+| S2, C8 EN/HL/HD/HI | PASS | all four give East Central Railway, same questions, no Start again |
+| P2-1, P2-2 | PASS | all contains |
+| P2-3 | PASS | all contains; the follow-up is worded by Claude in Hindi and asks only the claim number (my regex flagged it) |
+| P4-1, P4-2 | PASS | exact contains |
+| P4-3 | PASS with note | outputs contain "Assessment year: 2025-26" and "I have e-verified the return." and HI "मैंने रिटर्न ई-वेरिफाई कर दिया है।". But the flow differs from the row: Claude first asked for the return DATE (twice), no separate assessment-year prompt was seen, and the story's "जुलाई 2025" is not in the text ("I applied for an income tax refund."). Script `q/c1.mjs`. The row's step order is not what happens in Claude mode |
+| N-1 | PASS | text and no order/grievance block |
+| W-D (375x667) | PASS | AC-158 0.0 px at three points; AC-159 ok; texts and order as no-key. In this run 2 `/api/llm` calls were made, as expected (not stopped) |
+| C1-C7 x 4 forms (28 cells) | NOT YET CHECKED | `q/rows3.mjs` was killed unfinished; no results kept. Resume: `cd q; BASE=<preview> MODE=claude node rows3.mjs` (about 28 runs, 1 to 3 Claude calls each) |
+| AC-160 tracker (stuck path) | PASS | typed character -> Step 4; accept -> segments DDDDCU; .ics -> Step 6 all ticked (`q/c2.mjs`) |
+
+AC-168: no-key all rows PASS; Claude mode all rows PASS except C1-C7 (NOT YET CHECKED). Overall AC-168: NOT YET CHECKED for completion (C rows in Claude mode).
+
+### Criteria
+| AC | Status | Evidence |
+|---|---|---|
+| 146 | PASS | W-B hi/en, P1-1, P1-2, P1-3, both modes: S2 + D-58 line at once, no draft, 0 `/api/llm` after the story (page request count); unit test AC-146 |
+| 147 | PASS | P1-N, W-D, P4-2 not stopped in both modes; unit test AC-147 (each body name, each exception). AC-112 itself: covered by `npm test` only |
+| 148 | PASS | W-A both modes |
+| 149 | PASS | P2-1, P2-2, P2-3 both modes |
+| 150 | PASS | unit tests (all bullets); browser: P2-1 "rejected 3 times", P2-2 "2 times" |
+| 151 | PASS (no-key and unit test) | AC-151 test passes in both modes (stub). Browser: not run for the "Rejected"/"Don't know" buttons. Treat the button part as covered by the unit test only |
+| 152 | PASS no-key; NOT YET CHECKED Claude | 28/28 no-key cells; Claude cells not run (stub Claude test passes in `npm test`) |
+| 153 | PASS | W-A-corr and the UAN-not-12-digits D-7h case in both modes |
+| 154 | PASS | W-D, P4-1, P4-2, P4-3 (both modes, P4-3 with the note); Yes+number: no identifier prompt (W-A, P2-1); passport Yes + "pata nahi": the usual number prompt "Please tell me your passport file number." then the Passport Seva Kendra identifier prompt, the identifier file-number prompt ("Your receipt shows...") not shown; the button on each identifier prompt, not repeated (pf No: UAN, office); ESI after three "kuch nahi" rounds still asks employer; Aadhaar: only the centre prompt (`rows8.mjs`, `t6.mjs`, no-key) |
+| 155 | PASS | unit test AC-155 passes; text order seen in W-D |
+| 156 | PASS | P2-3 (both modes), C4 HD/HI (no-key); Claude C4 not run |
+| 157 | PASS | unit tests; browser stub on localhost: `/api/llm` returning 502 and a 16.5 s delay both complete the flow and equal the no-key W-A text (`rows10.mjs`; the 16 s case took 45.7 s total, up to 15 s per call). Note on engine tests/stub, as instructed; the preview was not broken |
+| 158 | PASS | 375x667: Send top/left move 0.0 px for onend, watchdog (5 to 7 s) and audio, on main screen after setup, follow-up and read-back, flows A/en and D/hi (`ph1.mjs`), and in W-D; both modes' W-D. Also 0.0 px on 0de8c52 (see AC-169) |
+| 159 | PASS | 375x667, both paths, hi and en, with and without saved details + 1 My RTIs entry: 8/8, plus 8/8 other tap orders; hold top/bottom inside viewport, hit-test = button (`ph2.mjs`, `ph8.mjs`). Same on 0de8c52. Claude-mode run only in W-D |
+| 160 | PASS | both paths no-key: typed char -> Step 4 (DDDCUU); speak tap -> Step 4 (with fake mic); accept by button, typed "yes", typed "theek hai" -> DDDDCU, Step 5; .ics -> "Step 6 of 6: Reminder"/"चरण 6 / 6: रिमाइंडर", DDDDDD, next line "Done. If no reply comes in 30 days, you can file a first appeal from the day after the reminder."; Claude stuck path too |
+| 161 | PASS | localhost with browser-stubbed `/api/llm` (`rows9.mjs`): options prompt + 3 buttons, no "/" in option names; tap and typed "east central", "second", "doosra", "दूसरा" give "East Central Railway"; "/" suggestion with no options gives D-60 prompt; one suggestion gives D-71. Preview real Claude: options shown, no "/" or " or " in any screen I read (W-C, S2). The full-screen scan for "/" on every screen was not done |
+| 162 | PASS | both modes: button shown on info read-back only (not on stuck); S2 -> tap -> "East Central Railway"; output texts, authority and .ics path use the new department (text and authority checked; `.ics` and My RTIs content not checked); C8 rows; "nagar nigam Lucknow" -> S2; "pata nahi" -> unchanged; "number badlo" -> the §3.11.6 message word for word |
+| 163 | PASS | W-A output both modes: wrapper above summary; order block word for word in EN and HI; no N (research.md records none); file-today line hidden (checked on the element, `t2.mjs`); AC-30 .ics: one VEVENT, VALARM, first-appeal summary, DTSTART date, both paths (`rows7.mjs`). Hindi-chosen order block seen in the 375 px screenshot |
+| 164 | PASS | W-A output: grievance block below order block; fold-gr has no `open` on first show; copy button visible, clipboard equals the template text exactly; every character in the D-48 set; portal "EPFiGMS (EPF i-Grievance Management System) https://epfigms.gov.in" and the "not checked" line in EN and HI match research.md section 8; limit 4000 recorded, unit test at the maximum lengths passes. "Fold closed each time S3 is shown" after Start again: not re-run in browser (code resets `fold-gr`, app.js diff) |
+| 165 | N/A | item 5 not cut |
+| 166 | PASS | N-1 and AC-107 outputs (no-key), info story C output, N-1 Claude: no order or grievance block, file-today shown |
+| 167 | PASS for tests and sampled screens; rest NOT YET CHECKED in a browser | `npm test` 186/186. Browser spot checks at 375x812 (`ph6.mjs`, `ph7.mjs`): 01 main <= 2945 ok; 02 <= 2806 ok; 04 Run P1 read-back <= 3250 ok (UAN and office prompts shown, both "I don't have this"); 06 <= 1650 ok; 09 <= 812 ok; 10 <= 2461 ok; 11 <= 1550 ok; 12 <= 2750 ok; 14 state matter <= 1200 ok; read-back buttons end at 547.7 and 638.1 px, bar top 715 px; Run P1 output 3801 px (limit 3400 + blocks 738.7 = 4139); Run P2 output <= 3300, folds closed. Row 07 and the 1280x800 comparison not run |
+| 167 block height (R-2) | PASS under R-2; exceeds the spec text | order+grievance wrapper, fold closed, 375 px: Hindi 735.5 px (order 306 + grievance 413.5), English 738.7 px (306 + 416.8). Cap 800 per R-2 (the AC-167 text says 400, which it exceeds by about 335 px). Screenshots `q/pf-blocks-hi.png`, `q/pf-blocks-en.png` |
+| 168 | NOT YET CHECKED (complete) | see the two tables above; Claude C1-C7 outstanding |
+| 169 | FAIL (problems 5 and 6b) | see the AC-169 table |
+| 170 | PASS (preview, nothing pushed); production UNVERIFIABLE | see above |
+| 171 | PASS | README.md: line 7 positioning; "PF: what to do first" describes the order block, complaint text and copy button, says the portal details and N are unverified and N is left out; "State and city bodies" section; no sentence says the PF draft leaves out office or amount (grep); line 87 "No user tests have been run yet."; AC-45 items: `docker compose up` (line 25), Wispr dictation statement (line 91), no-key mode, live link (line 81, the production URL); AC-80: no "saves nothing" in README or deck text. The live link in README is the production URL, which does not yet serve this round |
+| 172 | PASS | docs/deck/deck.html (40,136 bytes) and Jawab-pitch-deck.pdf (254,312 bytes, 20 pages, 960 x 540 pt, under 30 pages and 10 MB). `pdftotext` returns text; contains "Market size" (p9), "Competition and moat" (p10), "BUSINESS MODEL / Business model" (p11), "Risks" (p14); positioning sentence on p1. All 20 pages rendered at 100 dpi and looked at: no clipped text. Minor: slide 2 small box "Devanagari, quotes, rupee sign" touches the box edges |
+| 173 | PASS | p11: "RTI drafting is free for citizens."; "PF resolution pack" flat fee per case, "Hypothesis: no price is set yet"; consultants' percentage (2-3%, Rs 5,000-10,000, 20-30%) marked "unverified: a consultancy's blog, search snippet only"; B2B plan for CSCs, NGOs and legal-aid desks; "No payments in the app." |
+| 174 | PASS | every figure has a source or "unverified" (EPFiGMS 16,01,202, 1,74,328 and 98% marked unverified); "1.86 lakh", "796" and "174 lakh" absent; "57%" appears only as the rural share of internet users with its source (not the language-preference figure); exact "No user test has run yet." on p17; p11 says "No user test has run yet, so none of this is tested."; no user quote or testimonial; competition slide names PF consultants, agents and cyber cafes, EPFO grievance portal and RTI Online, with sources or "unverified" |
+| 175 | PASS | p14 lists the five risks with the mitigations as AC-175 words them |
+
+### Measured numbers
+- Tests 186/186. PF blocks 735.5 px (hi) and 738.7 px (en) at 375 wide. Send button movement 0.0 px (24 measurements). Speak bar 97 px, button 80 px in all states. Run P1 output 3801 px, Run P1 read-back at most 3250 px. Claude call latency about 2.8 s for the story call.
+
+### Observations (not FAIL)
+1. AC-167's text still says 400 px for the PF blocks; R-2 sets 800. The text of spec.md was not amended.
+2. Worst-case fallback latency is about 15 s per step when the LLM does not answer (45.7 s for a three-call flow).
+3. P4-3 in Claude mode: the story's "July 2025" is lost and a date prompt precedes the identifier prompt (see row).
+4. Deck slide 18 still lists "Regional office routing" as a later idea; HANDOFF.md records Siddharth calling that "not an actual use case", and §3.11 lists it as out of scope.
+5. The README live link is the production URL, which still serves 0de8c52's build.
+6. Real microphone, real TTS and real fonts on a phone were not exercised, which is the likely reason problems 5 and 6b did not reproduce.
+
+### Not yet checked
+- Claude mode: C1-C7 x 4 forms (28 cells); C4 HD/HI AC-156 in Claude mode; AC-151 button taps in a browser; "Rejected"/"Don't know" in Claude mode.
+- AC-49 in full (AC-10 to AC-30) on the preview; AC-143 row 07 and the 1280x800 comparison; AC-137/AC-141 in Claude mode; production (AC-170 second half).
+- AC-168 completion and AC-169 for problems 5 and 6b (needs a real-device or developer-supplied reproduction).
+
+QA RESULT: FAILURES PRESENT (AC-169 problems 5 and 6b have no failing reproduction; AC-168 and AC-152 Claude-mode cells not yet checked; AC-170 production pending Siddharth's yes)
+
 ## 30 Nov night: D-71/D-72
 
 Build: branch `build/jawab`, commits 574c167 and e3c8202. Spec: `docs/decisions.md` D-71 and D-72.
