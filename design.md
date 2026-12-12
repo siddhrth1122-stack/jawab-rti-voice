@@ -1594,3 +1594,11 @@ W-A, W-A-corr, S1 and C1 to C7: 12.2, 12.3, 12.7. W-B, P1-1 to P1-3 and P1-N: 12
 ### 12.12 Cut items (spec §3.11.11)
 
 [cut 1] 12.6 tracker rows 2, 3 and 5 to 6 (step 4 and step 6). [cut 2] the "दफ़्तर बदलें / Change the office" button, its prompt, and the 11.6 message change. [cut 3] the railway options. [cut 4] {N} in order line 2. [cut 5] the grievance block, with order line 1 as its fallback. A cut item's elements and wording do not appear. Never cut: 12.1 to 12.4, 12.3 corrections, the mic visible at 375×667, the Send button fix, the order block.
+
+### 12.13 (12 Dec) Siddharth's answers to the designer's questions
+
+Approved by Siddharth on 12 Dec 2026 ("go with your recommendations"):
+1. **Block order on the PF output.** Accepted: one wrapper, the order block first, then the grievance block, both directly above the summary card.
+2. **400 px cap on the order and grievance blocks (fold closed, 375 px wide).** The wording stays as the spec fixes it. QA records the measured height and the main session rules on it, as for the D-70 pixel caps.
+3. **UAN that is not 12 digits.** Show a message before the prompt is shown again: Hindi "UAN में 12 अंक होते हैं। कृपया फिर से बताइए।" / English "UAN has 12 digits. Please say it again." (Hindi on top, per rule 6; English first when English is chosen, per D-50.) It is spoken like other prompts.
+4. **Left-out message for identifiers.** Keep the existing D-48 wording unchanged.
