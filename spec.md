@@ -1,7 +1,7 @@
 # Spec: Jawab, RTI by voice
 
 Hackathon: Scaler x Wispr Flow "India Runs on Voice", Round 2. Theme: Public infrastructure and civic services. Submission deadline: 30 Nov 2026, 11:59 pm IST.
-**(12 Dec) Final round: "Grievance help, then fix".** Finale Sun 13 Dec 2026. This round's work must be live by Sun 13 Dec 2026, 5 pm IST. Everything this round changes is in §3.11, AC-146 to AC-175 and Appendix T, and is marked "(12 Dec)" elsewhere. Everything not marked still holds.
+**(12 Dec) Final round: "Grievance help, then fix".** Finale Sun 13 Dec 2026. This round's work must be live by Sun 13 Dec 2026, 5 pm IST. Everything this round changes is in §3.11, AC-146 to AC-175 and Appendix T, and is marked "(12 Dec)" elsewhere. Everything not marked still holds. **Approved by Siddharth on 12 Dec 2026.**
 Product decisions referenced as D-n are in /Users/siddharthprakash/Desktop/RTI/docs/decisions.md. Research is in /Users/siddharthprakash/Desktop/RTI/docs/research.md.
 
 ## 1. Problem statement
@@ -591,10 +591,10 @@ Siddharth decides, reviews or does:
 
 50. **Wording review.** R1–R4, the PF text and the grievance text (§3.11.2, §3.11.7) are the product manager's drafts. Review them, or have someone review them. Until then they ship as drafted.
 51. **List review.** The identifier lists and the progress-fact list (§3.11.5) are the product manager's drafts. Review or add to them.
-52. **Passport file number after "No".** It is asked because your answer listed it (Assumption 37). Confirm, or say to drop it.
-53. **Keys on the Vercel preview.** Claude-mode checks need `ANTHROPIC_API_KEY` (and the Sarvam key) set by you for the preview. Without them, Claude mode cannot be checked before production.
+52. **ANSWERED 12 Dec by Siddharth: keep asking it.** **Passport file number after "No".** It is asked because your answer listed it (Assumption 37). Confirm, or say to drop it.
+53. **ANSWERED 12 Dec by Siddharth: Claude mode is tested on the Vercel preview.** **Keys on the Vercel preview.** Claude-mode checks need `ANTHROPIC_API_KEY` (and the Sarvam key) set by you for the preview. Without them, Claude mode cannot be checked before production.
 54. **Production yes.** Production is deployed only after your explicit yes, before 5 pm IST on Sun 13 Dec.
-55. **In-app wording.** The main screen still says "Make an RTI for your stuck application" (Assumption 35). Say if you want it changed.
+55. **ANSWERED 12 Dec by Siddharth: keep the main screen as is (Assumption 35 holds).** **In-app wording.** The main screen still says "Make an RTI for your stuck application" (Assumption 35). Say if you want it changed.
 
 Still unverified:
 
