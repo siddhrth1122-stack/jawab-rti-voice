@@ -372,5 +372,6 @@ export function buildOutput(session, details = null) {
     public_authority: row.public_authority,
     steps: filingSteps(row),
     summary,
+    order: row.id === 'pf' ? { title: S.orderTitle, lines: [S.orderLine1NoComplaint, S.orderLine2] } : null, // §3.11.7
   };
 }

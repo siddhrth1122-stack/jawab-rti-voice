@@ -76,6 +76,11 @@ export const S = {
     hi: 'यह RTI आज ही RTI Online पर फ़ाइल करें। रिमाइंडर आज से 30 दिन बाद का है।',
     en: 'File this RTI on RTI Online today. The reminder is set for 30 days from today.',
   },
+  // spec §3.11.7: PF order block (pf on the stuck path only). Line 2 has no {N}: research.md records no N (cut 4).
+  orderTitle: { hi: 'आपका PF कैसे निकलवाएँ, क्रम से', en: 'Getting your PF released, in order' },
+  orderLine1: { hi: '1. आज: नीचे दी गई शिकायत EPFO के शिकायत पोर्टल पर दर्ज करें।', en: '1. Today: file the complaint below on the EPFO grievance portal.' },
+  orderLine1NoComplaint: { hi: '1. आज: EPFO के शिकायत पोर्टल पर शिकायत दर्ज करें।', en: '1. Today: file a complaint on the EPFO grievance portal.' },
+  orderLine2: { hi: '2. अगर हल न हो, तो नीचे दिया RTI, RTI Online पर फ़ाइल करें।', en: '2. If it is not resolved, file the RTI below on RTI Online.' },
   notGivenNote: {
     hi: 'अगर आपके पास यह जानकारी है, तो सबमिट करने से पहले इसे RTI Online के टेक्स्ट बॉक्स में जोड़ दें।',
     en: 'If you have this information, add it in the RTI Online text box before submitting.',

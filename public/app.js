@@ -878,6 +878,9 @@ function renderOutput(o) {
   const ng = $('not-given');
   ng.hidden = !o.notGiven;
   ng.replaceChildren(...(o.notGiven ? [pairEl(o.notGiven), pairEl(S.notGivenNote)] : []));
+  $('pf-help').hidden = !o.order; // §3.11.7: the order block, pf only
+  $('order-lines').replaceChildren(...(o.order ? o.order.lines.map((l) => pairEl(l)) : []));
+  $('s3').querySelector('[data-pair="fileToday"]').hidden = Boolean(o.order); // §3.11.7: no file-today line for pf
   $('summary-rows').replaceChildren(...o.summary.flatMap((r) => { // D-37
     const dt = document.createElement('dt');
     dt.className = pairClass('pair');

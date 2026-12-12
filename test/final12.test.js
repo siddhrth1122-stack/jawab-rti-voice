@@ -621,7 +621,7 @@ test('AC-163: the W-A output has the order block, word for word, with no N in li
     const o = r.view.output;
     assert.deepEqual(o.order, { title: ORDER_TITLE, lines: [ORDER_LINE1_FALLBACK, ORDER_LINE2_NO_N] }, mode);
     for (const l of o.order.lines) assert.doesNotMatch(`${l.hi} ${l.en}`, /दिन में|in \d+ days|\{N\}/, mode);
-  });
+  }, pfClaude);
 });
 
 test('AC-166: the N-1 output and the information-path output have no order block', async () => {
