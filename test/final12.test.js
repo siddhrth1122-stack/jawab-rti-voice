@@ -293,3 +293,93 @@ test('AC-167 (AC-18): the pf read-back shows and speaks the office, amount, UAN 
   for (const p of pairs) assert.ok(r.spoken.includes(p.en));
   assert.ok(r.spoken.includes(`Question 1: ${R_EN[0]}`));
 });
+
+// ---- Problem 3: corrections (AC-152, AC-153) ----
+
+const S1_STORY = 'I applied in March 2025, my PF claim is stuck, my claim number is 100234567890, Pune office, amount 48000 rupees.';
+const s1Claude = (task, t) => {
+  if (task === 'extract' && t === S1_STORY) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100234567890', date: { day: null, month: 3, year: 2025 } };
+  return pfClaude(task, t);
+};
+
+async function s1(opts) {
+  const r = await run([S1_STORY], start({ has: 'yes' }), { ...opts, lang: 'en' });
+  assert.equal(r.session.phase, 'readback', 'S1: no follow-up');
+  const s = r.session;
+  assert.equal(s.number, '100234567890');
+  assert.equal(s.uan, null);
+  assert.equal(s.status, 'pending');
+  assert.equal(s.office, 'Pune');
+  assert.equal(s.amount, '48000');
+  assert.deepEqual(s.date, { day: null, month: 3, year: 2025 });
+  return s;
+}
+
+const C_ROWS = {
+  C1: ['That number is my UAN, not the claim number.', 'woh number mera UAN hai, claim number nahi', 'वो नंबर मेरा यूएएन है, क्लेम नंबर नहीं', 'वह संख्या मेरा यूएएन है, दावा संख्या नहीं'],
+  C2: ['Remove the claim number.', 'claim number hata do', 'क्लेम नंबर हटा दो', 'दावा संख्या हटाइए'],
+  C3: ['It was rejected, not pending.', 'claim reject ho gaya tha, pending nahi hai', 'क्लेम रिजेक्ट हो गया था, पेंडिंग नहीं है', 'दावा खारिज हो गया था, लंबित नहीं है'],
+  C4: ['Change the office to Nashik.', 'office Pune nahi, Nashik hai', 'ऑफिस पुणे नहीं, नासिक है', 'दफ़्तर बदलिए, नासिक है'],
+  C5: ['Change the amount to 52,000.', 'amount 52 hazaar hai', 'अमाउंट बावन हज़ार है', 'राशि बावन हज़ार रुपये है'],
+  C6: ['Change the date to 15 April 2025.', 'date 15 April 2025 kar do', 'डेट पंद्रह अप्रैल दो हज़ार पच्चीस है', 'तारीख़ पंद्रह अप्रैल दो हज़ार पच्चीस कर दीजिए'],
+  C7: ['My UAN is 1002 3456 7891.', 'UAN badlo, 100234567891', 'यूएएन बदलो, एक शून्य शून्य दो तीन चार पाँच छह सात आठ नौ एक', 'मेरी यूएएन संख्या 100 234 567 891 है'],
+};
+const FORMS = ['EN', 'HL', 'HD', 'HI'];
+
+function checkC(row, form, out, label) {
+  const en = out.en;
+  if (row === 'C1') { assert.ok(en.includes('My UAN is 100234567890.') && !en.includes('application/claim number'), label); }
+  if (row === 'C2') {
+    assert.ok(!en.includes('application/claim number'), label);
+    assert.ok(out.notGiven && out.notGiven.en.includes('claim ID'), label);
+  }
+  if (row === 'C3') assert.ok(en.includes(' It was rejected. ') && !en.includes(NOT_DECIDED_EN) && hasQuestions(en, R_EN), label);
+  if (row === 'C4') {
+    if (form === 'EN' || form === 'HL') assert.ok(en.includes('(EPFO office: Nashik)'), label);
+    else {
+      assert.ok(out.hi.includes('(EPFO दफ़्तर: नासिक)'), label);
+      assert.ok(!/[ऀ-ॿ]/.test(en), `${label}: AC-156`);
+      assert.ok(out.leftOut.some((m) => m.en.startsWith('Your EPFO office has characters')), `${label}: left-out label`);
+      assert.ok(!out.failedChecks.some((c) => c.en.startsWith('RTI Online characters')), `${label}: check 6`);
+    }
+  }
+  if (row === 'C5') assert.ok(en.includes('for Rs 52000'), label);
+  if (row === 'C6') assert.ok(en.includes('15 April 2025'), label);
+  if (row === 'C7') assert.ok(en.includes('My UAN is 100234567891.'), label);
+}
+
+test('AC-152: every C1-C7 row in all four forms gives its expected result from S1, in both modes', async () => {
+  await bothModes(async (mode, opts) => {
+    const base = await s1(opts);
+    for (const [row, forms] of Object.entries(C_ROWS)) {
+      for (let i = 0; i < 4; i += 1) {
+        const label = `${row} ${FORMS[i]} ${mode}`;
+        const r = await run([forms[i]], base, { ...opts, lang: i ? 'hi' : 'en' });
+        assert.notDeepEqual(r.view.promptPairs[0], S.notUnderstood, `${label}: D-7h shown`);
+        assert.equal(r.session.phase, 'readback', label);
+        assert.ok(r.view.draftEn, `${label}: the draft is read back`);
+        checkC(row, FORMS[i], acceptDraft(r.session).view.output, label);
+      }
+    }
+  }, s1Claude);
+});
+
+test('AC-153: W-A-corr in both modes; a UAN swap with a claim number that is not 12 digits gives D-7h', async () => {
+  await bothModes(async (mode, opts) => {
+    const base = await s1(opts);
+    let r = await run(['That number is my UAN, not the claim number. Also the claim was rejected twice, it is not undecided.'], base, { ...opts, lang: 'en' });
+    let en = renderDraft(r.session).en;
+    assert.ok(en.includes('My UAN is 100234567890.') && !en.includes('application/claim number') && en.includes('It was rejected 2 times.') && hasQuestions(en, R_EN), `${mode} step 1`);
+    r = await run(['remove the claim number'], r.session, { ...opts, lang: 'en' });
+    assert.notDeepEqual(r.view.promptPairs[0], S.notUnderstood, `${mode} step 2`);
+    assert.equal(renderDraft(r.session).en, en, `${mode} step 2: unchanged`);
+    r = await run(['change the number to PUPUN00123450000098765'], r.session, { ...opts, lang: 'en' });
+    en = renderDraft(r.session).en;
+    assert.ok(en.includes('(application/claim number: PUPUN00123450000098765)'), `${mode} step 3`);
+    // AC-153 second part
+    const before = renderDraft(r.session).en;
+    r = await run(['That number is my UAN, not the claim number'], r.session, { ...opts, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], S.notUnderstood, `${mode}: D-7h`);
+    assert.equal(renderDraft(r.session).en, before, `${mode}: unchanged`);
+  }, s1Claude);
+});
