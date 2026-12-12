@@ -188,3 +188,7 @@ Row W-A ("I applied for PF withdrawal in March 2025 from the Pune office") confl
 ## (13 Dec) Main-session ruling R-2: height of the PF order and grievance blocks
 
 Siddharth approved (12 Dec, "go with your recommendations") that the spec's fixed wording stays and the main session rules on the measured height. Measured by the developer at 375 px, fold closed: 736 px (Hindi) and 739 px (English). Ruling: the cap of 400 px in design 12.13 is replaced by 800 px, which the designer's estimate of the fixed wording already assumed. No text is shortened. QA records the measured value again and passes it if it is at most 800 px.
+
+## (13 Dec) Main-session ruling R-3: problems 5 (Send button) and 6b (mic on phone)
+
+QA round 1 and the developer both found that neither problem reproduces (Send moves 0.0 px; the mic stays in view), on the final code and on 0de8c52, in an emulated Chromium at 375x667. Reproduce-before-fix (CLAUDE.md rule 5) means no code change. AC-169 asks for a failing reproduction for each problem; for these two none exists, so for them AC-169 is recorded as "could not reproduce", not as PASS. The tests that pin the required behaviour (AC-158, AC-159) stay in place. This is reported to Siddharth, who may test the preview on a real phone (real fonts, on-screen keyboard).
