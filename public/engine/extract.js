@@ -809,3 +809,24 @@ export function storyIdentifiers(text) {
   }
   return out;
 }
+
+// ---- §3.11.8 checks on LLM values (12 Dec) ----
+
+// Every digit run of value (after number-form conversion) appears in text (already converted).
+export function digitsSaid(value, text) {
+  const runs = toLatinDigits(normalizeNumbers(String(value))).match(/\d+/g) || [];
+  const said = toLatinDigits(String(text)).replace(/[\s,]/g, '');
+  return runs.length > 0 && runs.every((r) => said.includes(r));
+}
+
+// A value (office, identifier) appears in text, case-insensitive.
+export function valueSaid(value, text) {
+  const v = String(value || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+  return Boolean(v) && String(text).normalize('NFC').toLowerCase().replace(/\s+/g, ' ').includes(v);
+}
+
+// A count n is said: as digits, a number word, or once/twice/thrice.
+export function countSaid(n, text) {
+  if (!Number.isInteger(n)) return false;
+  return tokenize(text).some((t) => numberWordValue(t) === n || COUNT_WORDS.get(t.norm) === n);
+}

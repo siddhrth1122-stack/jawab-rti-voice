@@ -8,6 +8,7 @@ import {
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection, toLatinDigits,
   groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts, ruleCorrections, progressFacts, storyIdentifiers,
+  digitsSaid, valueSaid, countSaid,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
@@ -232,7 +233,41 @@ function normaliseExtract(x) {
     still_missing: Array.isArray(x.still_missing) ? facts(x.still_missing, ['case', 'number', 'date']) : null,
     prompt_hi: typeof x.prompt_hi === 'string' ? x.prompt_hi.trim() : '',
     prompt_en: typeof x.prompt_en === 'string' ? x.prompt_en.trim() : '',
+    // §3.11.8 optional fields (the server has made a bad value null)
+    uan: typeof x.uan === 'string' ? x.uan : null,
+    amount: typeof x.amount === 'string' ? x.amount : null,
+    status: ['rejected', 'pending'].includes(x.status) ? x.status : null,
+    rejection_count: Number.isInteger(x.rejection_count) ? x.rejection_count : null,
+    rejection_date: x.rejection_date || null,
+    form: ['Form 19', 'Form 10C', 'Form 31'].includes(x.form) ? x.form : null,
+    office: typeof x.office === 'string' ? x.office : null,
+    identifiers: x.identifiers && typeof x.identifiers === 'object' ? x.identifiers : {},
+    progress_fact_ids: Array.isArray(x.progress_fact_ids) ? x.progress_fact_ids : [],
   };
+}
+
+// Every transcript of this run so far (story, answers), with number forms converted (§3.11.8).
+const runText = (s) => normalizeNumbers([s.story_transcript, ...s.answers].join('\n'));
+
+// §3.11.8: an LLM value that passes the checks fills only a field the rules left empty (assumption 18).
+function mergeLlmFacts(s, x) {
+  const said = runText(s);
+  const twelve = (v) => /^\d{12}$/.test(toLatinDigits(String(v || '')).replace(/\s/g, ''));
+  if (x.uan && !s.uan && twelve(x.uan) && digitsSaid(x.uan, said) && !sameDigits(x.uan, s.number)) s.uan = toLatinDigits(x.uan).replace(/\s/g, '');
+  if (x.amount && !s.amount && /^\d+$/.test(toLatinDigits(x.amount).replace(/[\s,]/g, '')) && digitsSaid(x.amount, said)) s.amount = toLatinDigits(x.amount).replace(/[\s,]/g, '');
+  if (s.case_id === 'pf' && x.status && !s.status && !s.not_given.includes('status')) s.status = x.status;
+  if (s.status === 'rejected' && x.rejection_count && !s.rejection_count && countSaid(x.rejection_count, said)) s.rejection_count = x.rejection_count;
+  if (s.status === 'rejected' && x.rejection_date && !s.rejection_date) s.rejection_date = groundDate(x.rejection_date, said);
+  if (x.form && !s.form && valueSaid(x.form.replace('Form ', ''), said)) s.form = x.form;
+  if (x.office && !s.office && valueSaid(x.office, said)) s.office = x.office.trim();
+  for (const [k, v] of Object.entries(x.identifiers || {})) {
+    if (!s.identifiers[k] && typeof v === 'string' && valueSaid(v, said)) s.identifiers = { ...s.identifiers, [k]: v.trim() };
+  }
+  for (const id of x.progress_fact_ids || []) {
+    const passport = id.startsWith('passport_');
+    if (ORDER.includes(id) && !s.progress.includes(id) && !(passport && s.progress.some((p) => p.startsWith('passport_')))) s.progress.push(id);
+  }
+  s.progress.sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
 }
 
 function llmPromptFor(ext, missing) {
@@ -281,8 +316,12 @@ async function handleFacts(s, t0, opts) {
     }
   }
 
+  if (llmExt) mergeLlmFacts(s, llmExt); // §3.11.8
   if (!s.number && !s.not_given.includes('number')) {
-    const n = notUanOrAmount(s, groundNumber(ext.number, t) || groundNumber(ext.number, t0));
+    let n = notUanOrAmount(s, groundNumber(ext.number, t) || groundNumber(ext.number, t0));
+    if (!n && llmExt && ext.number) { // §3.11.8: an LLM number that fails a check gives the rule result for it
+      n = notUanOrAmount(s, ruleExtract(t, { asked, pendingSpecial: s.pending_special, candidates: s.candidate_case_ids, exclude: [s.uan, s.amount] }).number);
+    }
     if (n) s.number = n;
   }
   if (!s.date && !s.not_given.includes('date')) {
@@ -657,6 +696,20 @@ async function handleInfoReadback(s, t, opts) {
 
 const PF_OPS = ['uan_swap', 'set_status', 'set_office', 'set_amount', 'set_uan'];
 
+// §3.11.8: an LLM operation whose value fails a check becomes 'none' (so the reply gets the rule result, D-7h).
+function checkLlmOp(o, s, n) {
+  const said = `${runText(s)}\n${n}`;
+  const none = { op: 'none' };
+  if (o.op === 'set_uan') return o.uan && /^\d{12}$/.test(toLatinDigits(o.uan).replace(/\s/g, '')) && digitsSaid(o.uan, n) ? { ...o, uan: toLatinDigits(o.uan).replace(/\s/g, '') } : none;
+  if (o.op === 'set_amount') return o.amount && /^\d+$/.test(toLatinDigits(o.amount).replace(/[\s,]/g, '')) && digitsSaid(o.amount, n) ? { ...o, amount: toLatinDigits(o.amount).replace(/[\s,]/g, '') } : none;
+  if (o.op === 'set_office') return o.office && valueSaid(o.office, n) ? { ...o, office: o.office.trim() } : none;
+  if (o.op === 'set_status') {
+    if (!['rejected', 'pending'].includes(o.status)) return none;
+    return { ...o, count: o.count && countSaid(o.count, said) ? o.count : null, date: null };
+  }
+  return o;
+}
+
 // One correction operation on the working copy w. Returns 'ok', 'refused' (last question) or 'none'.
 function applyOp(w, r, t, n, qs) {
   if (r.op === 'set_number') {
@@ -708,7 +761,9 @@ async function handleReadback(s, t, opts) {
   let ops = pfOnly(ruleCorrections(n, s.case_id)); // assumption 18: a reply the rules recognise is applied by the rules
   if (!ops.length) {
     const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
-    if (llmReply && typeof llmReply === 'object') ops = pfOnly([llmReply]);
+    if (llmReply && typeof llmReply === 'object') {
+      ops = pfOnly(Array.isArray(llmReply.ops) && llmReply.ops.length ? llmReply.ops.map((o) => checkLlmOp(o, s, n)) : [llmReply]); // §3.11.4
+    }
   }
 
   // Every operation, in the order said; if one cannot be applied, nothing changes (D-7h).

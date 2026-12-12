@@ -517,3 +517,93 @@ test('AC-155: progress-fact sentences, negations, and their order', async () => 
   assert.ok(out.leftOut.some((m) => m.en.startsWith('Your Passport Seva Kendra has characters')));
   assert.equal(out.ready, true);
 });
+
+// ---- Claude mode (AC-157) ----
+
+test('AC-157: a bad LLM value gives the no-key result for that field; a good one fills a field the rules left empty', async () => {
+  const STORY = 'Mera PF claim number 55555 hai, 12 March 2026 ko aavedan kiya tha';
+  const bad = { ...EXTRACT_NONE, case_ids: ['pf'], number: '77777', date: { day: 12, month: 3, year: 2026 }, uan: '999988887777', amount: '70000', office: 'Mumbai', status: 'closed', form: 'Form 99', rejection_count: 4, progress_fact_ids: ['magic'], identifiers: { passport_psk: 'Delhi' } };
+  const noKey = (await run([STORY], start({ has: 'yes' }))).session;
+  const c = await claudeMode((task, t) => (task === 'extract' && t === STORY ? bad : null));
+  try {
+    const s = (await run([STORY], start({ has: 'yes' }), { llm: c.llm })).session;
+    for (const f of ['number', 'uan', 'amount', 'office', 'status', 'form', 'rejection_count', 'progress', 'identifiers']) {
+      assert.deepEqual(s[f], noKey[f], f);
+    }
+  } finally {
+    await c.close();
+  }
+  // a count not said, with a listed status: the status is used, the count is dropped
+  const c2 = await claudeMode((task, t) => (task === 'extract' && t === STORY ? { ...bad, status: 'rejected' } : null));
+  try {
+    const s = (await run([STORY], start({ has: 'yes' }), { llm: c2.llm })).session;
+    assert.equal(s.status, 'rejected');
+    assert.equal(s.rejection_count, null);
+  } finally {
+    await c2.close();
+  }
+  // good values (said, but not found by the rules) fill the empty fields
+  const P = 'Passport atka hai, Lucknow wale kendra mein diya tha, police verification complete, number nahi hai';
+  const c3 = await claudeMode((task, t) => (task === 'extract' && t === P ? { ...EXTRACT_NONE, case_ids: ['passport'], identifiers: { passport_psk: 'Lucknow' }, progress_fact_ids: ['passport_done'] } : null));
+  try {
+    const s = (await run([P], start({ has: 'no' }), { llm: c3.llm })).session;
+    assert.deepEqual(s.identifiers, { passport_psk: 'Lucknow' });
+    assert.deepEqual(s.progress, ['passport_done']);
+  } finally {
+    await c3.close();
+  }
+});
+
+test('AC-157: LLM correction ops are checked; a stub error or no answer in time gives the no-key result and the flow completes', async () => {
+  const base = await s1({ llm: null });
+  const c = await claudeMode((task, t) => {
+    if (task !== 'correct') return null;
+    if (t === 'make it the Mumbai one') return { ...CORRECT_NONE, ops: [{ op: 'set_office', office: 'Mumbai' }] };
+    if (t === 'make it the other one') return { ...CORRECT_NONE, ops: [{ op: 'set_office', office: 'Chennai' }, { op: 'set_uan', uan: '111122223333' }] };
+    return null;
+  });
+  try {
+    let r = await run(['make it the Mumbai one'], base, { llm: c.llm, lang: 'en' });
+    assert.equal(r.session.office, 'Mumbai');
+    r = await run(['make it the other one'], base, { llm: c.llm, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], S.notUnderstood);
+    assert.equal(r.session.office, 'Pune');
+    assert.equal(r.session.uan, null);
+  } finally {
+    await c.close();
+  }
+  // stub error: every step gets the rule result; W-A completes
+  const stub = await startStub(() => ({ status: 500, body: {} }));
+  const app = await startApp({ ANTHROPIC_API_KEY: randomUUID(), ANTHROPIC_BASE_URL: stub.url });
+  const noKey = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { lang: 'en' });
+  try {
+    const r = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { llm: llmAdapter(app.base), lang: 'en' });
+    assert.equal(r.view.screen, 'output');
+    assert.equal(r.view.output.en, noKey.view.output.en);
+  } finally {
+    await app.close();
+    await stub.close();
+  }
+  // no answer within the limit
+  const never = () => new Promise(() => {});
+  const r = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { llm: never, llmTimeoutMs: 50, lang: 'en' });
+  assert.equal(r.view.output.en, noKey.view.output.en);
+});
+
+test('§3.11.8: the server keeps the optional fields, makes a bad one null, and drops a bad op', async () => {
+  const c = await claudeMode((task) => (task === 'extract'
+    ? { ...EXTRACT_NONE, uan: '100234567890', status: 'closed', form: 'Form 19', identifiers: { passport_psk: 'X', bogus: 'Y' }, progress_fact_ids: ['documents', 'magic'] }
+    : { ...CORRECT_NONE, ops: [{ op: 'set_uan', uan: '100234567890' }, { op: 'fly' }] }));
+  try {
+    const x = await c.llm('extract', 'test text', { case_id: null, candidate_case_ids: [], missing: ['case'] });
+    assert.equal(x.uan, '100234567890');
+    assert.equal(x.status, null);
+    assert.equal(x.form, 'Form 19');
+    assert.deepEqual(x.identifiers, { passport_psk: 'X' });
+    assert.deepEqual(x.progress_fact_ids, ['documents']);
+    const y = await c.llm('correct', 'test text', { case_id: 'pf', question_count: 4 });
+    assert.deepEqual(y.ops, [{ op: 'set_uan', uan: '100234567890' }]);
+  } finally {
+    await c.close();
+  }
+});
