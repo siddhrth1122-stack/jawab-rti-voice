@@ -109,7 +109,10 @@ TOOLS.questions = {
     type: 'object',
     additionalProperties: false,
     required: ['questions_en', 'questions_hi', 'department_suggestion'],
-    properties: { questions_en: QUESTION_LIST, questions_hi: QUESTION_LIST, department_suggestion: nullable({ type: 'string', maxLength: 100 }) }, // D-71
+    properties: {
+      questions_en: QUESTION_LIST, questions_hi: QUESTION_LIST, department_suggestion: nullable({ type: 'string', maxLength: 100 }), // D-71
+      department_options: { type: 'array', maxItems: 4, items: { type: 'string', maxLength: 100 } }, // §3.11.6, optional
+    },
   },
 };
 
@@ -167,7 +170,8 @@ Rules:
 - questions_en: the questions in English, using only the letters A-Z and a-z, the digits 0-9, spaces and these characters: , . - _ ( ) / @ : & ? \\ %
 - questions_hi: the same questions, in the same order, in Devanagari Hindi.
 - No numbering and no line breaks in any item. Each item is at most 300 characters.
-- department_suggestion: the name of the central ministry, department or public authority that holds this information, in English, at most 100 characters, using only the characters allowed in questions_en. The rule about adding nothing he did not say does not apply to this field, but do not put this office into the questions. Use null if you are not sure or if it is a state government matter.`,
+- department_suggestion: the name of the central ministry, department or public authority that holds this information, in English, at most 100 characters, using only the characters allowed in questions_en. The rule about adding nothing he did not say does not apply to this field, but do not put this office into the questions. Use null if you are not sure or if it is a state government matter. Name one office only: never join two names with "/" or "or".
+- department_options (optional): when the information is held by one of several central offices and you cannot tell which from what he said (for example two railway zones), give 2 to 4 office names, each one office, in the same form as department_suggestion. Otherwise leave it out.`,
 };
 
 const isObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -235,7 +239,8 @@ const isQuestionList = (a) => Array.isArray(a) && a.length >= 1 && a.length <= 5
 // D-71: an absent key is allowed; an invalid value has already been made null.
 const SUGGESTION_RE = /^(?=.*[A-Za-z])[A-Za-z0-9 ,.\-_()/@:&?\\%]{1,100}$/; // D-73: at least one letter
 
-function validQuestions(x) {
+function validQuestions(x0) {
+  const x = withoutOptional(x0, ['department_options']); // §3.11.6: checked by the app as D-71 suggestions
   return (hasExactKeys(x, ['questions_en', 'questions_hi']) || hasExactKeys(x, ['questions_en', 'questions_hi', 'department_suggestion']))
     && isQuestionList(x.questions_en) && isQuestionList(x.questions_hi)
     && x.questions_en.length === x.questions_hi.length;
@@ -308,6 +313,8 @@ export async function handleLlm(body, config, timeoutMs = LLM_SERVER_TIMEOUT_MS)
   if (task === 'correct') cleanOps(input);
   if (task === 'questions' && isObj(input) && 'department_suggestion' in input
     && !(typeof input.department_suggestion === 'string' && SUGGESTION_RE.test(input.department_suggestion))) input.department_suggestion = null; // D-71
+  if (task === 'questions' && isObj(input) && 'department_options' in input
+    && !(Array.isArray(input.department_options) && input.department_options.every((o) => typeof o === 'string'))) delete input.department_options; // §3.11.6
   const ok = task === 'questions' ? validQuestions(input)
     : task === 'extract' ? validExtract(input) : validCorrect(input, body.context.question_count);
   if (!ok) return fail('invalid');

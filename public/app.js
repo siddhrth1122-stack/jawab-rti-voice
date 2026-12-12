@@ -284,12 +284,13 @@ function renderMain(view) {
 function renderCaseButtons() {
   const buttons = [...caseButtons(session), ...suggestionButtons(session), ...statusButtons(session)]; // D-71, §3.11.2 (design 12.2): the same place
   $('case-buttons').hidden = !buttons.length;
-  $('case-buttons').replaceChildren(...buttons.map(({ id, pair }) => {
+  $('case-buttons').replaceChildren(...buttons.map(({ id, pair, plain }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn secondary compact';
-    fillPair(b, pair);
-    b.addEventListener('click', () => (session.info_asking === 'suggestion' ? onPickSuggestion(id)
+    if (plain) b.textContent = pair.en; // §3.11.6: an office name, once
+    else fillPair(b, pair);
+    b.addEventListener('click', () => (['suggestion', 'options'].includes(session.info_asking) ? onPickSuggestion(id)
       : statusButtons(session).some((x) => x.id === id) ? onPickStatus(id) : onPickCase(id)));
     return b;
   }));

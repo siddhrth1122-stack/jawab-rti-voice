@@ -49,8 +49,9 @@ export function newSession() {
     questions: null, // D-61: { en: [], hi: [] } from the LLM, or null for verbatim mode
     llm_questions: 'none', // 'none' | 'pending' | 'ok' | 'rejected'
     info_prompts: 0, // D-60: follow-up prompts used, at most 3
-    info_asking: null, // 'department' | 'department_en' | 'info_en' | 'suggestion'
+    info_asking: null, // 'department' | 'department_en' | 'info_en' | 'suggestion' | 'options'
     department_suggestion: null, // D-71: the LLM's office, while the confirm prompt is shown
+    department_options: null, // §3.11.6 [cut 3]: 2 to 4 LLM offices, while the options prompt is shown
     info_latin_asked: [], // D-60: each English-letters prompt is asked once
     // §3.11.2 (12 Dec): pf facts, kept from the story and every answer
     uan: null,
@@ -594,6 +595,7 @@ function infoTooLongView(s, max, opts) { // D-62: does not use up a prompt
 function suggestionOf(reply) {
   const v = reply && typeof reply === 'object' && typeof reply.department_suggestion === 'string' ? cleanValue(reply.department_suggestion) : '';
   if (!v || !/[A-Za-z]/.test(v) || [...v].length > DEPARTMENT_MAX || rtiOnlineBadChars(v).length || needsLatin(v)) return null;
+  if (v.includes('/') || /\sor\s/i.test(v)) return null; // §3.11.6: one office, never two joined (AC-161)
   if (hasStateKeyword(v) && !CENTRAL_MARKERS.some((m) => v.toLowerCase().includes(m))) return null; // D-63, D-69
   return v;
 }
@@ -607,8 +609,38 @@ function infoSuggest(s, opts) { // D-71: replaces the department prompt; does no
   return { session: s, view: mainView(s, pairs, [pairs[0][opts.lang]]) };
 }
 
+// §3.11.6 [cut 3]: 2 to 4 options, each valid as a D-71 suggestion, or null (then D-71 as before).
+function optionsOf(reply) {
+  const list = reply && typeof reply === 'object' && Array.isArray(reply.department_options) ? reply.department_options : [];
+  const valid = [...new Set(list.map((o) => suggestionOf({ department_suggestion: o })).filter(Boolean))];
+  return valid.length >= 2 ? valid.slice(0, 4) : null;
+}
+
+function infoOptions(s, opts) { // §3.11.6: replaces the D-71 prompt; the option names are not spoken
+  s.info_asking = 'options';
+  s.phase = 'followup';
+  s.last_asked = [];
+  const pairs = [INFO.whichOffice];
+  s.last_prompt = pairs;
+  return { session: s, view: mainView(s, pairs, [pairs[0][opts.lang]]) };
+}
+
+// §3.11.6: an ordinal or an option's name without "Railway"/"Railways" chooses that option.
+const ORDINALS = [['pehla', 'पहला', 'first', '1'], ['doosra', 'दूसरा', 'second', '2'], ['teesra', 'तीसरा', 'third', '3'], ['chautha', 'चौथा', 'fourth', '4']];
+function chooseOption(t, list) {
+  const bare = (x) => x.toLowerCase().replace(/\brailways?\b/g, ' ').replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\s+/g, ' ').trim();
+  const w = bare(t);
+  const i = ORDINALS.findIndex((o) => o.includes(w));
+  if (i >= 0) return list[i] || null;
+  return list.find((o) => bare(o) && bare(o) === w) || null;
+}
+
 export function suggestionButtons(session) {
-  if (session.phase !== 'followup' || session.info_asking !== 'suggestion') return [];
+  if (session.phase !== 'followup') return [];
+  if (session.info_asking === 'options') { // §3.11.6: the name once, one line
+    return [...session.department_options.map((name, i) => ({ id: `option${i + 1}`, pair: { hi: name, en: name }, plain: true })), { id: 'no', pair: INFO.suggestNo }];
+  }
+  if (session.info_asking !== 'suggestion') return [];
   return [{ id: 'yes', pair: INFO.suggestYes }, { id: 'no', pair: INFO.suggestNo }];
 }
 
@@ -618,11 +650,13 @@ export async function pickSuggestion(session, id, options = {}) {
   const s = structuredClone(session);
   const button = suggestionButtons(s).find((b) => b.id === id);
   if (!button) return { session: s, view: null };
-  s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+  s.answers.push(button.plain ? button.pair.en : `${button.pair.hi} / ${button.pair.en}`);
   const v = s.department_suggestion;
   s.department_suggestion = null;
+  s.department_options = null;
   s.info_asking = null;
   if (id === 'yes') s.department = { first: v, en: v };
+  if (button.plain) s.department = { first: button.pair.en, en: button.pair.en }; // §3.11.6: the option, exactly
   return infoNext(s, opts);
 }
 
@@ -651,19 +685,29 @@ async function handleInfo(s, t, opts) {
       s.llm_questions = 'pending';
       questionsCall = callLlm(opts.llm, 'questions', v, undefined, opts.llmTimeoutMs);
       opts = { ...opts, questionsReply: questionsCall };
-      s.department_suggestion = suggestionOf(await questionsCall); // D-71: callLlm never rejects
+      const reply = await questionsCall; // callLlm never rejects
+      s.department_options = optionsOf(reply); // §3.11.6 [cut 3]
+      if (s.department_options) return { ...infoOptions(s, opts), questionsCall };
+      s.department_suggestion = suggestionOf(reply); // D-71
       if (s.department_suggestion) return { ...infoSuggest(s, opts), questionsCall };
     }
     const r = await infoNext(s, opts);
     return { ...r, questionsCall };
   }
   let field = s.info_asking;
-  if (field === 'suggestion') { // D-71: an accept phrase is "Yes, this one"; anything else is his own department answer
+  if (field === 'suggestion' || field === 'options') { // D-71: an accept phrase is "Yes, this one"; anything else is his own department answer
     const sug = s.department_suggestion;
+    const list = s.department_options;
     s.department_suggestion = null;
+    s.department_options = null;
     field = 'department';
     s.info_asking = field;
-    if (isAccept(v) && v.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').trim().split(/\s+/).length <= 3) { // D-73: a yes-word plus an office name is his own answer
+    const chosen = list ? chooseOption(v, list) : null; // §3.11.6: an ordinal or an option's name
+    if (chosen) {
+      s.department = { first: chosen, en: chosen };
+      return infoNext(s, opts);
+    }
+    if (!list && isAccept(v) && v.replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').trim().split(/\s+/).length <= 3) { // D-73: a yes-word plus an office name is his own answer
       s.department = { first: sug, en: sug };
       return infoNext(s, opts);
     }

@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { startApp, startStub, llmAdapter, transcriptOf, toolUse } from './helpers.js';
 import * as dialogue from '../public/engine/dialogue.js';
 import { newSession, handleTranscript, setHasNumber, acceptDraft, dontHave } from '../public/engine/dialogue.js';
-import { S, QUESTIONS, followupPrompt, GRIEVANCE_PORTAL } from '../public/engine/strings.js';
+import { S, QUESTIONS, followupPrompt, GRIEVANCE_PORTAL, INFO } from '../public/engine/strings.js';
 import { renderDraft, buildOutput, readbackScript, grievanceText, rtiOnlineBadChars } from '../public/engine/template.js';
 import { readFile } from 'node:fs/promises';
 import { BODY_NAMES, INFO_STOP_EXCEPTIONS } from '../public/engine/authorities.js';
@@ -678,4 +678,56 @@ test('AC-164: at the maximum lengths the grievance text is within the recorded l
 test('AC-164: a Devanagari office is left out of the grievance text, as in the RTI text', () => {
   const session = { ...newSession(), case_id: 'pf', office: 'लखनऊ', uan: '100987654321', status: 'pending' };
   assert.equal(grievanceText(session), 'I applied for a PF claim. My UAN is 100987654321. It has not been decided yet.' + GRIEVANCE_TAIL);
+});
+
+// ---- Railway options, [cut 3] (AC-161) ----
+
+const C_QUESTIONS = { questions_en: ['How many trains on the Delhi to Patna route ran late in 2024'], questions_hi: ['2024 में दिल्ली से पटना रूट पर कितनी ट्रेनें देर से चलीं'] };
+const COMBINED = 'Ministry of Railways, Indian Railways (Northern Railway / East Central Railway)';
+
+async function withQuestions(reply, fn) {
+  const c = await claudeMode((task) => (task === 'questions' ? { ...C_QUESTIONS, ...reply } : null));
+  try { await fn(c.llm); } finally { await c.close(); }
+}
+
+test('AC-161: two valid options give "Which office is right?" with one button each; a tap or an ordinal or name chooses one', async () => {
+  await withQuestions({ department_suggestion: COMBINED, department_options: ['Northern Railway', 'East Central Railway'] }, async (llm) => {
+    for (const lang of ['hi', 'en']) {
+      const r = await run([STORY_C], start({ path: 'info' }), { llm, lang });
+      assert.deepEqual(r.view.promptPairs, [INFO.whichOffice], lang);
+      assert.deepEqual(r.view.speak, [INFO.whichOffice[lang]], `${lang}: only the question is spoken`);
+      const buttons = dialogue.suggestionButtons(r.session);
+      assert.deepEqual(buttons.map((b) => b.id), ['option1', 'option2', 'no']);
+      assert.deepEqual(buttons.map((b) => b.pair.en), ['Northern Railway', 'East Central Railway', INFO.suggestNo.en]);
+      assert.ok(buttons.every((b) => !b.pair.en.includes('/') && !b.pair.hi.includes('/')));
+      const tapped = await dialogue.pickSuggestion(r.session, 'option2', { lang });
+      assert.equal(tapped.session.phase, 'readback');
+      assert.deepEqual(tapped.session.department, { first: 'East Central Railway', en: 'East Central Railway' });
+      const out = acceptDraft(tapped.session).view.output;
+      assert.ok(out.en.includes('East Central Railway') && out.hi.includes('East Central Railway'));
+      assert.ok(!out.en.includes('/ East') && !out.en.includes('Northern'));
+      for (const typed of ['east central', 'second', 'doosra', 'दूसरा']) {
+        const t = await run([typed], r.session, { llm, lang });
+        assert.deepEqual(t.session.department, { first: 'East Central Railway', en: 'East Central Railway' }, typed);
+        assert.equal(t.session.phase, 'readback', typed);
+      }
+      const no = await dialogue.pickSuggestion(r.session, 'no', { lang });
+      assert.deepEqual(no.view.promptPairs[0], INFO.department, 'No, I\'ll name it gives the D-60 prompt');
+    }
+  });
+});
+
+test('AC-161: a suggestion with "/" and no options gives the D-60 prompt; fewer than two valid options gives D-71', async () => {
+  await withQuestions({ department_suggestion: COMBINED }, async (llm) => {
+    const r = await run([STORY_C], start({ path: 'info' }), { llm, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], INFO.department);
+  });
+  await withQuestions({ department_suggestion: 'Ministry of Railways', department_options: ['Northern Railway', 'Northern Railway / East Central Railway'] }, async (llm) => {
+    const r = await run([STORY_C], start({ path: 'info' }), { llm, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs, [INFO.suggest('Ministry of Railways')]);
+  });
+  await withQuestions({ department_suggestion: 'Northern Railway or East Central Railway', department_options: 'Northern Railway' }, async (llm) => {
+    const r = await run([STORY_C], start({ path: 'info' }), { llm, lang: 'en' });
+    assert.deepEqual(r.view.promptPairs[0], INFO.department, '" or " is not a suggestion; a non-list is dropped by the server');
+  });
 });
