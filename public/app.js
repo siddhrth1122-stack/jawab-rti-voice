@@ -1392,7 +1392,11 @@ async function init() {
   $('path-info').addEventListener('click', () => choosePath('info'));
   $('num-yes').addEventListener('click', () => chooseNumber('yes'));
   $('num-no').addEventListener('click', () => chooseNumber('no'));
-  $('type-field').addEventListener('input', syncControls);
+  $('type-field').addEventListener('input', () => {
+    syncControls();
+    // §3.11.6 [cut 1]: the first character typed on the read-back shows step 4; it stays until the reply is handled
+    if (session.phase === 'readback' && !inCapture() && $('type-field').value && frameState.s1.step !== 4) renderFrame('s1', 4, 'readback');
+  });
   $('type-send').addEventListener('click', onTyped);
   $('type-field').addEventListener('focus', () => setTimeout(showPromptAboveBox, 0)); // after the browser's own focus scroll
   $('accept').addEventListener('click', onAccept);
