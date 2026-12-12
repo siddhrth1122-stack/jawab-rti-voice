@@ -6,6 +6,7 @@ import { S, FRAMES, trackerText, readbackNext, privacyPair, INFO, infoReadbackNe
 import {
   newSession, handleTranscript, startView, sttFailedView, trackerStep, trackerSegments,
   setHasNumber, dontHave, dontHaveButtons, casePanel, caseButtons, pickCase, acceptDraft, suggestionButtons, pickSuggestion,
+  statusButtons, pickStatus,
 } from './engine/dialogue.js';
 import { buildOutput } from './engine/template.js';
 import {
@@ -281,14 +282,15 @@ function renderMain(view) {
 
 // D-45 P2: case buttons above the "don't have" buttons when the prompt asks the case.
 function renderCaseButtons() {
-  const buttons = [...caseButtons(session), ...suggestionButtons(session)]; // D-71: the confirm buttons use the same place
+  const buttons = [...caseButtons(session), ...suggestionButtons(session), ...statusButtons(session)]; // D-71, §3.11.2 (design 12.2): the same place
   $('case-buttons').hidden = !buttons.length;
   $('case-buttons').replaceChildren(...buttons.map(({ id, pair }) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'btn secondary compact';
     fillPair(b, pair);
-    b.addEventListener('click', () => (session.info_asking === 'suggestion' ? onPickSuggestion(id) : onPickCase(id)));
+    b.addEventListener('click', () => (session.info_asking === 'suggestion' ? onPickSuggestion(id)
+      : statusButtons(session).some((x) => x.id === id) ? onPickStatus(id) : onPickCase(id)));
     return b;
   }));
 }
@@ -299,6 +301,18 @@ function onPickCase(id) {
   const r = pickCase(session, id, { details: page.details, lang: speakLang() });
   session = r.session;
   present(r.view);
+}
+
+// §3.11.2: a status tap works like a D-45 tap; nothing is spoken.
+function onPickStatus(id) {
+  if (holding || buttonState === 'working') return;
+  const r = pickStatus(session, id, { details: page.details, lang: speakLang() });
+  session = r.session;
+  if (r.view) present(r.view);
+  else {
+    renderMain(lastView);
+    $('prompt-area').scrollIntoView({ block: 'start' });
+  }
 }
 
 // D-71: "Yes, this one" or "No, I'll name it".

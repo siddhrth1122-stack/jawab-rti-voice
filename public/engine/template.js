@@ -2,7 +2,7 @@
 
 import { rowById } from './authorities.js';
 import {
-  S, QUESTIONS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
+  S, QUESTIONS, QUESTIONS_R, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
   leftOutMessage, changeCharsLine, INFO, infoReadbackFact, infoDepartmentNote, infoFilingSteps,
 } from './strings.js';
 import { toLatinDigits } from './extract.js';
@@ -11,6 +11,45 @@ export const MAX_CHARS = 3000; // D-6 check 4 (unverified limit, one constant)
 
 export function remainingQuestions(session) {
   return [1, 2, 3, 4].filter((n) => !session.removed_questions.includes(n));
+}
+
+// §3.11.2: R1-R4 for a rejected pf claim, else the D-1 four.
+export function questionSet(session) {
+  return session.case_id === 'pf' && session.status === 'rejected' ? QUESTIONS_R : QUESTIONS;
+}
+
+// §3.11.2 status sentences; null when the status is not given.
+export function pfStatus(session) {
+  if (session.status === 'pending') return { en: 'It has not been decided yet.', hi: 'इस पर अब तक निर्णय नहीं हुआ है।' };
+  if (session.status !== 'rejected') return null;
+  const n = session.rejection_count;
+  const rd = formatDate(session.rejection_date);
+  return {
+    en: `It was rejected${n === 1 ? ' once' : n ? ` ${n} times` : ''}${rd ? `, most recently on ${rd.en}` : ''}.`,
+    hi: `यह दावा${n === 1 ? ' एक बार' : n ? ` ${n} बार` : ''} खारिज किया गया${rd ? `, आख़िरी बार ${rd.hi} को` : ''}।`,
+  };
+}
+
+// §3.11 (12 Dec): a Devanagari value is left out of the English text (D-48 rule); null then.
+export const englishValue = (v) => (v && !needsLatin(v) ? toLatinDigits(v) : null);
+
+// §3.11.2: the pf first paragraph. claimLabel: 'application/claim number' (RTI) or 'claim ID' (grievance text).
+export function pfIntroEn(session, claimLabel = 'application/claim number') {
+  const d = formatDate(session.date);
+  const n = session.number ? toLatinDigits(session.number) : null;
+  const office = englishValue(session.office);
+  const st = pfStatus(session);
+  return `I applied for a PF claim${session.form ? ` (${session.form})` : ''}${d ? ` ${d.prepEn} ${d.en}` : ''}`
+    + `${n ? ` (${claimLabel}: ${n})` : ''}${session.amount ? ` for Rs ${session.amount}` : ''}`
+    + `${office ? ` (EPFO office: ${office})` : ''}.${session.uan ? ` My UAN is ${session.uan}.` : ''}${st ? ` ${st.en}` : ''}`;
+}
+
+function pfIntroHi(session) {
+  const d = formatDate(session.date);
+  const st = pfStatus(session);
+  return `मैंने${d ? ` ${d.hi} ${d.postHi}` : ''} पीएफ दावे${session.form ? ` (${session.form})` : ''} के लिए आवेदन किया था`
+    + `${session.number ? ` (आवेदन/दावा संख्या: ${session.number})` : ''}${session.amount ? `, राशि ₹${session.amount}` : ''}`
+    + `${session.office ? ` (EPFO दफ़्तर: ${session.office})` : ''}।${session.uan ? ` मेरा UAN ${session.uan} है।` : ''}${st ? ` ${st.hi}` : ''}`;
 }
 
 // Date written at the precision given (D-1). Returns null when no date.
@@ -128,8 +167,10 @@ export function renderDraft(session, details = null) {
   const d = formatDate(session.date);
   const n = session.number;
   const nEn = n ? toLatinDigits(n) : n; // D-48: digits 0-9 in the English text only
+  const pf = row.id === 'pf';
+  const Q = questionSet(session);
 
-  const enIntro = `I applied for ${row.service_en}${d ? ` ${d.prepEn} ${d.en}` : ''}`
+  const enIntro = pf ? `${pfIntroEn(session)} Please provide the following information:` : `I applied for ${row.service_en}${d ? ` ${d.prepEn} ${d.en}` : ''}`
     + `${nEn ? ` (application/claim number: ${nEn})` : ''}. It has not been decided yet. Please provide the following information:`;
   const en = [
     'To,',
@@ -141,12 +182,12 @@ export function renderDraft(session, details = null) {
     'Sir/Madam,',
     enIntro,
     '',
-    ...qs.map((q, i) => `${i + 1}. ${QUESTIONS.en[q]}`),
+    ...qs.map((q, i) => `${i + 1}. ${Q.en[q]}`),
     '',
     'If this information is held by another public authority, please transfer this application to it under Section 6(3) of the Act.',
   ].join('\n');
 
-  const hiIntro = `मैंने${d ? ` ${d.hi} ${d.postHi}` : ''} ${row.service_hi} के लिए आवेदन किया था`
+  const hiIntro = pf ? `${pfIntroHi(session)} कृपया निम्नलिखित सूचना प्रदान करें:` : `मैंने${d ? ` ${d.hi} ${d.postHi}` : ''} ${row.service_hi} के लिए आवेदन किया था`
     + `${n ? ` (आवेदन/दावा संख्या: ${n})` : ''}। इस पर अब तक निर्णय नहीं हुआ है। कृपया निम्नलिखित सूचना प्रदान करें:`;
   const hi = [
     'सेवा में,',
@@ -158,7 +199,7 @@ export function renderDraft(session, details = null) {
     'महोदय/महोदया,',
     hiIntro,
     '',
-    ...qs.map((q, i) => `${i + 1}. ${QUESTIONS.hi[q]}`),
+    ...qs.map((q, i) => `${i + 1}. ${Q.hi[q]}`),
     '',
     'यदि यह सूचना किसी अन्य लोक प्राधिकरण के पास है, तो कृपया इस आवेदन को अधिनियम की धारा 6(3) के अंतर्गत उसे अंतरित करें।',
   ].join('\n');
@@ -218,13 +259,20 @@ export function readbackScript(session, lang = 'hi') {
     });
   }
   if (d) facts.push({ hi: `आपने ${d.hi} ${d.postHi} आवेदन किया था।`, en: `You applied ${d.prepEn} ${d.en}.` });
+  if (row.id === 'pf') { // §3.11.2, design 12.3
+    if (session.office) facts.push({ hi: `EPFO दफ़्तर: ${session.office}`, en: `EPFO office: ${session.office}` });
+    if (session.amount) facts.push({ hi: `राशि: ₹${session.amount}`, en: `Amount: Rs ${session.amount}` });
+    if (session.uan) facts.push({ hi: `मेरा UAN ${session.uan} है।`, en: `My UAN is ${session.uan}.` });
+    const st = pfStatus(session);
+    if (st) facts.push(st);
+  }
   const qs = remainingQuestions(session);
   const lead = lang === 'en' ? 'Question' : 'सवाल';
   const close = lang === 'en' ? S.readbackCloseEn : S.readbackClose; // D-54
   const spoken = [
     ...facts.map((p) => p[lang]),
     S.questionsHeader[lang],
-    ...qs.map((q, i) => `${lead} ${i + 1}: ${QUESTIONS[lang][q]}`),
+    ...qs.map((q, i) => `${lead} ${i + 1}: ${questionSet(session)[lang][q]}`),
     close[lang],
   ];
   return { pairs: [...facts, close], spoken };
@@ -290,7 +338,7 @@ export function buildOutput(session, details = null) {
       ? { hi: CHECK_NAMES[6].hi, en: `${CHECK_NAMES[6].en} ${check.badChars.join(' ')}` }
       : CHECK_NAMES[n])),
     charsLine: check.badChars.length ? changeCharsLine(check.badChars) : null, // D-48
-    leftOut: englishDetails(details).leftOut.map(leftOutMessage), // D-48
+    leftOut: [...englishDetails(details).leftOut, ...(row.id === 'pf' && session.office && needsLatin(session.office) ? [S.officeLabel] : [])].map(leftOutMessage), // D-48, §3.11
     notGiven: notGiven.length ? notGivenLine(notGiven) : null,
     ministry_department: row.ministry_department,
     public_authority: row.public_authority,

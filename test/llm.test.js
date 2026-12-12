@@ -74,7 +74,7 @@ test('AC-39: LLM mode passes AC-12, AC-14, AC-15, AC-19, AC-20, AC-23 to AC-26 a
     r = await run([PF_STORY, 'claim id 123456789 hai', '12 March 2026 ko', 'number badlo, number hai 12345', 'sawal do hatao', 'theek hai'], llm);
     const out = r.view.output;
     assert.equal(r.view.screen, 'output');
-    assert.deepEqual(out.hi, renderDraft({ ...newSession(), case_id: 'pf', number: '12345', date: { day: 12, month: 3, year: 2026 }, removed_questions: [2] }).hi);
+    assert.deepEqual(out.hi, renderDraft({ ...newSession(), case_id: 'pf', number: '12345', date: { day: 12, month: 3, year: 2026 }, removed_questions: [2], status: 'pending' }).hi); // AC-167: "atka" is pending (§3.11.2)
     assert.ok(out.en.includes('on 12 March 2026 (application/claim number: 12345)'));
     assert.ok(!out.en.includes('names and designations of the officers who handled'));
     assert.equal(out.public_authority, 'Employees Provident Fund Organisation');

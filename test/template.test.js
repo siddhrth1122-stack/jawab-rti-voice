@@ -17,7 +17,7 @@ function session(over) {
 }
 
 test('AC-23: both texts follow the D-1 template', () => {
-  const d = renderDraft(session({ number: '12345', date: { day: 12, month: 3, year: 2026 } }));
+  const d = renderDraft(session({ number: '12345', date: { day: 12, month: 3, year: 2026 }, status: 'pending' })); // AC-167: pf follows §3.11.2
   assert.equal(d.en, [
     'To,', 'The Central Public Information Officer,',
     'Employees Provident Fund Organisation, Ministry of Labour & Employment', '',
@@ -48,7 +48,7 @@ test('AC-25: numbers and date parts come from the transcripts; missing parts lea
   for (const t of [out.hi, out.en]) for (const part of ['123456789', '12', '2026']) {
     assert.ok(t.includes(part) && said.includes(part));
   }
-  const none = renderDraft(session({}));
+  const none = renderDraft(session({ status: 'pending' })); // AC-167: pf follows §3.11.2
   for (const t of [none.hi, none.en]) assert.doesNotMatch(t, /[{}]|undefined|null|N\/A|संख्या:/);
   assert.ok(none.en.includes('I applied for a PF claim. It has not been decided yet.'));
   assert.ok(none.hi.includes('मैंने पीएफ दावे के लिए आवेदन किया था। इस पर'));

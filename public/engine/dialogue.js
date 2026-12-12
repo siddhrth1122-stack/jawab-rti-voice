@@ -7,7 +7,7 @@ import {
 } from './strings.js';
 import {
   wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
-  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop,
+  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
@@ -51,6 +51,14 @@ export function newSession() {
     info_asking: null, // 'department' | 'department_en' | 'info_en' | 'suggestion'
     department_suggestion: null, // D-71: the LLM's office, while the confirm prompt is shown
     info_latin_asked: [], // D-60: each English-letters prompt is asked once
+    // §3.11.2 (12 Dec): pf facts, kept from the story and every answer
+    uan: null,
+    amount: null, // digits only
+    status: null, // 'rejected' | 'pending' | null
+    rejection_count: null,
+    rejection_date: null,
+    office: null, // the EPFO office, as said
+    form: null, // 'Form 19' | 'Form 10C' | 'Form 31'
   };
 }
 
@@ -69,6 +77,7 @@ function missingFacts(s) {
   if (!s.number && !s.not_given.includes('number')) m.push('number');
   if (!s.date && !s.not_given.includes('date')) m.push('date');
   if (yearMissing(s)) m.push('year'); // D-56
+  if (s.case_id === 'pf' && s.path === 'stuck' && !s.status && !s.not_given.includes('status')) m.push('status'); // §3.11.2
   return m;
 }
 
@@ -77,7 +86,23 @@ function yearMissing(s) {
   return Boolean(s.date && s.date.month && s.date.year === null && !s.not_given.includes('year'));
 }
 
-const noYear = (facts) => facts.filter((f) => f !== 'year'); // the LLM knows only case, number, date
+const noYear = (facts) => facts.filter((f) => f !== 'year' && f !== 'status'); // the LLM knows only case, number, date (§3.11.2: status is asked by the app)
+
+// §3.11.2: the pf facts in one transcript go into the session. A fact already given is kept, except that
+// rejected wins over pending.
+function mergePfFacts(s, f) {
+  for (const k of ['uan', 'amount', 'office', 'form', 'rejection_date']) if (f[k] && !s[k]) s[k] = f[k];
+  if (f.status && (!s.status || f.status === 'rejected')) {
+    if (s.status !== f.status) s.rejection_count = null;
+    s.status = f.status;
+    s.not_given = s.not_given.filter((x) => x !== 'status');
+  }
+  if (s.status === 'rejected' && f.rejection_count && !s.rejection_count) s.rejection_count = f.rejection_count;
+}
+
+// §3.11.2: the claim number is never a value taken as the UAN or the amount.
+const sameDigits = (a, b) => Boolean(a && b) && String(a).replace(/\D/g, '') === String(b).replace(/\D/g, '');
+const notUanOrAmount = (s, n) => (n && !sameDigits(n, s.uan) && !sameDigits(n, s.amount) ? n : null);
 
 function withTimeout(promise, ms) {
   return new Promise((resolve, reject) => {
@@ -208,15 +233,17 @@ function setCase(s, id) {
   s.candidate_case_ids = [];
 }
 
-async function handleFacts(s, t, opts) {
+async function handleFacts(s, t0, opts) {
   const asked = s.last_asked;
+  const t = normalizeNumbers(t0); // §3.11.4 number forms
+  mergePfFacts(s, pfFacts(t));
   const llmExt = normaliseExtract(await callLlm(opts.llm, 'extract', t, {
     case_id: s.case_id,
     candidate_case_ids: s.candidate_case_ids,
     missing: noYear(missingFacts(s)),
     last_asked: noYear(asked),
   }, opts.llmTimeoutMs));
-  const ext = llmExt || ruleExtract(t, { asked, pendingSpecial: s.pending_special, candidates: s.candidate_case_ids });
+  const ext = llmExt || ruleExtract(t, { asked, pendingSpecial: s.pending_special, candidates: s.candidate_case_ids, exclude: [s.uan, s.amount] });
 
   if (!s.case_id) {
     let ids = CASE_IDS.filter((id) => ext.case_ids.includes(id)); // table order, valid ids only
@@ -237,7 +264,7 @@ async function handleFacts(s, t, opts) {
   }
 
   if (!s.number && !s.not_given.includes('number')) {
-    const n = groundNumber(ext.number, t);
+    const n = notUanOrAmount(s, groundNumber(ext.number, t) || groundNumber(ext.number, t0));
     if (n) s.number = n;
   }
   if (!s.date && !s.not_given.includes('date')) {
@@ -248,6 +275,7 @@ async function handleFacts(s, t, opts) {
   for (const f of ['number', 'date']) {
     if (ext.dont_know.includes(f) && asked.includes(f) && !s[f] && !s.not_given.includes(f)) s.not_given.push(f);
   }
+  if (asked.includes('status') && !s.status && isDontKnow(t)) s.not_given.push('status'); // §3.11.2: as the Don't know button
   if (asked.includes('year') && yearMissing(s)) { // D-56: only a year from 2000 to this year completes the date
     const y = yearAnswer(t, Number(todayKolkata(opts.now).slice(0, 4)));
     if (y) s.date = { ...s.date, year: y };
@@ -279,8 +307,11 @@ function nextRound(s, opts, llmExt) {
     if (rest.length) pairs.push(followupPrompt(rest, GENERIC_NUMBER_LABEL));
   } else if (facts.length) {
     const row = rowById(s.case_id);
-    pairs.push(llmPromptFor(llmExt, facts)
-      || followupPrompt(facts, row ? { hi: row.number_label_hi, en: row.number_label_en } : null));
+    const p = llmPromptFor(llmExt, facts)
+      || followupPrompt(facts, row ? { hi: row.number_label_hi, en: row.number_label_en } : null);
+    pairs.push(missing.includes('status') ? { hi: `${p.hi} ${S.statusLine.hi}`, en: `${p.en} ${S.statusLine.en}` } : p); // design 12.2: appended to the same pair
+  } else if (missing.includes('status')) {
+    pairs.push(S.statusLine);
   }
   if (missing.includes('year')) pairs.push(S.yearQuestion);
   pairs.push(S.pataNahiLine); // D-31: always added by the app
@@ -292,6 +323,7 @@ function nextRound(s, opts, llmExt) {
 
 const resolved = (s, f) => {
   if (f === 'case') return Boolean(s.case_id);
+  if (f === 'status') return Boolean(s.status) || s.not_given.includes('status');
   if (f === 'year') return !yearMissing(s);
   return Boolean(s[f]) || s.not_given.includes(f);
 };
@@ -320,6 +352,26 @@ export function dontHave(session, fact, options = {}) {
   const button = dontHaveButtons(s).find((b) => b.fact === fact);
   if (!button) return { session: s, view: null };
   s.not_given.push(fact);
+  s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
+  if (!s.last_asked.every((f) => resolved(s, f))) return { session: s, view: null };
+  return nextRound(s, opts, null);
+}
+
+// ---- §3.11.2: the status buttons of a pf round (D-45 style) ----
+
+export function statusButtons(session) {
+  if (session.phase !== 'followup' || !session.last_asked.includes('status') || resolved(session, 'status')) return [];
+  return [{ id: 'rejected', pair: S.statusRejected }, { id: 'pending', pair: S.statusPending }, { id: 'dont_know', pair: S.statusDontKnow }];
+}
+
+// A tap sets the status ("Don't know" leaves it not given). view is null while a fact asked in the round is still open.
+export function pickStatus(session, id, options = {}) {
+  const opts = { details: null, lang: 'hi', ...options };
+  const s = structuredClone(session);
+  const button = statusButtons(s).find((b) => b.id === id);
+  if (!button) return { session: s, view: null };
+  if (id === 'dont_know') s.not_given.push('status');
+  else { s.status = id; s.rejection_count = null; }
   s.answers.push(`${button.pair.hi} / ${button.pair.en}`);
   if (!s.last_asked.every((f) => resolved(s, f))) return { session: s, view: null };
   return nextRound(s, opts, null);

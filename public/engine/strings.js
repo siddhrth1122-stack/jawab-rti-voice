@@ -221,6 +221,12 @@ export const S = {
   noticesFold: { hi: 'कानूनी सूचना और निजता', en: 'Legal notice and privacy' },
   englishFold: { hi: 'अंग्रेज़ी टेक्स्ट देखें', en: 'See the English text' },
   hindiFold: { hi: 'हिंदी टेक्स्ट देखें', en: 'See the Hindi text' },
+  // §3.11.2 (12 Dec): the status line of a pf follow-up round and its buttons (D-45 style).
+  statusLine: { hi: 'और क्या आपका क्लेम खारिज हुआ था या अभी लंबित है?', en: 'And was your claim rejected, or is it still pending?' },
+  statusRejected: { hi: 'खारिज हुआ', en: 'Rejected' },
+  statusPending: { hi: 'अभी लंबित है', en: 'Still pending' },
+  statusDontKnow: { hi: 'पता नहीं', en: "Don't know" },
+  officeLabel: { hi: 'EPFO दफ़्तर', en: 'EPFO office' }, // §3.11.2, §3.11.5
   stepsFold: { hi: 'RTI Online पर फ़ाइल करने के 8 कदम', en: '8 steps to file on RTI Online' },
 };
 
@@ -239,9 +245,9 @@ export function dontHaveNumber(n) {
   return { hi: `मेरे पास ${n.hi} नहीं है`, en: `I don't have the ${n.en}` };
 }
 
-// D-48 left-out message for a name or address field.
+// D-48 left-out message for a name or address field, or (§3.11, 12 Dec) a field given by its label pair.
 export function leftOutMessage(field) {
-  const w = field === 'name' ? { hi: 'नाम', en: 'name' } : { hi: 'पता', en: 'address' };
+  const w = typeof field === 'object' ? field : field === 'name' ? { hi: 'नाम', en: 'name' } : { hi: 'पता', en: 'address' };
   return {
     hi: `आपके ${w.hi} में ऐसे अक्षर हैं जो RTI Online नहीं लेता, इसलिए यह अंग्रेज़ी टेक्स्ट में नहीं जोड़ा गया। RTI Online के फ़ॉर्म में इसे अलग से भरें, या 'मेरी जानकारी' में इसे अंग्रेज़ी अक्षरों में लिखें।`,
     en: `Your ${w.en} has characters RTI Online does not accept, so it was left out of the English text. Fill it in the RTI Online form, or type it in English letters in My details.`,
@@ -428,6 +434,22 @@ export const QUESTIONS = {
     2: 'उन अधिकारियों के नाम और पदनाम जिन्होंने प्रत्येक चरण पर मेरे आवेदन पर कार्य किया।',
     3: 'आपके नागरिक चार्टर या लागू नियमों के अंतर्गत इस सेवा के लिए निर्धारित समय-सीमा, संबंधित पृष्ठ की प्रति सहित।',
     4: 'उस समय-सीमा से अधिक हुई देरी पर की गई कार्रवाई, यदि कोई हो, तथा मेरे आवेदन पर निर्णय लेने के लिए उत्तरदायी अधिकारी का नाम और पदनाम।',
+  },
+};
+
+// §3.11.2 (12 Dec): R1-R4, the pf questions when the status is rejected, numbered 1 to 4.
+export const QUESTIONS_R = {
+  en: {
+    1: 'A copy of each order or note by which my above claim was rejected, and the reasons for each rejection recorded in the file.',
+    2: 'The rule, circular or instruction relied on for each rejection, with a copy of the relevant part.',
+    3: 'The names and designations of the officers who decided each rejection.',
+    4: 'The current status of my above claim, and the date-wise progress made on it from the date of receipt to the date of your reply, including the movement of the file.',
+  },
+  hi: {
+    1: 'मेरे उपरोक्त दावे को खारिज करने वाले प्रत्येक आदेश या नोट की प्रति, तथा फ़ाइल में दर्ज प्रत्येक अस्वीकृति के कारण।',
+    2: 'प्रत्येक अस्वीकृति के लिए जिस नियम, परिपत्र या निर्देश का सहारा लिया गया, उसके संबंधित अंश की प्रति सहित।',
+    3: 'प्रत्येक अस्वीकृति का निर्णय लेने वाले अधिकारियों के नाम और पदनाम।',
+    4: 'मेरे उपरोक्त दावे की वर्तमान स्थिति, तथा दावा प्राप्ति की तारीख से आपके उत्तर की तारीख तक उस पर हुई तारीख-वार प्रगति, फ़ाइल की आवाजाही सहित।',
   },
 };
 

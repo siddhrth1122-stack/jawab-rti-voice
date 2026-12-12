@@ -157,6 +157,7 @@ const pfClaude = (task, t) => {
   if (t.startsWith('PF ka paisa')) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100234567890', date: { day: null, month: 8, year: 2025 }, still_missing: ['number'] };
   if (t.startsWith('मैंने जनवरी 2026')) return { ...EXTRACT_NONE, case_ids: ['pf'], number: '100987654321', date: { day: null, month: 1, year: 2026 } };
   if (t.includes('PUPUN')) return { ...EXTRACT_NONE, number: 'PUPUN00123450000098765' };
+  if (t.includes('पता नहीं')) return { ...EXTRACT_NONE, dont_know: ['number'] };
   if (/PF/.test(t)) return { ...EXTRACT_NONE, case_ids: ['pf'] };
   return null;
 };
@@ -268,4 +269,27 @@ test('AC-151: PF follow-ups ask the status with three buttons, in both modes', a
     d = renderDraft(dk.session);
     assert.ok(!d.en.includes('rejected') && !d.en.includes(NOT_DECIDED_EN), mode);
   }, (task, t) => (task === 'extract' && /PF/.test(t) ? { ...EXTRACT_NONE, case_ids: ['pf'], number: t.includes('12345') ? '12345' : null, date: t.includes('2025') ? { day: null, month: 3, year: 2025 } : null } : null));
+});
+
+test('Ruling R-1: "from" after a date is a D-32 marker unless followed by the, a, my or our', async () => {
+  const { extractDate } = await import('../public/engine/extract.js');
+  assert.deepEqual(extractDate('I applied in March 2025 from the Pune office', false), { day: null, month: 3, year: 2025 });
+  assert.deepEqual(extractDate('I applied in March 2025 from my home', false), { day: null, month: 3, year: 2025 });
+  assert.equal(extractDate('I applied in March 2025 from April it is stuck', false), null);
+  assert.equal(extractDate('I applied in March 2025 from', false), null);
+  assert.equal(extractDate('March se atka hai, aavedan kiya tha', false), null);
+});
+
+test('AC-167 (AC-18): the pf read-back shows and speaks the office, amount, UAN and status sentences', () => {
+  const s = pfBase({ office: 'Pune', amount: '48000', uan: '100234567890', status: 'rejected', rejection_count: 2, phase: 'readback' });
+  const r = readbackScript(s, 'en');
+  const pairs = r.pairs.slice(3, 7);
+  assert.deepEqual(pairs, [
+    { hi: 'EPFO दफ़्तर: Pune', en: 'EPFO office: Pune' },
+    { hi: 'राशि: ₹48000', en: 'Amount: Rs 48000' },
+    { hi: 'मेरा UAN 100234567890 है।', en: 'My UAN is 100234567890.' },
+    { en: 'It was rejected 2 times.', hi: 'यह दावा 2 बार खारिज किया गया।' },
+  ]);
+  for (const p of pairs) assert.ok(r.spoken.includes(p.en));
+  assert.ok(r.spoken.includes(`Question 1: ${R_EN[0]}`));
 });

@@ -180,3 +180,7 @@ Approved by Siddharth ("go with your recommendations, start the build"). His ans
 - **S-3:** allowed. The session's network now also reaches epfigms.gov.in, www.epfindia.gov.in, pgportal.gov.in and sansad.in (environment "jawab-rti-voice"). Source figures there; anything not found stays marked unverified.
 - **S-4:** he is reachable about 14:00–16:00 IST Sunday for the production yes.
 - **M-1, M-2, M-3:** accepted by the main session as proposed.
+
+### (13 Dec, about 00:45 IST) Main-session ruling R-1
+
+Row W-A ("I applied for PF withdrawal in March 2025 from the Pune office") conflicts with D-32 addition (a) ("from" after a date never counts). Ruling: the English "from" counts as a D-32 after-marker only when it is not followed by "the", "a", "my" or "our"; se / से / since / tak / तक are unchanged. Kept behind one constant (`FROM_PLACE_WORDS` in public/engine/extract.js). Reason: Appendix T fixes the W-A result in both modes, and "from the Pune office" names a place, not a date range.

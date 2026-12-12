@@ -162,9 +162,12 @@ export function monthOf(norm) {
 
 const AFTER_MARKERS = new Set(['se', 'से', 'since', 'tak', 'तक', 'from'].map(normWord));
 const BEFORE_MARKERS = new Set(['since', 'from', 'till', 'until']);
+// Main-session ruling R-1 (13 Dec): "from" after a date is not a D-32 marker when it names a place ("from the Pune office").
+const FROM_PLACE_WORDS = new Set(['the', 'a', 'my', 'our']);
 const APPLIED_CUES = ['aavedan', 'आवेदन', 'application', 'apply', 'applied', 'kiya tha', 'किया था',
   'diya tha', 'दिया था', 'jama', 'जमा', 'bhara tha', 'भरा था', 'lagaya tha', 'लगाया था', 'submit',
-  'file kiya', 'फ़ाइल किया', 'एप्लीकेशन', 'अप्लाई', 'सबमिट'];
+  'file kiya', 'फ़ाइल किया', 'एप्लीकेशन', 'अप्लाई', 'सबमिट',
+  'dala tha', 'daala tha', 'डाला था']; // §3.11.2 row P2-2 (12 Dec)
 
 const inRange = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi;
 
@@ -240,7 +243,8 @@ export function extractDate(text, asked) {
   for (const c of dates) {
     const after = tokens[c.end + 1];
     const before = tokens[c.start - 1];
-    if (after && AFTER_MARKERS.has(after.norm)) continue;
+    if (after && AFTER_MARKERS.has(after.norm)
+      && !(after.norm === 'from' && tokens[c.end + 2] && FROM_PLACE_WORDS.has(tokens[c.end + 2].norm))) continue;
     if (before && BEFORE_MARKERS.has(before.norm)) continue;
     if (!containsAny(sentenceWords(tokens, tokens[c.start].sentence), APPLIED_CUES)) continue;
     if (!qualified.some((q) => sameDate(q, c.date))) qualified.push(c.date);
@@ -260,6 +264,7 @@ export function yearAnswer(text, currentYear) {
 // ---- numbers (assumptions.md Q3) ----
 
 const NUMBER_TOKEN_RE = /^[A-Za-z0-9०-९]+(?:[\/\-][A-Za-z0-9०-९]+)*$/;
+const digitsOf = (v) => toLatinDigits(String(v)).replace(/\D/g, '');
 const NUMBER_CUES = new Set(['number', 'नंबर', 'संख्या', 'id', 'आईडी', 'claim', 'क्लेम', 'file', 'फ़ाइल',
   'ppo', 'pran', 'urn', 'eid', 'acknowledgement', 'पावती', 'receipt', 'रसीद', 'account', 'खाता'].map(normWord));
 
@@ -274,9 +279,11 @@ function numberCandidates(tokens) {
   return out;
 }
 
-export function extractNumber(text, asked) {
+// exclude: values taken as the UAN or the amount (§3.11.2); a candidate with the same digits is never the number.
+export function extractNumber(text, asked, exclude = []) {
   const tokens = tokenize(text);
-  const cands = numberCandidates(tokens);
+  const ex = exclude.filter(Boolean).map(digitsOf);
+  const cands = numberCandidates(tokens).filter((c) => !ex.includes(digitsOf(c.value)));
   if (asked) return cands.length ? cands[0].value : null;
   const qualified = [];
   for (const c of cands) {
@@ -355,7 +362,7 @@ export function ruleCorrection(text) {
 
 // Rule-based fact extraction for the story and follow-up phases.
 // Returns the same shape as the LLM extract reply (architecture §9.5), minus the prompt fields.
-export function ruleExtract(text, { asked = [], pendingSpecial = null, candidates = [] } = {}) {
+export function ruleExtract(text, { asked = [], pendingSpecial = null, candidates = [], exclude = [] } = {}) {
   let caseIds = matchRows(text);
   if (pendingSpecial === 'pension') {
     const opts = pensionOptions(text);
@@ -366,7 +373,7 @@ export function ruleExtract(text, { asked = [], pendingSpecial = null, candidate
     case_ids: caseIds,
     pension_unspecified: hasPensionKeyword(text),
     state_matter: hasStateKeyword(text),
-    number: extractNumber(text, asked.includes('number')),
+    number: extractNumber(text, asked.includes('number'), exclude),
     date: extractDate(text, asked.includes('date')),
     dont_know: isDontKnow(text) ? ['number', 'date'] : [],
   };
@@ -420,4 +427,293 @@ export function splitSentences(text) {
 // The longest an utterance may stay "Speaking" without its onend: characters x 90 ms + 3 s, max 25 s.
 export function speechWatchdogMs(text) {
   return Math.min([...String(text || '')].length * 90 + 3000, 25000);
+}
+
+// ---- §3.11.4 number forms (12 Dec) ----
+
+const HI_NUMBERS = [
+  'एक', 'दो', 'तीन', 'चार', 'पाँच', 'छह', 'सात', 'आठ', 'नौ', 'दस',
+  'ग्यारह', 'बारह', 'तेरह', 'चौदह', 'पंद्रह', 'सोलह', 'सत्रह', 'अठारह', 'उन्नीस', 'बीस',
+  'इक्कीस', 'बाईस', 'तेईस', 'चौबीस', 'पच्चीस', 'छब्बीस', 'सत्ताईस', 'अट्ठाईस', 'उनतीस', 'तीस',
+  'इकतीस', 'बत्तीस', 'तैंतीस', 'चौंतीस', 'पैंतीस', 'छत्तीस', 'सैंतीस', 'अड़तीस', 'उनतालीस', 'चालीस',
+  'इकतालीस', 'बयालीस', 'तैंतालीस', 'चवालीस', 'पैंतालीस', 'छियालीस', 'सैंतालीस', 'अड़तालीस', 'उनचास', 'पचास',
+  'इक्यावन', 'बावन', 'तिरपन', 'चौवन', 'पचपन', 'छप्पन', 'सत्तावन', 'अट्ठावन', 'उनसठ', 'साठ',
+  'इकसठ', 'बासठ', 'तिरसठ', 'चौंसठ', 'पैंसठ', 'छियासठ', 'सड़सठ', 'अड़सठ', 'उनहत्तर', 'सत्तर',
+  'इकहत्तर', 'बहत्तर', 'तिहत्तर', 'चौहत्तर', 'पचहत्तर', 'छिहत्तर', 'सतहत्तर', 'अठहत्तर', 'उन्यासी', 'अस्सी',
+  'इक्यासी', 'बयासी', 'तिरासी', 'चौरासी', 'पचासी', 'छियासी', 'सत्तासी', 'अट्ठासी', 'नवासी', 'नब्बे',
+  'इक्यानवे', 'बानवे', 'तिरानवे', 'चौरानवे', 'पचानवे', 'छियानवे', 'सत्तानवे', 'अट्ठानवे', 'निन्यानवे',
+];
+const HL_NUMBERS = [
+  'ek', 'do', 'teen', 'chaar', 'paanch', 'chhah', 'saat', 'aath', 'nau', 'das',
+  'gyarah', 'barah', 'terah', 'chaudah', 'pandrah', 'solah', 'satrah', 'atharah', 'unnis', 'bees',
+  'ikkis', 'bais', 'teis', 'chaubis', 'pachchis', 'chhabbis', 'sattais', 'atthais', 'untis', 'tees',
+  'iktis', 'battis', 'taintis', 'chauntis', 'paintis', 'chhattis', 'saintis', 'adtis', 'untalis', 'chalis',
+  'iktalis', 'bayalis', 'taintalis', 'chawalis', 'paintalis', 'chhiyalis', 'saintalis', 'adtalis', 'unchas', 'pachas',
+  'ikyavan', 'bavan', 'tirpan', 'chauvan', 'pachpan', 'chhappan', 'sattavan', 'atthavan', 'unsath', 'saath',
+  'iksath', 'basath', 'tirsath', 'chausath', 'painsath', 'chhiyasath', 'sadsath', 'adsath', 'unhattar', 'sattar',
+  'ikhattar', 'bahattar', 'tihattar', 'chauhattar', 'pachhattar', 'chhihattar', 'sathattar', 'athhattar', 'unyasi', 'assi',
+  'ikyasi', 'bayasi', 'tirasi', 'chaurasi', 'pachasi', 'chhiyasi', 'sattasi', 'atthasi', 'navasi', 'nabbe',
+  'ikyanve', 'baanve', 'tiranve', 'chauranve', 'pachanve', 'chhiyanve', 'sattanve', 'atthanve', 'ninyanve',
+];
+const EN_NUMBERS = ['one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve',
+  'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
+// Other common spellings of the same words (assumption 6).
+const NUMBER_VARIANTS = [
+  ['पांच', 5], ['छः', 6], ['छे', 6], ['पन्द्रह', 15], ['char', 4], ['panch', 5], ['chhe', 6], ['che', 6], ['chah', 6],
+  ['sat', 7], ['aath', 8], ['dus', 10], ['gyara', 11], ['bara', 12], ['pandra', 15], ['athara', 18], ['bis', 20],
+  ['pachis', 25], ['pachees', 25], ['tis', 30], ['chaalis', 40], ['pachaas', 50], ['baavan', 52], ['sath', 60],
+  ['thirty', 30], ['forty', 40], ['fifty', 50], ['sixty', 60], ['seventy', 70], ['eighty', 80], ['ninety', 90],
+];
+const NUMBER_WORDS = new Map([
+  ...HI_NUMBERS.map((w, i) => [normWord(w), i + 1]),
+  ...HL_NUMBERS.map((w, i) => [normWord(w), i + 1]),
+  ...EN_NUMBERS.map((w, i) => [w, i + 1]),
+  ...NUMBER_VARIANTS.map(([w, v]) => [normWord(w), v]),
+]);
+const ZERO_WORDS = new Set(['zero', 'shunya', 'shoonya', 'शून्य'].map(normWord));
+const MULTIPLIERS = new Map([
+  ['sau', 100], ['सौ', 100], ['hundred', 100],
+  ['hazaar', 1000], ['hazar', 1000], ['hajar', 1000], ['हज़ार', 1000], ['हजार', 1000], ['thousand', 1000],
+  ['lakh', 100000], ['lac', 100000], ['लाख', 100000], ['crore', 10000000], ['करोड़', 10000000],
+].map(([w, v]) => [normWord(w), v]));
+
+const isDigitToken = (t) => /^[0-9०-९]+$/.test(t.raw);
+
+// The value of a single digit word (0-9), or null.
+function digitWord(t) {
+  if (ZERO_WORDS.has(t.norm)) return 0;
+  const v = NUMBER_WORDS.get(t.norm);
+  return v !== undefined && v <= 9 ? v : null;
+}
+
+// A number word 1-99, or a short digit token: its value, or null.
+export function numberWordValue(t) {
+  if (!t) return null;
+  if (isDigitToken(t)) return Number(toLatinDigits(t.raw));
+  const v = NUMBER_WORDS.get(t.norm);
+  return v === undefined ? null : v;
+}
+
+// A number with at least one multiplier word starting at i ("पचास हज़ार", "दो हज़ार पच्चीस", "52 hazaar"):
+// { value, end } or null.
+function compoundAt(tokens, i) {
+  let total = 0;
+  let cur = null;
+  let last = Infinity;
+  let used = false;
+  let k = i;
+  for (; k < tokens.length; k += 1) {
+    const t = tokens[k];
+    const m = MULTIPLIERS.get(t.norm);
+    const v = isDigitToken(t) ? (t.raw.length <= 3 ? Number(toLatinDigits(t.raw)) : null) : NUMBER_WORDS.get(t.norm);
+    if (m !== undefined) {
+      if (m === 100) {
+        if (cur === null || cur >= 100) break;
+        cur *= 100;
+      } else {
+        if (m >= last) break;
+        total += (cur === null ? 1 : cur) * m;
+        cur = null;
+        last = m;
+      }
+      used = true;
+    } else if (v !== undefined && v !== null && v < 100) {
+      if (cur === null) cur = v;
+      else if (cur >= 100 && cur % 100 === 0 && cur < 1000) cur += v;
+      else break;
+      if (isDigitToken(t) && !(tokens[k + 1] && MULTIPLIERS.has(tokens[k + 1].norm)) && !used) break;
+    } else break;
+  }
+  if (!used) return null;
+  // a trailing value word that was not followed by its multiplier is part of the number only after a multiplier
+  return { value: total + (cur || 0), end: k - 1 };
+}
+
+// §3.11.4: the text with number forms written as Latin digits: ₹ as "Rs", digit groups split by Indian
+// commas joined, runs of 4 or more digit words as one digit string, numbers with सौ/हज़ार/लाख, and a
+// number word right before a month name. Every other word is left as it is.
+export function normalizeNumbers(text) {
+  const clean = String(text || '').replace(/['’`]/g, '').replace(/₹/g, ' Rs ')
+    .replace(/(?<=[0-9०-९]),(?=[0-9०-९]{2,3}(?![0-9०-९]))/g, '');
+  const toks = [...clean.matchAll(TOKEN_RE)].map((m) => ({ raw: m[0], norm: normWord(m[0]), index: m.index }));
+  const out = [];
+  let pos = 0;
+  const put = (start, end, value) => {
+    out.push(clean.slice(pos, toks[start].index), String(value));
+    pos = toks[end].index + toks[end].raw.length;
+  };
+  for (let i = 0; i < toks.length; i += 1) {
+    let j = i;
+    while (j < toks.length && digitWord(toks[j]) !== null && !isDigitToken(toks[j])) j += 1;
+    if (j - i >= 4) {
+      put(i, j - 1, toks.slice(i, j).map(digitWord).join(''));
+      i = j - 1;
+      continue;
+    }
+    const c = compoundAt(toks, i);
+    if (c) {
+      put(i, c.end, c.value);
+      i = c.end;
+      continue;
+    }
+    const v = NUMBER_WORDS.get(toks[i].norm);
+    if (v !== undefined && v <= 31 && toks[i + 1] && monthOf(toks[i + 1].norm)) put(i, i, v);
+  }
+  out.push(clean.slice(pos));
+  return out.join('');
+}
+
+// ---- §3.11.2 PF facts (12 Dec) ----
+
+const REJECT_WORDS = ['reject', 'rejected', 'rejection', 'खारिज', 'ख़ारिज', 'रिजेक्ट'];
+const PENDING_WORDS = ['pending', 'under process', 'in process', 'process mein', 'atka', 'atak', 'stuck',
+  'लंबित', 'पेंडिंग', 'अटका', 'अटकी', 'प्रोसेस में'];
+const NEG_BEFORE = new Set(['not', 'no', 'never']);
+const NEG_AFTER = new Set(['nahi', 'nahin', 'नहीं', 'नही'].map(normWord));
+const AUX = new Set(['hai', 'है', 'tha', 'था', 'thi', 'थी', 'ho', 'हो', 'hua', 'हुआ', 'gaya', 'गया', 'gayi', 'गयी', 'गई',
+  'raha', 'रहा', 'rahi', 'रही'].map(normWord));
+const UAN_WORDS = ['uan', 'यूएएन', 'यू ए एन'];
+const OFFICE_WORDS = new Set(['office', 'ऑफिस', 'दफ़्तर', 'daftar', 'दफ्तर'].map(normWord));
+const RUPEE_BEFORE = new Set(['rs', 'inr', 'rupees', 'rupaye']); // "Rs 48000"
+const RUPEE_AFTER = new Set(['rupees', 'rupee', 'rupaye', 'rupaiye', 'rupay', 'रुपये', 'रुपए', 'रुपया', 'rs'].map(normWord));
+const AMOUNT_WORDS = new Set(['amount', 'राशि', 'अमाउंट', 'rashi'].map(normWord));
+const FORM_WORDS = new Set(['form', 'फॉर्म', 'फ़ॉर्म'].map(normWord));
+const FORMS = { 19: 'Form 19', '10c': 'Form 10C', 31: 'Form 31' };
+const COUNT_WORDS = new Map([['once', 1], ['twice', 2], ['thrice', 3]]);
+const TIMES_WORDS = new Set(['times', 'baar', 'बार'].map(normWord));
+// Assumption 7: words that are never the office's place.
+const PLACE_STOP = new Set(['the', 'a', 'an', 'my', 'our', 'to', 'in', 'at', 'of', 'from', 'for', 'is', 'was', 'it', 'and', 'also',
+  'mera', 'meri', 'mere', 'मेरा', 'मेरी', 'मेरे', 'ka', 'ki', 'ke', 'का', 'की', 'के', 'wale', 'wala', 'waale', 'wali', 'वाले', 'वाला', 'वाली',
+  'mein', 'me', 'में', 'se', 'से', 'ko', 'को', 'hai', 'है', 'tha', 'था', 'thi', 'ho', 'हो', 'pf', 'epf', 'epfo', 'पीएफ', 'ईपीएफओ', 'ईपीएफ',
+  'baar', 'बार', 'gaya', 'गया', 'gayi', 'change', 'badlo', 'बदलो', 'बदलिए', 'बदलना', 'badal', 'बदल', 'badalna', 'kar', 'karo', 'कर', 'करो',
+  'nahi', 'nahin', 'नहीं', 'नही', 'not', 'no', 'aur', 'और', 'ab', 'अब', 'wahi', 'office', 'ऑफिस', 'दफ़्तर', 'दफ्तर', 'daftar',
+  'claim', 'क्लेम', 'amount', 'राशि', 'अमाउंट', 'uan', 'यूएएन', 'number', 'नंबर', 'date', 'डेट', 'तारीख', 'तारीख़', 'hata', 'हटा', 'do', 'दो',
+  'please', 'kripya', 'कृपया', 'is', 'it', 'he', 'she', 'that', 'this', 'वो', 'वह', 'yeh', 'woh', 'ye', 'wo'].map(normWord));
+
+// Tokens with clause numbers: a clause ends at a sentence break or a comma or semicolon (assumption 7).
+function clauseTokens(text) {
+  const clean = String(text || '').replace(/['’`]/g, '');
+  const tokens = [];
+  let clause = 0;
+  let last = 0;
+  for (const m of clean.matchAll(TOKEN_RE)) {
+    if (/[।॥|?!.\n,;]/.test(clean.slice(last, m.index))) clause += 1;
+    tokens.push({ raw: m[0], norm: normWord(m[0]), clause });
+    last = m.index + m[0].length;
+  }
+  return tokens;
+}
+
+function phraseMatchesAt(tokens, i, phrases) {
+  for (const p of phrases) {
+    const pw = phraseWords(p);
+    if (pw.every((w, k) => tokens[i + k] && tokens[i + k].norm === w)) return pw.length;
+  }
+  return 0;
+}
+
+function negatedAt(tokens, i, len) {
+  if (tokens[i - 1] && NEG_BEFORE.has(tokens[i - 1].norm)) return true;
+  let k = i + len;
+  while (tokens[k] && AUX.has(tokens[k].norm)) k += 1;
+  return Boolean(tokens[k] && NEG_AFTER.has(tokens[k].norm));
+}
+
+const isPlaceToken = (t) => t && /^[\p{L}][\p{L}\p{M}]*$/u.test(t.raw) && !PLACE_STOP.has(t.norm)
+  && !NUMBER_WORDS.has(t.norm) && !MULTIPLIERS.has(t.norm) && !monthOf(t.norm);
+
+// Story or answer: the word next to an office word (left first, then right), skipping at most two stop words, in the same clause.
+function officeNear(tokens, i) {
+  for (const dir of [-1, 1]) {
+    let k = i + dir;
+    for (let skipped = 0; tokens[k] && tokens[k].clause === tokens[i].clause; k += dir) {
+      if (isPlaceToken(tokens[k])) return tokens[k].raw;
+      if (OFFICE_WORDS.has(tokens[k].norm)) break;
+      skipped += 1;
+      if (skipped > 2) break;
+    }
+  }
+  return null;
+}
+
+const OP_STARTS = new Set([...AMOUNT_WORDS, ...phraseWords(UAN_WORDS.join(' ')), ...['date', 'डेट', 'तारीख', 'number', 'नंबर', 'claim', 'क्लेम'].map(normWord)]);
+
+// Correction: the last place after the office word (up to the next fact word) that is not followed by a negation (C4).
+function officeInCorrection(tokens, i) {
+  let found = null;
+  for (let k = i + 1; k < tokens.length && !OP_STARTS.has(tokens[k].norm); k += 1) {
+    if (isPlaceToken(tokens[k]) && !negatedAt(tokens, k, 1)) found = tokens[k].raw;
+  }
+  return found || officeNear(tokens, i);
+}
+
+function uanAt(tokens, i) {
+  let k = i;
+  let skipped = 0;
+  while (tokens[k] && !isDigitToken(tokens[k]) && skipped < 4) { k += 1; skipped += 1; }
+  let digits = '';
+  while (tokens[k] && isDigitToken(tokens[k]) && digits.length < 12) { digits += toLatinDigits(tokens[k].raw); k += 1; }
+  return digits.length === 12 ? { value: digits, found: true } : { value: null, found: digits.length > 0 };
+}
+
+function amountIn(tokens) {
+  const num = (t) => (t && isDigitToken(t) && t.raw.length <= 12 ? toLatinDigits(t.raw).replace(/^0+(?=\d)/, '') : null);
+  for (let i = 0; i < tokens.length; i += 1) {
+    const t = tokens[i];
+    if (AMOUNT_WORDS.has(t.norm)) {
+      for (let k = i + 1; k <= i + 3 && tokens[k]; k += 1) if (num(tokens[k])) return num(tokens[k]);
+    }
+    if (RUPEE_BEFORE.has(t.norm) && num(tokens[i + 1])) return num(tokens[i + 1]);
+    if (RUPEE_AFTER.has(t.norm) && num(tokens[i - 1])) return num(tokens[i - 1]);
+  }
+  return null;
+}
+
+// The facts of §3.11.2 in one transcript (after normalizeNumbers). correction: the C4 office rule.
+// { uan, uan_tried, amount, status, rejection_count, rejection_date, office, form }; each null when not said.
+export function pfFacts(text, { correction = false } = {}) {
+  const tokens = clauseTokens(text);
+  const sTokens = tokenize(text);
+  const out = { uan: null, uan_tried: false, amount: amountIn(tokens), status: null, rejection_count: null, rejection_date: null, office: null, form: null };
+  const rejectSentences = new Set();
+  let pending = false;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const ul = phraseMatchesAt(tokens, i, UAN_WORDS);
+    if (ul && !out.uan) {
+      const u = uanAt(tokens, i + ul);
+      out.uan = u.value;
+      out.uan_tried = out.uan_tried || u.found;
+    }
+    const rl = phraseMatchesAt(tokens, i, REJECT_WORDS);
+    if (rl && !negatedAt(tokens, i, rl)) { out.status = 'rejected'; rejectSentences.add(sTokens[i].sentence); }
+    const pl = phraseMatchesAt(tokens, i, PENDING_WORDS);
+    if (pl && !negatedAt(tokens, i, pl)) pending = true;
+    if (OFFICE_WORDS.has(tokens[i].norm) && !out.office) out.office = correction ? officeInCorrection(tokens, i) : officeNear(tokens, i);
+    if (FORM_WORDS.has(tokens[i].norm) && tokens[i + 1]) {
+      const f = FORMS[tokens[i + 1].norm.replace('-', '')];
+      if (f) out.form = f;
+    }
+  }
+  if (!out.status && pending) out.status = 'pending';
+  // Count: in a sentence with a reject word (once, twice, thrice, {n} times, {n} baar, {n} बार).
+  for (let i = 0; i < sTokens.length && out.rejection_count === null; i += 1) {
+    if (!rejectSentences.has(sTokens[i].sentence)) continue;
+    if (COUNT_WORDS.has(sTokens[i].norm)) out.rejection_count = COUNT_WORDS.get(sTokens[i].norm);
+    else if (TIMES_WORDS.has(sTokens[i].norm)) {
+      const v = numberWordValue(sTokens[i - 1]);
+      if (v && v < 100 && sTokens[i - 1].sentence === sTokens[i].sentence) out.rejection_count = v;
+    }
+  }
+  // Rejection date: "rejected on {date}" or "{date} को खारिज".
+  if (rejectSentences.size) {
+    const { dates } = findDates(sTokens);
+    for (const d of dates) {
+      const before = sTokens[d.start - 1];
+      const near = (from, to) => sTokens.slice(Math.max(0, from), to).some((t, k) => phraseMatchesAt(sTokens, Math.max(0, from) + k, REJECT_WORDS));
+      if (before && before.norm === 'on' && near(d.start - 4, d.start - 1)) { out.rejection_date = d.date; break; }
+      const after = sTokens[d.end + 1];
+      if (after && ['ko', normWord('को')].includes(after.norm) && near(d.end + 2, d.end + 5)) { out.rejection_date = d.date; break; }
+    }
+  }
+  return out;
 }
