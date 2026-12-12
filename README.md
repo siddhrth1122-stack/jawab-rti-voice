@@ -4,6 +4,21 @@ Jawab helps a person in India write an RTI (Right to Information) application by
 
 It covers eight central-government cases: PF / EPS pension, passport, income tax refund, central government pension, NPS, ESI, Aadhaar and post office. Jawab drafts your RTI application. It does not give legal advice.
 
+The aim is to get your stuck case resolved, with an RTI as one lever, starting with PF.
+
+## PF: what to do first
+
+For a stuck PF claim, the PF draft carries what you said about the claim: the form, the date, the claim ID, the amount, the EPFO office, your UAN, and whether the claim was rejected (and how many times), is pending, or you don't know. It asks four PF-specific questions. The output screen then shows the order to act in:
+
+1. Today: file a complaint on the EPFO grievance portal.
+2. If it is not resolved, file the RTI below on RTI Online.
+
+The EPFO grievance portal is EPFiGMS (https://epfigms.gov.in). These portal details are unverified: Jawab has not filed a grievance there itself (docs/research.md, section 8). Line 2 gives no number of days to wait, because no source for that number (N) could be checked, so N is unverified and left out.
+
+## State and city bodies
+
+Jawab drafts RTIs for central-government bodies only. If your story names a state or city body (for example a municipal corporation, a gram panchayat, the police, an RTO or the land records office), Jawab stops right after the story, before any question, and says that this looks like a state government matter, with how to apply to the state instead.
+
 ## Run it
 
 ```
@@ -68,7 +83,7 @@ https://jawab-rti-voice.vercel.app
 ## Known limitations
 
 - The demo video was recorded before the office-suggestion fix (D-71 to D-73). In the video, "I am not sure" is saved as the office. The live link now suggests the office (for example the Central Information Commission) and asks "Is this the right office?".
-- On the "stuck application" path, the draft is addressed to the organisation's central CPIO, not the regional office that holds the file, and it does not yet carry details such as the form number, office location or amount.
+- On the "stuck application" path, the draft is addressed to the organisation's central CPIO, not the regional office that holds the file. The office you name is written into the PF text, but the RTI still goes to the central CPIO.
 - No user tests have been run yet.
 
 ## How this was built

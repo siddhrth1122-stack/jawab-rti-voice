@@ -43,7 +43,8 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <p style="font-size:18px;color:#ffd9b0">Scaler x Wispr Flow: India Runs on Voice, Round 2</p>
 <h1>Jawab: RTI by voice</h1>
 <p class="sub">Speak your problem in Hindi, Hinglish or English. Get a correct Right to Information application, ready to file.</p>
-<p style="margin-top:.6in">GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p>
+<p style="font-size:22px;color:#fff;margin-top:.3in"><b>Get your stuck case resolved, with RTI as one lever, starting with PF.</b></p>
+<p style="margin-top:.3in">GitHub: https://github.com/siddhrth1122-stack/jawab-rti-voice</p>
 <p>Live link: https://jawab-rti-voice.vercel.app</p>
 </section>
 
@@ -107,7 +108,11 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <li>A day-30 reminder (.ics calendar file): the date a reply is due and a first appeal can be filed. A My RTIs list.</li>
 </ul></div>
 <div><div class="box"><h2 style="margin-top:0">Jawab never files for you</h2>
-<p>You stay in control. Jawab prepares the text; you submit and pay the fee on RTI Online yourself.</p></div></div></div>
+<p>You stay in control. Jawab prepares the text; you submit and pay the fee on RTI Online yourself.</p></div>
+<div class="box" style="margin-top:.16in"><h2 style="margin-top:0">For PF: the order to act in</h2>
+<p>The draft carries the claim ID, amount, EPFO office, UAN and status. The output says: a complaint on the EPFO grievance portal today, then the RTI if it is not resolved.</p></div>
+<div class="box" style="margin-top:.16in"><h2 style="margin-top:0">State or city body?</h2>
+<p>Jawab stops right after the story and says it drafts for central bodies only.</p></div></div></div>
 </section>
 
 <!-- 4 Citizen flow -->
@@ -262,6 +267,59 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <div class="box" style="margin-top:.2in"><b>Left out on purpose:</b> figures we could not verify from a primary source (first-appeal totals, EPFO filed and rejected totals, and a language-preference percentage) are not used. The 3.85 lakh pending-cases figure is not used either, because its scope is unverified.</div>
 </section>
 
+<!-- (12 Dec) Market size -->
+<section>
+<p class="kicker">Market</p>
+<h1>Market size</h1>
+<p class="sub">We start with PF. Every figure has its source or the word "unverified" next to it.</p>
+<table>
+<tr><th style="width:3.1in">What</th><th>Figure</th><th style="width:4.6in">Source</th></tr>
+<tr><td>EPFO claims settled, FY 2024-25</td><td>5.08 crore</td><td>EPFO press release 6 Feb 2025 (docs/research.md)</td></tr>
+<tr><td>Grievances received on EPFiGMS, the EPFO grievance portal, FY 2024-25</td><td>16,01,202 (unverified)</td><td>Attributed to a PIB release of June 2025; seen in a search snippet only, page not opened (unverified)</td></tr>
+<tr><td>EPFO grievances received on CPGRAMS, FY 2024-25</td><td>1,74,328 (unverified)</td><td>Same PIB release, search snippet only (unverified)</td></tr>
+<tr><td>Share of EPFO grievances redressed within EPFO's own timelines, FY 2024-25 (definition as stated in the release)</td><td>98% (unverified)</td><td>Same PIB release, search snippet only (unverified)</td></tr>
+<tr><td>Serviceable users</td><td>Assumption: PF members with a stuck or rejected claim who would rather speak Hindi or Hinglish than write English. No cited share exists, so none is claimed.</td><td>Assumption, not data</td></tr>
+</table>
+<p class="src">A grievance count is not a count of stuck claims, and a settled-claims count is not a count of people. These are proxies for scale.</p>
+</section>
+
+<!-- (12 Dec) Competition and moat -->
+<section>
+<p class="kicker">Market</p>
+<h1>Competition and moat</h1>
+<div class="cols"><div>
+<h2>What people use today</h2>
+<ul>
+<li><b>PF consultants, agents and cyber cafes:</b> they file the claim or the complaint for a fee, often a percentage of the claim (unverified: a consultancy's own blog, seen in a search snippet). EPFO is reported to say that claims and grievances are free and members should not pay agents (unverified: search snippet only).</li>
+<li><b>Filing alone on the EPFO grievance portal (EPFiGMS):</b> free (unverified: search snippet only). Its grievance box takes English letters, digits and , . - _ ( ) / : &amp; @ only, up to 4000 characters (EPFiGMS "Others" form, read 13 Dec 2026; the PF member form was not seen, so unverified).</li>
+<li><b>Filing alone on RTI Online:</b> free apart from the Rs 10 fee, but English-only, a strict character set and a 3000-character limit (RTI Online guidelines page, read 29 Nov 2026).</li>
+</ul></div>
+<div>
+<h2>What Jawab adds</h2>
+<ul>
+<li>Speak in Hindi, Hinglish or English; get English text that fits those text boxes.</li>
+<li>One story gives both steps, in order: the grievance first, the RTI as the next lever.</li>
+<li>The legal text is a fixed template; the AI only extracts facts, and every AI value is checked against what was said.</li>
+<li>Free for citizens, with no agent in between.</li>
+</ul>
+<div class="box"><p style="margin:0"><b>Assumption:</b> the moat is trust and reach (help desks, word of mouth), not the code. A template-based drafter can be copied.</p></div>
+</div></div>
+</section>
+
+<!-- (12 Dec) Business model -->
+<section>
+<p class="kicker">Business model</p>
+<h1>Business model</h1>
+<p class="sub">Nothing is charged today. No payments in the app.</p>
+<div class="grid2" style="margin-top:.16in">
+<div class="card"><b>Free for citizens</b><p>RTI drafting is free for citizens.</p></div>
+<div class="card"><b>"PF resolution pack"</b><p>A flat fee per case. Hypothesis: no price is set yet, and no one has been asked to pay.</p></div>
+<div class="card"><b>What PF consultants charge</b><p>A percentage of the claim, said to be about 2-3% of the PF amount or a flat Rs 5,000-10,000, rising to 20-30% of the claim with add-on charges (unverified: a consultancy's blog, search snippet only).</p></div>
+<div class="card"><b>B2B plan</b><p>A per-case or monthly plan for CSCs, NGOs and legal-aid desks that draft for many citizens.</p></div>
+</div>
+<div class="box" style="margin-top:.2in"><p style="margin:0"><b>No payments in the app.</b> No user test has run yet, so none of this is tested.</p></div>
+</section>
+
 <!-- 9 Dependencies -->
 <section>
 <p class="kicker">Dependencies</p>
@@ -310,6 +368,20 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <p>The LLM never writes the RTI's fixed text. It only extracts facts and words questions, and the server validates its output.</p></div>
 <div class="box"><h2 style="margin-top:0">No accounts</h2>
 <p>No sign-up. Details stay in the browser. If RTI Online is down, filing is only delayed.</p></div></div>
+</section>
+
+<!-- (12 Dec) Risks -->
+<section>
+<p class="kicker">Risks</p>
+<h1>Risks</h1>
+<table>
+<tr><th style="width:3.2in">Risk</th><th>Mitigation</th></tr>
+<tr><td>Wrong grievance text</td><td>A fixed template, the read-back before the output, and the user copies the text and can edit it before filing.</td></tr>
+<tr><td>EPFO portal changes</td><td>The portal details are marked unverified, and the text is copied, not sent: Jawab never files for you.</td></tr>
+<tr><td>UAN privacy</td><td>The UAN is not stored or logged on a server. In AI mode it goes to Anthropic with the story.</td></tr>
+<tr><td>AI errors</td><td>The rule fallback, and the checks on every AI value: a number, office or identifier must appear in what was said, and a status, form or fact must be one from a fixed list.</td></tr>
+<tr><td>Central bodies only</td><td>The early stop with the state message: a story about a state or city body stops right after it is told.</td></tr>
+</table>
 </section>
 
 <!-- 11 Architecture -->
@@ -393,9 +465,9 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <h2>Honest limits today</h2>
 <div class="box">
 <ul style="margin:0">
-<li>No user tests have been run yet.</li>
+<li>No user test has run yet.</li>
 <li>No partnerships exist.</li>
-<li>No business model is decided.</li>
+<li>The business model is a hypothesis; nothing is charged.</li>
 <li>The demo video was recorded before the office-suggestion fix; the live link shows the current behaviour.</li>
 </ul></div></div></div>
 </section>
@@ -413,7 +485,7 @@ svg text{font-family:-apple-system,"Helvetica Neue",Arial,sans-serif}
 <div class="card"><b>WhatsApp sharing</b><p>Share the draft or the link straight from the app.</p></div>
 <div class="card"><b>Help-desk mode for NGOs and CSCs</b><p>A mode for a helper drafting RTIs with many citizens.</p></div>
 <div class="card"><b>Reply tracking</b><p>Record when a reply arrives and what it said, in My RTIs.</p></div>
-<div class="card"><b>Regional office routing</b><p>Address the RTI to the CPIO of the regional office that holds the file, and carry the form number, office and amount into the draft.</p></div>
+<div class="card"><b>Regional office routing</b><p>Address the RTI to the CPIO of the regional office that holds the file.</p></div>
 </div>
 </section>
 
