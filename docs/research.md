@@ -151,3 +151,27 @@ Live check with Siddharth's key (30 Nov 2026, 11:20 IST):
 Developer live check through the shipped code (30 Nov 2026, `node --env-file=.env`, calling `server/sarvam.js` with `readConfig()`; the key was not printed):
 - STT (`sarvamTranscribe`, saaras:v4, en-IN) on a 3.4 s 16 kHz mono 16-bit WAV made with macOS `say` and `afconvert` (109,406 bytes, passes `checkWav`): HTTP 200 in 0.6 s, one piece, `outcome=ok`. Transcript: "My passport application has been stuck for 3 months." (spoken "three" again came back as the digit "3").
 - TTS (`sarvamSpeak`, bulbul:v3, speaker `priya`, en-IN, `speech_sample_rate` 22050, wav) on "Please tell me which office you want information from.": HTTP 200 in 1.3 s, `parts=1 outcome=ok`, 131,756 bytes of 22.05 kHz mono 16-bit PCM WAV. Speaker `priya` works for en-IN, so `ritu` is not needed (D-68 Q-S2).
+
+## 8. Final round: EPFO grievance portal, N, consultant fees, figures (13 Dec 2026, 00:30 IST, developer)
+
+Read with curl and web search from this session. Hosts reachable: epfigms.gov.in, pgportal.gov.in, sansad.in. Hosts refused by this session's network: www.epfindia.gov.in (redirects to www.epfo.gov.in), www.pib.gov.in (pib.gov.in redirects there), eparlib.sansad.in. Anything only seen in a search-result snippet is marked unverified.
+
+**Grievance portal (status: unverified).**
+- Name: **EPFiGMS (EPF i-Grievance Management System)**. URL: **https://epfigms.gov.in**. Both read on the portal's own home page (title ":: EPFiGMS :: Home"), which says "EPFiGMS is a customised portal of EPFO with an aim to redress grievances for the services provided by EPFO" and offers Register Grievance, Send Reminder, View Status and Upload Grievance Document.
+- Marked unverified because Jawab has not filed a grievance there: the PF Member form needs a UAN and an OTP, so its grievance field was not seen.
+
+**Grievance text field limit (status: unverified).**
+- On the "Others" form (https://epfigms.gov.in/Grievance/OtherGrievance, read 13 Dec 2026), the field `GrievanceDescription` has `data-val-maxlength-max="4000"` ("Grievance description should be of maximum 4000 characters.").
+- Same field, allowed characters (regex `^([A-Za-z0-9 \,\.\-_\(\)\:\&\/\@\s]+)$`): "Alphabet A-Z, a-z, number 0-9 and special characters , . - _ ( ) / : & @ only are allowed in grievance description."
+- Not seen on the PF Member form (behind OTP). **Limit recorded: 4000 characters.**
+
+**Claim settlement time (context, not N).** The portal's form script (https://epfigms.gov.in/Scripts/Custom/GrievanceMaster.js, read 13 Dec 2026) shows this message: "As per Para 72(7) of the EPF Scheme 1952, claims are required to be settled within 20 days from the date of receipt … you may wait until the expiry of 10 days of claim filing, before raising a grievance".
+
+**N, days to wait for the grievance before the RTI (status: not recorded).** A web search snippet attributes to the EPFO Citizens' Charter (www.epfindia.gov.in/site_docs/PDFs/MiscPDFs/CitizenCharter.pdf) "a general time limit for settlement of any grievance shall be 7 working days". The document could not be opened here (host refused), and it gives working days, not days. **No N is recorded**, so order line 2 has no number of days (spec §3.11.7).
+
+**PF consultants' fees (status: unverified).** Search snippets only: a consultancy's blog (kustodian.life/resources/pf-epf-consultant-charges-price) says there is no standard pricing, with flat fees of about Rs 5,000–10,000 or about 2–3% of the PF amount, and add-on charges or bribes that can bring the total to 20–30% of the claim. Not opened; a vendor's own claim. Search snippets also attribute to EPFO that claim filing and the grievance process are free and that members should not pay agents or cyber cafes (not opened).
+
+**Figures (status: unverified; search snippets only).**
+- FY 2024-25: 16,01,202 grievances received on EPFiGMS and 1,74,328 on CPGRAMS; "98% of the grievances were redressed within timelines" (attributed to PIB release PRID 2136592, June 2025; page not opened).
+- July 2025: EPFO wants no complaint to stay unattended for more than 7 days (Business Today, 11 Jul 2025; not opened).
+- The section 7 figures above keep their own status.
