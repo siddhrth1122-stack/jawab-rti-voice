@@ -164,6 +164,16 @@
         <div class="summary-title" data-pair="orderTitle"></div>
         <div id="order-lines"></div>
       </div>
+      <div id="grievance-block" class="group"><!-- [cut 5] directly below the order block -->
+        <div data-pair="grievanceTitle"></div>
+        <p id="portal" class="value"></p>
+        <div id="portal-note" class="muted-line" data-pair="portalNotChecked"></div>
+        <button id="copy-gr" type="button" class="btn primary" data-pair="copyComplaint"></button>
+        <div id="copy-gr-msg" class="copy-msg" aria-live="polite"></div>
+        <details id="fold-gr" class="fold"><summary><span data-pair="seeComplaint"></span></summary>
+        <div id="text-gr" class="card text" lang="en"></div>
+        </details>
+      </div>
     </div>
     <div id="summary" class="card summary">
       <div class="summary-title" data-pair="summaryTitle"></div>

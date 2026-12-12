@@ -3,7 +3,7 @@
 import { rowById } from './authorities.js';
 import {
   S, QUESTIONS, QUESTIONS_R, IDENTIFIERS, PROGRESS, MONTHS_HI, MONTHS_EN, CHECK_NAMES, DATE_FACT, YEAR_FACT, DETAILS_BLOCK, notGivenLine, filingSteps,
-  leftOutMessage, changeCharsLine, INFO, infoReadbackFact, infoDepartmentNote, infoFilingSteps,
+  leftOutMessage, changeCharsLine, INFO, infoReadbackFact, infoDepartmentNote, infoFilingSteps, GRIEVANCE_PORTAL,
 } from './strings.js';
 import { toLatinDigits } from './extract.js';
 
@@ -42,6 +42,11 @@ export function pfIntroEn(session, claimLabel = 'application/claim number') {
   return `I applied for a PF claim${session.form ? ` (${session.form})` : ''}${d ? ` ${d.prepEn} ${d.en}` : ''}`
     + `${n ? ` (${claimLabel}: ${n})` : ''}${session.amount ? ` for Rs ${session.amount}` : ''}`
     + `${office ? ` (EPFO office: ${office})` : ''}.${session.uan ? ` My UAN is ${session.uan}.` : ''}${st ? ` ${st.en}` : ''}`;
+}
+
+// §3.11.7: the grievance text (English only), from the same facts and rules as the RTI text.
+export function grievanceText(session) {
+  return `${pfIntroEn(session, 'claim ID')} Please settle my claim. If it cannot be settled, please tell me in writing the exact reason and what I need to do to correct it.`;
 }
 
 // §3.11.5: the identifiers sentence of a case other than pf. A Devanagari value is kept in Hindi and left out
@@ -372,6 +377,13 @@ export function buildOutput(session, details = null) {
     public_authority: row.public_authority,
     steps: filingSteps(row),
     summary,
-    order: row.id === 'pf' ? { title: S.orderTitle, lines: [S.orderLine1NoComplaint, S.orderLine2] } : null, // §3.11.7
+    ...pfHelp(session, row),
   };
+}
+
+// §3.11.7: the order block and, [cut 5], the grievance block; pf only. Without the grievance block, line 1 is the fallback.
+function pfHelp(session, row) {
+  if (row.id !== 'pf') return { order: null, grievance: null };
+  const grievance = { text: grievanceText(session), portal: GRIEVANCE_PORTAL };
+  return { order: { title: S.orderTitle, lines: [grievance ? S.orderLine1 : S.orderLine1NoComplaint, S.orderLine2] }, grievance };
 }

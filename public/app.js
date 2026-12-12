@@ -867,7 +867,7 @@ function renderNoDraft(view) {
 
 function renderOutput(o) {
   showScreen('s3');
-  for (const id of ['fold-en', 'fold-hi', 'fold-steps']) $(id).open = false; // D-70 E: closed each time S3 is shown
+  for (const id of ['fold-en', 'fold-hi', 'fold-steps', 'fold-gr']) $(id).open = false; // D-70 E: closed each time S3 is shown
   renderFrame('s3', trackerStep(session.phase), 'output');
   const status = $('status');
   fillPair(status, o.ready ? S.readyYes : S.readyNo);
@@ -881,6 +881,11 @@ function renderOutput(o) {
   $('pf-help').hidden = !o.order; // §3.11.7: the order block, pf only
   $('order-lines').replaceChildren(...(o.order ? o.order.lines.map((l) => pairEl(l)) : []));
   $('s3').querySelector('[data-pair="fileToday"]').hidden = Boolean(o.order); // §3.11.7: no file-today line for pf
+  $('grievance-block').hidden = !o.grievance; // §3.11.7 [cut 5]
+  $('portal').textContent = o.grievance ? `${o.grievance.portal.name} ${o.grievance.portal.url}` : '';
+  $('portal-note').hidden = !o.grievance || o.grievance.portal.verified;
+  $('text-gr').textContent = o.grievance ? o.grievance.text : '';
+  $('copy-gr').onclick = () => copyText(o.grievance.text, 'copy-gr-msg');
   $('summary-rows').replaceChildren(...o.summary.flatMap((r) => { // D-37
     const dt = document.createElement('dt');
     dt.className = pairClass('pair');
@@ -905,7 +910,7 @@ function renderOutput(o) {
   }));
   $('text-hi').textContent = o.hi;
   $('text-en').textContent = o.en;
-  for (const id of ['copy-hi-msg', 'copy-en-msg']) { $(id).textContent = ''; $(id).className = 'copy-msg'; }
+  for (const id of ['copy-hi-msg', 'copy-en-msg', 'copy-gr-msg']) { $(id).textContent = ''; $(id).className = 'copy-msg'; }
   $('chars-line').hidden = !o.charsLine; // D-48 check 6
   $('chars-line').replaceChildren(...(o.charsLine ? [pairEl(o.charsLine)] : []));
   $('left-out').hidden = !o.leftOut.length;

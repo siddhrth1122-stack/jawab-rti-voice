@@ -81,6 +81,11 @@ export const S = {
   orderLine1: { hi: '1. आज: नीचे दी गई शिकायत EPFO के शिकायत पोर्टल पर दर्ज करें।', en: '1. Today: file the complaint below on the EPFO grievance portal.' },
   orderLine1NoComplaint: { hi: '1. आज: EPFO के शिकायत पोर्टल पर शिकायत दर्ज करें।', en: '1. Today: file a complaint on the EPFO grievance portal.' },
   orderLine2: { hi: '2. अगर हल न हो, तो नीचे दिया RTI, RTI Online पर फ़ाइल करें।', en: '2. If it is not resolved, file the RTI below on RTI Online.' },
+  // spec §3.11.7 grievance block ([cut 5]).
+  grievanceTitle: { hi: 'EPFO शिकायत पोर्टल के लिए शिकायत (अंग्रेज़ी में)', en: 'Complaint for the EPFO grievance portal (in English)' },
+  portalNotChecked: { hi: 'Jawab ने यह पोर्टल ख़ुद नहीं जाँचा है।', en: 'Jawab has not checked this portal itself.' },
+  copyComplaint: { hi: 'शिकायत कॉपी करें', en: 'Copy complaint' },
+  seeComplaint: { hi: 'शिकायत का टेक्स्ट देखें', en: 'See the complaint text' },
   notGivenNote: {
     hi: 'अगर आपके पास यह जानकारी है, तो सबमिट करने से पहले इसे RTI Online के टेक्स्ट बॉक्स में जोड़ दें।',
     en: 'If you have this information, add it in the RTI Online text box before submitting.',
@@ -587,3 +592,7 @@ export function infoReadbackNext(lang) {
     en: `${base.en.replace(/'[^']*'\.$/, "'remove question 2'.")} To change the office or the information, press Start again.`,
   };
 }
+
+// spec §3.11.7: the EPFO grievance portal as recorded in docs/research.md section 8 (unverified, 13 Dec 2026).
+// limit: the grievance description field's maximum length recorded there.
+export const GRIEVANCE_PORTAL = { name: 'EPFiGMS (EPF i-Grievance Management System)', url: 'https://epfigms.gov.in', verified: false, limit: 4000 };

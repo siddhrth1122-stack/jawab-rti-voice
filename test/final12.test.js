@@ -6,8 +6,9 @@ import { randomUUID } from 'node:crypto';
 import { startApp, startStub, llmAdapter, transcriptOf, toolUse } from './helpers.js';
 import * as dialogue from '../public/engine/dialogue.js';
 import { newSession, handleTranscript, setHasNumber, acceptDraft, dontHave } from '../public/engine/dialogue.js';
-import { S, QUESTIONS, followupPrompt } from '../public/engine/strings.js';
-import { renderDraft, buildOutput, readbackScript } from '../public/engine/template.js';
+import { S, QUESTIONS, followupPrompt, GRIEVANCE_PORTAL } from '../public/engine/strings.js';
+import { renderDraft, buildOutput, readbackScript, grievanceText, rtiOnlineBadChars } from '../public/engine/template.js';
+import { readFile } from 'node:fs/promises';
 import { BODY_NAMES, INFO_STOP_EXCEPTIONS } from '../public/engine/authorities.js';
 import { earlyStop } from '../public/engine/extract.js';
 
@@ -611,7 +612,7 @@ test('§3.11.8: the server keeps the optional fields, makes a bad one null, and 
 // ---- PF order block (AC-163, AC-166) ----
 
 const ORDER_TITLE = { hi: 'आपका PF कैसे निकलवाएँ, क्रम से', en: 'Getting your PF released, in order' };
-const ORDER_LINE1_FALLBACK = { hi: '1. आज: EPFO के शिकायत पोर्टल पर शिकायत दर्ज करें।', en: '1. Today: file a complaint on the EPFO grievance portal.' };
+const ORDER_LINE1 = { hi: '1. आज: नीचे दी गई शिकायत EPFO के शिकायत पोर्टल पर दर्ज करें।', en: '1. Today: file the complaint below on the EPFO grievance portal.' };
 const ORDER_LINE2_NO_N = { hi: '2. अगर हल न हो, तो नीचे दिया RTI, RTI Online पर फ़ाइल करें।', en: '2. If it is not resolved, file the RTI below on RTI Online.' };
 
 test('AC-163: the W-A output has the order block, word for word, with no N in line 2, in both modes', async () => {
@@ -619,7 +620,7 @@ test('AC-163: the W-A output has the order block, word for word, with no N in li
     const r = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { ...opts, lang: 'en' });
     assert.equal(r.view.screen, 'output', mode);
     const o = r.view.output;
-    assert.deepEqual(o.order, { title: ORDER_TITLE, lines: [ORDER_LINE1_FALLBACK, ORDER_LINE2_NO_N] }, mode);
+    assert.deepEqual(o.order, { title: ORDER_TITLE, lines: [ORDER_LINE1, ORDER_LINE2_NO_N] }, mode);
     for (const l of o.order.lines) assert.doesNotMatch(`${l.hi} ${l.en}`, /दिन में|in \d+ days|\{N\}/, mode);
   }, pfClaude);
 });
@@ -631,6 +632,7 @@ test('AC-166: the N-1 output and the information-path output have no order block
     assert.equal(n1.view.screen, 'output', mode);
     assert.equal(n1.view.output.caseId, 'post', mode);
     assert.equal(n1.view.output.order ?? null, null, mode);
+    assert.equal(n1.view.output.grievance ?? null, null, mode);
   }, (task, t) => (task === 'extract' && t.startsWith('I booked')
     ? { ...EXTRACT_NONE, case_ids: ['post'], number: 'EE123456789IN', date: { day: 3, month: 11, year: 2026 } }
     : task === 'extract' && t === '3 November 2026' ? { ...EXTRACT_NONE, date: { day: 3, month: 11, year: 2026 } } : null));
@@ -638,4 +640,42 @@ test('AC-166: the N-1 output and the information-path output have no order block
     start({ path: 'info' }), { lang: 'en' });
   assert.equal(info.view.screen, 'output');
   assert.equal(info.view.output.order ?? null, null);
+  assert.equal(info.view.output.grievance ?? null, null);
+});
+
+// ---- PF grievance block, [cut 5] (AC-164) ----
+
+const GRIEVANCE_TAIL = ' Please settle my claim. If it cannot be settled, please tell me in writing the exact reason and what I need to do to correct it.';
+
+test('AC-164: the W-A grievance text is the §3.11.7 template with the RTI facts, in the D-48 set, and the portal is as recorded', async () => {
+  const research = await readFile(new URL('../docs/research.md', import.meta.url), 'utf8');
+  await bothModes(async (mode, opts) => {
+    const r = await run([STORY_A, 'PUPUN00123450000098765', 'theek hai'], start({ has: 'yes' }), { ...opts, lang: 'en' });
+    const g = r.view.output.grievance;
+    assert.equal(g.text, 'I applied for a PF claim in March 2025 (claim ID: PUPUN00123450000098765) for Rs 48000 (EPFO office: Pune).'
+      + ' My UAN is 100234567890. It was rejected 2 times.' + GRIEVANCE_TAIL, mode);
+    assert.deepEqual(rtiOnlineBadChars(g.text), [], mode);
+    assert.equal(g.portal, GRIEVANCE_PORTAL);
+  }, pfClaude);
+  assert.ok(research.includes(`Name: **${GRIEVANCE_PORTAL.name}**. URL: **${GRIEVANCE_PORTAL.url}**`), 'portal name and URL as in research.md');
+  assert.ok(/\*\*Grievance portal \(status: unverified\)\.\*\*/.test(research) && GRIEVANCE_PORTAL.verified === false);
+  assert.ok(research.includes(`Limit recorded: ${GRIEVANCE_PORTAL.limit} characters.`));
+});
+
+test('AC-164: at the maximum lengths the grievance text is within the recorded limit', () => {
+  const session = {
+    ...newSession(), case_id: 'pf', has_number: 'yes', form: 'Form 10C', date: { day: 28, month: 9, year: 2025 },
+    number: 'A'.repeat(30), amount: '123456789', office: 'O'.repeat(100), uan: '100234567890',
+    status: 'rejected', rejection_count: 9, rejection_date: { day: 30, month: 11, year: 2026 },
+  };
+  const t = grievanceText(session);
+  assert.ok(t.includes('(Form 10C) on 28 September 2025 (claim ID: ' + 'A'.repeat(30) + ') for Rs 123456789 (EPFO office: ' + 'O'.repeat(100) + ').'));
+  assert.ok(t.includes('It was rejected 9 times, most recently on 30 November 2026.'));
+  assert.ok(t.length <= GRIEVANCE_PORTAL.limit, `${t.length} characters`);
+  assert.deepEqual(rtiOnlineBadChars(t), []);
+});
+
+test('AC-164: a Devanagari office is left out of the grievance text, as in the RTI text', () => {
+  const session = { ...newSession(), case_id: 'pf', office: 'लखनऊ', uan: '100987654321', status: 'pending' };
+  assert.equal(grievanceText(session), 'I applied for a PF claim. My UAN is 100987654321. It has not been decided yet.' + GRIEVANCE_TAIL);
 });

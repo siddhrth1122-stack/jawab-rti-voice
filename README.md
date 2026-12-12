@@ -10,10 +10,10 @@ The aim is to get your stuck case resolved, with an RTI as one lever, starting w
 
 For a stuck PF claim, the PF draft carries what you said about the claim: the form, the date, the claim ID, the amount, the EPFO office, your UAN, and whether the claim was rejected (and how many times), is pending, or you don't know. It asks four PF-specific questions. The output screen then shows the order to act in:
 
-1. Today: file a complaint on the EPFO grievance portal.
+1. Today: file the complaint below on the EPFO grievance portal.
 2. If it is not resolved, file the RTI below on RTI Online.
 
-The EPFO grievance portal is EPFiGMS (https://epfigms.gov.in). These portal details are unverified: Jawab has not filed a grievance there itself (docs/research.md, section 8). Line 2 gives no number of days to wait, because no source for that number (N) could be checked, so N is unverified and left out.
+Below that, Jawab gives the complaint text in English, written from the same facts as the RTI and kept to the characters RTI Online accepts, with a "Copy complaint" button; the text itself is in a closed fold. You file it yourself. The EPFO grievance portal is EPFiGMS (https://epfigms.gov.in). These portal details are unverified: Jawab has not filed a grievance there itself (docs/research.md, section 8). Line 2 gives no number of days to wait, because no source for that number (N) could be checked, so N is unverified and left out.
 
 ## State and city bodies
 
