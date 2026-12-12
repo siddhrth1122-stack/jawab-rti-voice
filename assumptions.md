@@ -171,3 +171,12 @@ Wording reviews (open questions 50 and 51) stay with him; the text ships as draf
 
 - `package.json` asks for Node 24.x; this session has Node 22. Tests pass on 22; nothing changed.
 - The AC-12 story "do baar office gaya" would set the office to "baar" under a naive "word before office" rule; assumption 7 avoids it. Reported in case the PM wants the stop-word list reviewed.
+
+## (12 Dec, 21:40 IST) Siddharth's approval of this plan
+
+Approved by Siddharth ("go with your recommendations, start the build"). His answers to the plan's questions:
+- **S-1:** he checks that the Claude and Sarvam keys are set for Vercel's Preview environment, not only Production.
+- **S-2:** he turns off Vercel Authentication for previews and sends the preview link. The main session adds that exact host to this session's network (with his approval) and runs the Claude-mode rows itself.
+- **S-3:** allowed. The session's network now also reaches epfigms.gov.in, www.epfindia.gov.in, pgportal.gov.in and sansad.in (environment "jawab-rti-voice"). Source figures there; anything not found stays marked unverified.
+- **S-4:** he is reachable about 14:00–16:00 IST Sunday for the production yes.
+- **M-1, M-2, M-3:** accepted by the main session as proposed.
