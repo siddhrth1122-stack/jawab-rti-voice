@@ -330,7 +330,7 @@ const QUESTION_NUMBERS = new Map([
   ['एक', 1], ['दो', 2], ['तीन', 3], ['चार', 4], ['पहला', 1], ['दूसरा', 2], ['तीसरा', 3], ['चौथा', 4],
 ].map(([k, v]) => [normWord(k), v]));
 const NUMBER_KEYWORDS = new Set(['number', 'नंबर', 'संख्या'].map(normWord));
-const DATE_KEYWORDS = new Set(['date', 'tareekh', 'तारीख'].map(normWord));
+const DATE_KEYWORDS = new Set(['date', 'tareekh', 'तारीख', 'डेट'].map(normWord)); // डेट: §3.11.4 row C6 HD
 
 function questionNumber(w) {
   return w === undefined ? null : QUESTION_NUMBERS.get(toLatinDigits(w)) || null;
@@ -716,4 +716,47 @@ export function pfFacts(text, { correction = false } = {}) {
     }
   }
   return out;
+}
+
+// ---- §3.11.4 corrections in everyday words (12 Dec) ----
+
+const NUMBER_REMOVE_WORDS = new Set(['remove', 'delete', 'hata', 'hatao', 'hatado', 'हटा', 'हटाओ', 'हटाइए', 'हटाएं', 'हटाएँ'].map(normWord));
+const CLAIM_WORDS = new Set(['number', 'नंबर', 'संख्या', 'claim', 'क्लेम', 'id', 'आईडी'].map(normWord));
+
+// Every operation recognised in a read-back reply on the stuck path, in the order said (text after normalizeNumbers).
+// Each op: { op, pos, ... }. ops: remove_question, uan_swap, remove_number, set_status, set_office, set_amount,
+// set_date, set_uan, set_number, set_case.
+export function ruleCorrections(text, caseId) {
+  const tokens = tokenize(text);
+  const words = tokens.map((t) => t.norm);
+  const at = (pred) => words.findIndex(pred);
+  const ops = [];
+  const pf = pfFacts(text, { correction: true });
+  const single = ruleCorrection(text);
+  if (single.op === 'remove_question') ops.push({ op: 'remove_question', question: single.question, pos: at((w) => QUESTION_WORDS.has(w)) });
+  const uanPos = words.findIndex((w, i) => phraseMatchesAt(tokens, i, UAN_WORDS));
+  const numPos = at((w) => NUMBER_KEYWORDS.has(w));
+  if (uanPos !== -1 && !pf.uan_tried && numPos !== -1) ops.push({ op: 'uan_swap', pos: Math.min(uanPos, numPos) });
+  const remPos = at((w) => NUMBER_REMOVE_WORDS.has(w));
+  if (remPos !== -1 && single.op !== 'remove_question' && words.some((w) => CLAIM_WORDS.has(w))) ops.push({ op: 'remove_number', pos: remPos });
+  if (pf.status) {
+    ops.push({ op: 'set_status', status: pf.status, count: pf.rejection_count, date: pf.rejection_date,
+      pos: words.findIndex((w, i) => phraseMatchesAt(tokens, i, [...REJECT_WORDS, ...PENDING_WORDS])) });
+  }
+  const offPos = at((w) => OFFICE_WORDS.has(w));
+  const rows = matchRows(text);
+  if (offPos !== -1 && pf.office && !rows.some((id) => id !== 'pf')) ops.push({ op: 'set_office', office: pf.office, pos: offPos });
+  if (pf.amount) ops.push({ op: 'set_amount', amount: pf.amount, pos: at((w) => AMOUNT_WORDS.has(w) || RUPEE_BEFORE.has(w) || RUPEE_AFTER.has(w)) });
+  if (pf.uan) ops.push({ op: 'set_uan', uan: pf.uan, pos: uanPos });
+  if (words.some((w) => DATE_KEYWORDS.has(w) || monthOf(w))) {
+    const { dates } = findDates(tokens);
+    if (dates.length) ops.push({ op: 'set_date', date: dates[0].date, pos: dates[0].start });
+  }
+  if (numPos !== -1) {
+    const ex = [pf.uan, pf.amount].filter(Boolean);
+    const c = numberCandidates(tokens).find((x) => !ex.includes(digitsOf(x.value)));
+    if (c) ops.push({ op: 'set_number', number: c.value, pos: numPos });
+  }
+  if (rows.length === 1 && (rows[0] !== caseId || !ops.length)) ops.push({ op: 'set_case', case_id: rows[0], pos: at((w) => true) });
+  return ops.sort((a, b) => a.pos - b.pos);
 }

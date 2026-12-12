@@ -6,8 +6,8 @@ import {
   S, GENERIC_NUMBER_LABEL, followupPrompt, twoCasePrompt, noMatchMessage, dontHaveNumber, INFO, infoTooLong,
 } from './strings.js';
 import {
-  wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection,
-  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts,
+  wordCount, hasOtherScript, isOtherLanguageTag, isAccept, ruleExtract, ruleCorrection, toLatinDigits,
+  groundNumber, groundDate, yearAnswer, isDontKnow, hasStateKeyword, earlyStop, normalizeNumbers, pfFacts, ruleCorrections,
 } from './extract.js';
 import {
   renderDraft, readbackScript, remainingQuestions, buildOutput, formatDate,
@@ -570,28 +570,71 @@ async function handleInfoReadback(s, t, opts) {
   return nudge(s, INFO.startAgain, opts.details, opts.lang);
 }
 
+const PF_OPS = ['uan_swap', 'set_status', 'set_office', 'set_amount', 'set_uan'];
+
+// One correction operation on the working copy w. Returns 'ok', 'refused' (last question) or 'none'.
+function applyOp(w, r, t, n, qs) {
+  if (r.op === 'set_number') {
+    const v = groundNumber(r.number, t) || groundNumber(r.number, n);
+    if (!v) return 'none';
+    w.number = v;
+    w.not_given = w.not_given.filter((f) => f !== 'number');
+  } else if (r.op === 'set_date') {
+    const d = groundDate(r.date, n);
+    if (!d) return 'none';
+    w.date = d;
+    w.not_given = w.not_given.filter((f) => f !== 'date' && f !== 'year');
+  } else if (r.op === 'set_case') {
+    if (!CASE_IDS.includes(r.case_id)) return 'none';
+    w.case_id = r.case_id;
+  } else if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1) {
+    if (qs.length === 1) return 'refused';
+    if (r.question > qs.length) return 'none';
+    w.removed_questions.push(qs[r.question - 1]);
+  } else if (r.op === 'uan_swap') { // §3.11.4: only a claim number of exactly 12 digits
+    const digits = w.number ? toLatinDigits(w.number) : '';
+    if (!/^\d{12}$/.test(digits)) return 'none';
+    w.uan = digits;
+    w.number = null;
+  } else if (r.op === 'remove_number') {
+    w.number = null;
+    if (w.has_number !== 'no' && !w.not_given.includes('number')) w.not_given.push('number');
+  } else if (r.op === 'set_status') {
+    w.status = r.status;
+    w.rejection_count = r.status === 'rejected' ? r.count || null : null;
+    w.rejection_date = r.status === 'rejected' ? r.date || null : null;
+    w.not_given = w.not_given.filter((f) => f !== 'status');
+  } else if (r.op === 'set_office') {
+    w.office = r.office;
+  } else if (r.op === 'set_amount') {
+    w.amount = r.amount;
+  } else if (r.op === 'set_uan') {
+    w.uan = r.uan;
+  } else return 'none';
+  return 'ok';
+}
+
 async function handleReadback(s, t, opts) {
   if (s.path === 'info') return handleInfoReadback(s, t, opts);
   if (isAccept(t)) return accept(s, opts);
   const qs = remainingQuestions(s);
-  const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
-  const r = llmReply && typeof llmReply === 'object' ? llmReply : ruleCorrection(t);
-
-  let result = 'none';
-  if (r.op === 'set_number') {
-    const n = groundNumber(r.number, t);
-    if (n) { s.number = n; s.not_given = s.not_given.filter((f) => f !== 'number'); result = 'ok'; }
-  } else if (r.op === 'set_date') {
-    const d = groundDate(r.date, t);
-    if (d) { s.date = d; s.not_given = s.not_given.filter((f) => f !== 'date' && f !== 'year'); result = 'ok'; }
-  } else if (r.op === 'set_case') {
-    if (CASE_IDS.includes(r.case_id)) { s.case_id = r.case_id; result = 'ok'; }
-  } else if (r.op === 'remove_question' && Number.isInteger(r.question) && r.question >= 1) {
-    if (qs.length === 1) result = 'refused';
-    else if (r.question <= qs.length) { s.removed_questions.push(qs[r.question - 1]); result = 'ok'; }
+  const n = normalizeNumbers(t); // §3.11.4 number forms
+  const pfOnly = (ops) => ops.filter((o) => s.case_id === 'pf' || !PF_OPS.includes(o.op));
+  let ops = pfOnly(ruleCorrections(n, s.case_id)); // assumption 18: a reply the rules recognise is applied by the rules
+  if (!ops.length) {
+    const llmReply = await callLlm(opts.llm, 'correct', t, { case_id: s.case_id, question_count: qs.length }, opts.llmTimeoutMs);
+    if (llmReply && typeof llmReply === 'object') ops = pfOnly([llmReply]);
   }
 
+  // Every operation, in the order said; if one cannot be applied, nothing changes (D-7h).
+  const w = structuredClone(s);
+  let result = ops.length ? 'ok' : 'none';
+  for (const r of ops) {
+    result = applyOp(w, r, t, n, qs);
+    if (result !== 'ok') break;
+  }
   if (result === 'ok') {
+    Object.assign(s, w);
     s.not_understood_streak = 0;
     return toReadback(s, opts.details, opts.lang);
   }
