@@ -1,16 +1,17 @@
 # QA report
 
-## 12 Dec final round (§3.11, AC-146 to AC-175, Appendix T): PARTIAL, stopped early on the usage limit
+## 12 Dec final round (§3.11, AC-146 to AC-175, Appendix T): round 1 + round 2 (13 Dec), COMPLETE
 
-Build: branch `spec/grievance-help`, HEAD 4e98e2e (last code commit 9d0df8e; 4e98e2e is assumptions only). Spec: §3.11, AC-146 to AC-175, Appendix T, lines marked "(12 Dec)", rulings R-1 and R-2. Stopped on Siddharth's usage-limit instruction; the Claude-mode run of the 28 correction rows (C1-C7 x 4 forms) was killed unfinished, and criteria not checked are marked NOT YET CHECKED.
+Build: branch `spec/grievance-help`, HEAD 4e98e2e (last code commit 9d0df8e; 4e98e2e is assumptions only). Spec: §3.11, AC-146 to AC-175, Appendix T, lines marked "(12 Dec)", rulings R-1 and R-2. Round 1 stopped on Siddharth's usage-limit instruction. Round 2 (13 Dec, branch HEAD 086e3f2, which adds only assumptions.md ruling R-3 to the code of 9d0df8e) did the open items: (1) Claude-mode correction rows C1-C7 x 4 forms, (2) AC-49 in full, AC-143 row 07 and the 1280x800 comparison, (3) AC-169 problems 5 and 6b under ruling R-3. Round 2 results are marked (R2) below and replace the NOT YET CHECKED marks.
 
 ### Assumptions
 - A1. Claude mode = the Vercel preview, with `/api/config` rewritten inside the browser to `{llm:true, stt:false, tts:false, wispr:false}` so input is typed and no Sarvam calls are made. The real `/api/config` is `{"wispr":false,"llm":true,"stt":true,"tts":true}` (curl). `/api/llm` is real Claude (no stub) on the preview.
 - A2. No-key mode = `npm start` on http://localhost:3000, no keys (`/api/config` all false). Typed input stands for speech. Speech synthesis, recognition and clipboard are stubbed (see `lib.mjs`). Mic permission is granted with Chromium fake-device flags for the speak-tap check.
 - A3. "Order block directly above the summary card" is read as design 12.7 says: one wrapper `#pf-help` holding order block then grievance block, directly above `#summary`.
 - A4. R-2 applies: PF block cap 800 px (the AC-167 text says 400). R-1 applies ("from the Pune office" counts as an office).
+- A6 (R2). R-3 applies: for problems 5 and 6b AC-169 is recorded as "could not reproduce (ruling R-3)", not as FAIL. Preview re-checked at the start of round 2: `/api/config` = `{"wispr":false,"llm":true,"stt":true,"tts":true}`; `app.js`, `engine/strings.js`, `dialogue.js`, `extract.js`, `template.js`, `authorities.js`, `styles.css` byte-identical (cmp) to `public/` at HEAD, so the preview still serves the latest code commit 9d0df8e. Claude-mode runs use the same in-browser `/api/config` rewrite as A1 (`stt:false, tts:false`) except the AC-10/AC-11 runs, which used the real config. A no-key server was started on :3000 for the 1280x800 measurements and stopped afterwards (pid 1308).
 - A5. Sources of the checks: `git diff 0de8c52..HEAD`, spec lines 200-383 and 1170-1345, design section 12, assumptions.md. AC-1 to AC-143 are covered by `npm test` plus the spot checks below.
-- No source or test file was edited. One extra git worktree was created at `/tmp/claude-0/s/628332768041/scratchpad/wt0` (detached at 0de8c52); it is still registered. Remove with `git worktree remove --force /tmp/claude-0/s/628332768041/scratchpad/wt0` (not run: no git allowed after the stop order). Servers I started (ports 3000, 3001) are stopped.
+- No source or test file was edited. The extra git worktree `wt0` of round 1 is no longer registered (`git worktree list` shows only the main checkout; the folder is gone). Servers I started are stopped.
 
 ### Test suite
 - `npm test` on HEAD: tests 186, pass 186, fail 0, cancelled 0, skipped 0 (duration about 20 s). The 26 final-round tests are in `test/final12.test.js` (AC-146 to AC-164, R-1, AC-167 AC-18).
@@ -18,7 +19,7 @@ Build: branch `spec/grievance-help`, HEAD 4e98e2e (last code commit 9d0df8e; 4e9
 ### Preview and push (AC-170, partly)
 - `git ls-remote origin main` = 0de8c52d8ea506bae545439a5c7e2a0ecf72f1fe (unchanged); `spec/grievance-help` = 4e98e2ead84b6ad62650df0dcef7782ea1f8843f. PASS: nothing pushed to main.
 - Preview https://jawab-rti-voice-git-spec-grievance-help-sidprak.vercel.app: HTTP 200, no login, `/api/config` llm:true. Its served `app.js`, `engine/strings.js`, `dialogue.js`, `extract.js`, `template.js`, `authorities.js` and `styles.css` are byte-identical (cmp) to `public/` at HEAD; `app.js` contains the newest-code string "first character typed on the read-back" (commit 9d0df8e). `index.html` differs only by Vercel's injected feedback script. PASS: preview is live and current.
-- AC-170 production part (explicit yes, before 5 pm IST Sun 13 Dec, then AC-49 and W-A on production): UNVERIFIABLE, pending Siddharth's yes. AC-49 on the preview (AC-10 to AC-30 in full): NOT YET CHECKED beyond the Appendix T flows below.
+- AC-170 production part (explicit yes, before 5 pm IST Sun 13 Dec, then AC-49 and W-A on production): UNVERIFIABLE, pending Siddharth's yes. AC-49 on the preview (AC-10 to AC-30 in full): PASS (R2), see "AC-49 on the preview (R2)" below.
 
 ### AC-169: reproduction commits (fail on 0de8c52 / before the fix, pass now)
 Method: worktree at each test commit (source equal to 0de8c52 plus earlier fixes), `node --test test/final12.test.js`. HEAD's test file cannot run on 0de8c52 itself: it fails at import (`BODY_NAMES` is not exported by `public/engine/authorities.js` there), so the whole file fails there.
@@ -30,15 +31,15 @@ Method: worktree at each test commit (source equal to 0de8c52 plus earlier fixes
 | 3 corrections | a76fa69 | not ok AC-152, AC-153 (pass 10 fail 2) | fix aa7a498, passes |
 | 4 identifiers/facts | 77f1b47 | not ok AC-154 (x2), AC-155 (pass 12 fail 3) | fix 1fe5d35, passes |
 | order block (AC-163) | 3bef4af | not ok AC-163 (pass 19 fail 1) | fix 7ab0dc7, passes |
-| 5 Send button | none in repo | NOT reproduced: see below | no code change |
+| 5 Send button | none in repo | could not reproduce (ruling R-3): see below | no code change |
 | 6a tracker | no committed test; my script `q/t5.mjs` on 0de8c52 (info path): after typing one character the tracker stays "Step 3 of 6" (DDCUUU) | reproduces | fix 9d0df8e; HEAD gives "Step 4 of 6" (DDDCUU) |
-| 6b mic | none in repo | NOT reproduced: see below | no code change |
+| 6b mic | none in repo | could not reproduce (ruling R-3): see below | no code change |
 | 6c railway | test AC-161 added in the fix commit f8fd599; on 0de8c52 `department_options` appears 0 times in server/llm.js, dialogue.js, strings.js (HEAD: 5 and 8) | feature absent | passes |
 | 6d office | test AC-162 added in the fix commit ac46018; my script `q/q6d.mjs` on 0de8c52: "office badlo, East Central Railway" at S2 gives the old Start-again message and department stays "Ministry of Railways" | reproduces | HEAD: department "East Central Railway", read-back |
 
 - Problem 5 (AC-158): on 0de8c52 the `#type-send` top and left move 0.0 px when speech ends, for `onend`, watchdog and audio, on A/en and D/hi flows (script `q/ph1.mjs`; the old-build logs were not kept except the console output, the onend rows PASS, the watchdog/audio logs `q/ph1-old-b.log` PASS 12/12). `#hold-bar` height is 97 px in ready and speaking, `#hold` 80 px, on both builds (`q/ph3.mjs`). No commit changes styles.css or the speak bar. The original 48 px movement does not reproduce in headless Chromium here.
 - Problem 6b (AC-159): on 0de8c52 the speak button is fully inside 375x667 and the hit test passes for all 8 combinations and 8 more tap orders (`q/ph2.mjs`, `q/ph8.mjs`). Same: no code change, not reproduced.
-- AC-169 result: FAIL for problems 5 and 6b (no test or recorded steps that fail on 0de8c52 exist, and QA could not make them fail); PASS for 1, 2, 3, 4, 6a, 6c, 6d and the order block. `npm test` part: PASS (186/186).
+- AC-169 result (R2): problems 5 and 6b: "could not reproduce (ruling R-3)" (assumptions.md R-3: both found not reproducible by QA and the developer on 0de8c52 and on the final code; no code change under CLAUDE.md rule 5; the AC-158 and AC-159 tests stay). Recorded as not reproducible, not as PASS and not as FAIL. PASS for problems 1, 2, 3, 4, 6a, 6c, 6d and the order block. `npm test` part: PASS (186/186, round 1; no source or test changed since).
 
 ### Appendix T, no-key mode (localhost:3000), results
 Scripts are in `/tmp/claude-0/s/628332768041/scratchpad/q/` (`lib.mjs` helpers; `rows1.mjs` W-A; `rows2.mjs` S1, W-A-corr, AC-153; `rows3.mjs` C rows; `rows4.mjs` early stop; `rows5.mjs` P rows and N-1; `rows6.mjs` W-C, C8, AC-162, AC-107; `rows7.mjs` tracker and .ics; `rows8.mjs`, `t6.mjs` AC-154; `t2.mjs` file-today line; `ph4.mjs` W-D at 375x667). Run: `cd q; BASE=http://localhost:3000 node rowsN.mjs`.
@@ -79,10 +80,12 @@ Scripts and log: `q/claude-a.log`, `q/claude-b.log` (rows1, rows2, rows4, rows5,
 | P4-3 | PASS with note | outputs contain "Assessment year: 2025-26" and "I have e-verified the return." and HI "मैंने रिटर्न ई-वेरिफाई कर दिया है।". But the flow differs from the row: Claude first asked for the return DATE (twice), no separate assessment-year prompt was seen, and the story's "जुलाई 2025" is not in the text ("I applied for an income tax refund."). Script `q/c1.mjs`. The row's step order is not what happens in Claude mode |
 | N-1 | PASS | text and no order/grievance block |
 | W-D (375x667) | PASS | AC-158 0.0 px at three points; AC-159 ok; texts and order as no-key. In this run 2 `/api/llm` calls were made, as expected (not stopped) |
-| C1-C7 x 4 forms (28 cells) | NOT YET CHECKED | `q/rows3.mjs` was killed unfinished; no results kept. Resume: `cd q; BASE=<preview> MODE=claude node rows3.mjs` (about 28 runs, 1 to 3 Claude calls each) |
+| C1-C7 x EN/HL/HD/HI (28 cells) (R2) | PASS 28/28 | Script `q/c-claude.mjs`, log `q/claude-c.log` (`FORM=<EN, HL, HD or HI> BASE=<preview> MODE=claude node c-claude.mjs`). Per form two browser sessions on the preview: session A = S1 story, then C2, C3, C4, C5, C6, C7 chained on the read-back, then accept; session B = S1 story, then C1, accept. Each of the 28 cells: no D-7h message, still on the read-back, expected result in the draft (C1 "My UAN is 100234567890." and no claim-number part; C2 no claim-number part; C3 "It was rejected.", R1-R4, no "rejected 2", no "not been decided"; C4 EN/HL "(EPFO office: Nashik)", HD/HI draft without Pune; C5 "for Rs 52000"; C6 "15 April 2025"; C7 "My UAN is 100234567891."). After accept: C2 claim ID under "Not given"; C4 EN/HL "(EPFO office: Nashik)"; C4 HD and HI: Hindi text has "(EPFO दफ़्तर: नासिक)", English and grievance texts have no Devanagari letter, left-out message names "EPFO office" (AC-156 in Claude mode); C1 output "My UAN is 100234567890.". All 28 corrections were handled by the rules before any Claude call: `/api/llm` requests were 1 per session (the story) and 0 per correction, 8 Claude calls in all. |
 | AC-160 tracker (stuck path) | PASS | typed character -> Step 4; accept -> segments DDDDCU; .ics -> Step 6 all ticked (`q/c2.mjs`) |
 
-AC-168: no-key all rows PASS; Claude mode all rows PASS except C1-C7 (NOT YET CHECKED). Overall AC-168: NOT YET CHECKED for completion (C rows in Claude mode).
+Not run from base state: C2 to C7 ran chained after C2 in session A (state accumulates: no claim number, then rejected, Nashik, Rs 52000, 15 April 2025, UAN), not each from S1. Cells skipped: none (the EN run was printed to the terminal, not to the log: 7 of 7 PASS; `claude-c.log` holds HL, HD, HI: 21 of 21 PASS, 0 FAIL). Reason this is enough: `/api/llm` was never called for a correction, so a correction cell cannot differ by prior state except through the rule engine, which no-key round 1 already ran from base state for all 28 cells (PASS). C1 needs the claim number to still be there, so it ran in its own session.
+
+AC-168 (R2): no-key all rows PASS; Claude mode all rows PASS including C1-C7 x 4 forms. W-D at 375x667, W-B and W-C in Hindi and English are in the tables above. Overall AC-168: PASS.
 
 ### Criteria
 | AC | Status | Evidence |
@@ -93,11 +96,11 @@ AC-168: no-key all rows PASS; Claude mode all rows PASS except C1-C7 (NOT YET CH
 | 149 | PASS | P2-1, P2-2, P2-3 both modes |
 | 150 | PASS | unit tests (all bullets); browser: P2-1 "rejected 3 times", P2-2 "2 times" |
 | 151 | PASS (no-key and unit test) | AC-151 test passes in both modes (stub). Browser: not run for the "Rejected"/"Don't know" buttons. Treat the button part as covered by the unit test only |
-| 152 | PASS no-key; NOT YET CHECKED Claude | 28/28 no-key cells; Claude cells not run (stub Claude test passes in `npm test`) |
+| 152 | PASS | 28/28 no-key cells (round 1) and 28/28 Claude-mode cells on the preview (R2, see the Claude table) |
 | 153 | PASS | W-A-corr and the UAN-not-12-digits D-7h case in both modes |
 | 154 | PASS | W-D, P4-1, P4-2, P4-3 (both modes, P4-3 with the note); Yes+number: no identifier prompt (W-A, P2-1); passport Yes + "pata nahi": the usual number prompt "Please tell me your passport file number." then the Passport Seva Kendra identifier prompt, the identifier file-number prompt ("Your receipt shows...") not shown; the button on each identifier prompt, not repeated (pf No: UAN, office); ESI after three "kuch nahi" rounds still asks employer; Aadhaar: only the centre prompt (`rows8.mjs`, `t6.mjs`, no-key) |
 | 155 | PASS | unit test AC-155 passes; text order seen in W-D |
-| 156 | PASS | P2-3 (both modes), C4 HD/HI (no-key); Claude C4 not run |
+| 156 | PASS | P2-3 (both modes), C4 HD/HI no-key (round 1); C4 HD and HI in Claude mode (R2): Hindi has "(EPFO दफ़्तर: नासिक)", English and grievance texts no Devanagari, left-out message names "EPFO office" |
 | 157 | PASS | unit tests; browser stub on localhost: `/api/llm` returning 502 and a 16.5 s delay both complete the flow and equal the no-key W-A text (`rows10.mjs`; the 16 s case took 45.7 s total, up to 15 s per call). Note on engine tests/stub, as instructed; the preview was not broken |
 | 158 | PASS | 375x667: Send top/left move 0.0 px for onend, watchdog (5 to 7 s) and audio, on main screen after setup, follow-up and read-back, flows A/en and D/hi (`ph1.mjs`), and in W-D; both modes' W-D. Also 0.0 px on 0de8c52 (see AC-169) |
 | 159 | PASS | 375x667, both paths, hi and en, with and without saved details + 1 My RTIs entry: 8/8, plus 8/8 other tap orders; hold top/bottom inside viewport, hit-test = button (`ph2.mjs`, `ph8.mjs`). Same on 0de8c52. Claude-mode run only in W-D |
@@ -108,16 +111,48 @@ AC-168: no-key all rows PASS; Claude mode all rows PASS except C1-C7 (NOT YET CH
 | 164 | PASS | W-A output: grievance block below order block; fold-gr has no `open` on first show; copy button visible, clipboard equals the template text exactly; every character in the D-48 set; portal "EPFiGMS (EPF i-Grievance Management System) https://epfigms.gov.in" and the "not checked" line in EN and HI match research.md section 8; limit 4000 recorded, unit test at the maximum lengths passes. "Fold closed each time S3 is shown" after Start again: not re-run in browser (code resets `fold-gr`, app.js diff) |
 | 165 | N/A | item 5 not cut |
 | 166 | PASS | N-1 and AC-107 outputs (no-key), info story C output, N-1 Claude: no order or grievance block, file-today shown |
-| 167 | PASS for tests and sampled screens; rest NOT YET CHECKED in a browser | `npm test` 186/186. Browser spot checks at 375x812 (`ph6.mjs`, `ph7.mjs`): 01 main <= 2945 ok; 02 <= 2806 ok; 04 Run P1 read-back <= 3250 ok (UAN and office prompts shown, both "I don't have this"); 06 <= 1650 ok; 09 <= 812 ok; 10 <= 2461 ok; 11 <= 1550 ok; 12 <= 2750 ok; 14 state matter <= 1200 ok; read-back buttons end at 547.7 and 638.1 px, bar top 715 px; Run P1 output 3801 px (limit 3400 + blocks 738.7 = 4139); Run P2 output <= 3300, folds closed. Row 07 and the 1280x800 comparison not run |
+| 167 | PASS (R2: row 07 and 1280x800 now checked) | `npm test` 186/186. Browser spot checks at 375x812 (`ph6.mjs`, `ph7.mjs`): 01 main <= 2945 ok; 02 <= 2806 ok; 04 Run P1 read-back <= 3250 ok (UAN and office prompts shown, both "I don't have this"); 06 <= 1650 ok; 09 <= 812 ok; 10 <= 2461 ok; 11 <= 1550 ok; 12 <= 2750 ok; 14 state matter <= 1200 ok; read-back buttons end at 547.7 and 638.1 px, bar top 715 px; Run P1 output 3801 px (limit 3400 + blocks 738.7 = 4139); Run P2 output <= 3300, folds closed. R2: see "AC-143 row 07 and 1280x800 (R2)" below, both PASS |
 | 167 block height (R-2) | PASS under R-2; exceeds the spec text | order+grievance wrapper, fold closed, 375 px: Hindi 735.5 px (order 306 + grievance 413.5), English 738.7 px (306 + 416.8). Cap 800 per R-2 (the AC-167 text says 400, which it exceeds by about 335 px). Screenshots `q/pf-blocks-hi.png`, `q/pf-blocks-en.png` |
-| 168 | NOT YET CHECKED (complete) | see the two tables above; Claude C1-C7 outstanding |
-| 169 | FAIL (problems 5 and 6b) | see the AC-169 table |
-| 170 | PASS (preview, nothing pushed); production UNVERIFIABLE | see above |
+| 168 | PASS (R2) | no-key and Claude-mode tables above; Claude C1-C7 x 4 forms 28/28 PASS |
+| 169 | PASS for problems 1-4, 6a, 6c, 6d and `npm test`; problems 5 and 6b: could not reproduce (ruling R-3) | see the AC-169 table; R-3 items are not marked FAIL |
+| 170 | PASS (preview: current code, passes AC-49 (R2) and the Claude-mode half of AC-168 (R2), nothing pushed to main); production part UNVERIFIABLE, pending Siddharth's yes | see above and below |
 | 171 | PASS | README.md: line 7 positioning; "PF: what to do first" describes the order block, complaint text and copy button, says the portal details and N are unverified and N is left out; "State and city bodies" section; no sentence says the PF draft leaves out office or amount (grep); line 87 "No user tests have been run yet."; AC-45 items: `docker compose up` (line 25), Wispr dictation statement (line 91), no-key mode, live link (line 81, the production URL); AC-80: no "saves nothing" in README or deck text. The live link in README is the production URL, which does not yet serve this round |
 | 172 | PASS | docs/deck/deck.html (40,136 bytes) and Jawab-pitch-deck.pdf (254,312 bytes, 20 pages, 960 x 540 pt, under 30 pages and 10 MB). `pdftotext` returns text; contains "Market size" (p9), "Competition and moat" (p10), "BUSINESS MODEL / Business model" (p11), "Risks" (p14); positioning sentence on p1. All 20 pages rendered at 100 dpi and looked at: no clipped text. Minor: slide 2 small box "Devanagari, quotes, rupee sign" touches the box edges |
 | 173 | PASS | p11: "RTI drafting is free for citizens."; "PF resolution pack" flat fee per case, "Hypothesis: no price is set yet"; consultants' percentage (2-3%, Rs 5,000-10,000, 20-30%) marked "unverified: a consultancy's blog, search snippet only"; B2B plan for CSCs, NGOs and legal-aid desks; "No payments in the app." |
 | 174 | PASS | every figure has a source or "unverified" (EPFiGMS 16,01,202, 1,74,328 and 98% marked unverified); "1.86 lakh", "796" and "174 lakh" absent; "57%" appears only as the rural share of internet users with its source (not the language-preference figure); exact "No user test has run yet." on p17; p11 says "No user test has run yet, so none of this is tested."; no user quote or testimonial; competition slide names PF consultants, agents and cyber cafes, EPFO grievance portal and RTI Online, with sources or "unverified" |
 | 175 | PASS | p14 lists the five risks with the mitigations as AC-175 words them |
+
+### AC-49 on the preview (R2): AC-10 to AC-30
+Preview https://jawab-rti-voice-git-spec-grievance-help-sidprak.vercel.app, Chromium, scripts `q/ac49.mjs`, `ac49b.mjs`, `ac49c.mjs`, `ac49d.mjs`, `ac49e.mjs`. AC-10 and AC-11 used the real config (stt, tts, llm true; real Sarvam STT) with Chromium's fake mic fed from a WAV made by the preview's own `/api/speak` (so the "speech" is synthetic, not a live person's voice). Other rows: typed input, Claude mode (A1 rewrite). In `ac49d.mjs` two lines reported FAIL because of my script (an exact-match on the request name "transcribe" instead of "transcribe?lang=en-IN", and reading steps while the fold was closed); `ac49e.mjs` fixed both and is the result used here. In `ac49.mjs` AC-13, AC-18 and AC-28 and AC-30 first reported FAIL for script reasons (English was chosen, so prompts are spoken with the English voice; my step regex; folded .ics lines); each was re-run below.
+
+| AC | Status | Evidence |
+|---|---|---|
+| AC-1 / 6 / 7 / 8 | PASS | HTTPS, no login, title "Jawab", main screen with hold button, language and path choices; "not legal advice" line and privacy line present; no "key not set" |
+| 10 | PASS | tap 1: state listening; tap 2: working; one `transcribe?lang=en-IN` request; transcript shown: "Mera PF ka paisa March se atka hai. Do baar office gaya, koi jawab nahi. Mera PF ka paisa." (audio was synthetic speech, see above; a real voice on a phone was not tried) |
+| 11 | PASS | tap to start, no second tap: recording left `listening` after 120 s (checked within 119 to 125 s) |
+| 12 | PASS | story "Mera PF ka paisa March se atka hai, do baar office gaya, koi jawab nahi", "Yes": first prompt asks the claim number and the date, no office or department |
+| 13 | PASS | Hindi chosen: every follow-up prompt shows Devanagari, utterances have lang hi-IN. With English chosen the English line is spoken with en-IN (D-54 behaviour, not a failure) |
+| 14 | PASS | claim number given in the story is not asked again. Note: "March 2025 se atka hai" is "stuck since", not an application date, so the application date is asked (3 of 3 runs in Claude mode; the same prompt appears in no-key mode) |
+| 15 | PASS | Hindi chosen, "pata nahi" answers: read-back after at most three prompts, no fourth; output lists "Not given" |
+| 16 | PASS | "pata nahi": the fact is not asked again; listed under "Not given: date applied" |
+| 17 | PASS | "meri pension ruki hui hai": prompt "Which pension: PF (EPS) pension, central government service pension, or NPS?" with three buttons. The one-word story "pension" alone gives the D-7b message (under 2 words, AC-32), not AC-17 |
+| 18 | PASS | read-back shows the draft; spoken lines include the authority and each question (Hindi chosen: Devanagari, with EPFO; English chosen: English) |
+| 19 | PASS | "theek hai" goes to the output screen |
+| 20 | PASS | "number badlo, number hai 12345": 12345 in the draft, read back, no D-7h |
+| 21 | PASS | "sawal do hatao" removes Q2 and renumbers; repeated until one question was left: the next request left the draft unchanged (refused) |
+| 22 | PASS | two nonsense replies: draft unchanged, D-7h message after the first, edit note shown only after the second |
+| 23 | PASS | Hindi and English texts shown; each copy button put exactly its own text on the clipboard |
+| 24 | PASS | no name, address, phone or signature block (no details saved) |
+| 25 | PASS | no `{` `}`; given facts in the text (12345); a fact not given is left out (date under Not given) |
+| 26 | PASS | "Employees Provident Fund Organisation", "Ministry of Labour & Employment" |
+| 27 | PASS | Rs 10 and the BPL line |
+| 28 | PASS | eight steps, the D-48 English wording and order, rendered on the preview |
+| 29 | PASS | "Ready to file: Yes" with no failed checks (a case with a missing date still passes the six checks) |
+| 30 | PASS (file); calendar import not done | `/api/reminder.ics?case=pf` on the preview: one VEVENT, DTSTART;VALUE=DATE 20270112 (13 Dec 2026 IST + 30 days), all-day (DTEND 20270113), VALARM at 03:30Z = 09:00 IST, SUMMARY "RTI: पहली अपील का रिमाइंडर / RTI: first appeal reminder", DESCRIPTION names "Employees Provident Fund Organisation, Ministry of Labour & Employment" and the D-3 text; download via the button also worked. Import into Google or Apple Calendar was not tried (no calendar app here); the file is valid by inspection |
+
+### AC-143 row 07 and 1280x800 (R2)
+- Row 07 (My details, review, three fields: Ravi Kumar, 12 MG Road, Pune, 9876543210) at 375x812: scrollHeight 1455, limit 1455: PASS (`q/d7.mjs`).
+- 1280x800, HEAD vs the ded5d33 baseline, scrollHeight (`q/d8.mjs`, no-key server). Commit ded5d33 is not in this repository's history (`git cat-file` fails), so the baseline numbers are those measured on ded5d33 in the 30 Nov D-70 QA run (and docs/screens/README.md for 14: 1225). New / old: 01 2245/2529, 02 2242/2384, 03 1707/2421 (my screen 03 is the first prompt after the story, which may not be the exact department-buttons screen of the README), 04 2480/2645, 05 3471/5444, 06 1401/1514, 07 1372/1372, 08 3485/5803, 09 800/800, 10 1993/2068, 11 1097/1393, 12 2282/2459, 13 2660/4870, 14 938/1225. None taller: PASS. Row 07 is equal, as the limit allows.
 
 ### Measured numbers
 - Tests 186/186. PF blocks 735.5 px (hi) and 738.7 px (en) at 375 wide. Send button movement 0.0 px (24 measurements). Speak bar 97 px, button 80 px in all states. Run P1 output 3801 px, Run P1 read-back at most 3250 px. Claude call latency about 2.8 s for the story call.
@@ -130,12 +165,20 @@ AC-168: no-key all rows PASS; Claude mode all rows PASS except C1-C7 (NOT YET CH
 5. The README live link is the production URL, which still serves 0de8c52's build.
 6. Real microphone, real TTS and real fonts on a phone were not exercised, which is the likely reason problems 5 and 6b did not reproduce.
 
-### Not yet checked
-- Claude mode: C1-C7 x 4 forms (28 cells); C4 HD/HI AC-156 in Claude mode; AC-151 button taps in a browser; "Rejected"/"Don't know" in Claude mode.
-- AC-49 in full (AC-10 to AC-30) on the preview; AC-143 row 07 and the 1280x800 comparison; AC-137/AC-141 in Claude mode; production (AC-170 second half).
-- AC-168 completion and AC-169 for problems 5 and 6b (needs a real-device or developer-supplied reproduction).
+### Not checked (outside round 2's scope; no criterion depends on them as stated in the rows above)
+- AC-151 "Rejected" and "Don't know" button taps in a browser (unit test only); AC-137/AC-141 in Claude mode; the full-screen scan for "/" in AC-161 on every screen; "fold closed each time S3 is shown" after Start again (code reads only); real microphone and real TTS on a phone (see observation 6, and ruling R-3).
+- Production (AC-170 second half): UNVERIFIABLE until Siddharth's yes.
 
-QA RESULT: FAILURES PRESENT (AC-169 problems 5 and 6b have no failing reproduction; AC-168 and AC-152 Claude-mode cells not yet checked; AC-170 production pending Siddharth's yes)
+### Round 2 additions to Observations
+7. Claude mode asks for the application date when the story says only "stuck since March 2025" (3 of 3 runs, also in no-key mode); not a failure.
+8. Claude-mode usage in round 2: 8 story calls for the 28 correction cells (0 for the corrections themselves), about 11 more `/api/llm` calls for AC-49, 2 `/api/speak` and 4 Sarvam STT calls.
+
+### Final result per item (R2)
+- PASS: AC-146 to AC-164, AC-166, AC-167 (incl. R-2 block height, row 07, 1280x800), AC-168 (incl. Claude C1-C7 x 4), AC-169 (problems 1-4, 6a, 6c, 6d, tests), AC-170 preview half, AC-171 to AC-175, AC-49 (AC-10 to AC-30) on the preview. AC-165 N/A.
+- UNVERIFIABLE: AC-170 production part (pending Siddharth's yes).
+- Could not reproduce (ruling R-3, not FAIL): AC-169 problems 5 (Send button) and 6b (mic on phone).
+
+QA RESULT: ALL PASS (except the AC-170 production part, UNVERIFIABLE pending Siddharth's yes, and the two R-3 items: AC-169 problems 5 and 6b "could not reproduce (ruling R-3)")
 
 ## 30 Nov night: D-71/D-72
 
