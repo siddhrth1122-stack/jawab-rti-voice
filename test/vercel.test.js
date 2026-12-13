@@ -51,3 +51,16 @@ test('Vercel: vercel.json per §19.10 and D-68 Q-S5; nothing in server/ imports 
   assert.ok(!/api\/|vercel\.json/.test(docker));
   assert.equal(JSON.parse(await read('package.json')).engines.node, '24.x');
 });
+
+test('Vercel: security headers on every path, and the microphone stays allowed for this site', async () => {
+  const v = JSON.parse(await read('vercel.json'));
+  const rule = (v.headers || []).find((h) => h.source === '/(.*)');
+  assert.ok(rule, 'a headers rule for every path');
+  const got = Object.fromEntries(rule.headers.map((h) => [h.key, h.value]));
+  assert.equal(got['X-Content-Type-Options'], 'nosniff');
+  assert.equal(got['X-Frame-Options'], 'DENY');
+  assert.equal(got['Referrer-Policy'], 'no-referrer');
+  assert.match(got['Permissions-Policy'], /(^|, )microphone=\(self\)(,|$)/);
+  assert.match(got['Permissions-Policy'], /camera=\(\)/);
+  assert.match(got['Permissions-Policy'], /geolocation=\(\)/);
+});
